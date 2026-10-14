@@ -1,10 +1,11 @@
 import LeanPrint.Core.Decode
 import LeanPrint.Bridge.Legacy
 import LeanPrint.Core.Validate
-import LeanPrintVerso.RenderTeX
+import LeanPrintVerso.Examples.Article
 
-/-! Standalone Lean renderer. Python remains an independent experiment and
-regression oracle, not a production dependency. -/
+/-! Example article/PDF command using the supported Verso adapter.
+The CLI owns file IO and LuaLaTeX invocation; these are not core requirements.
+Python remains an independent experiment and regression oracle. -/
 
 open Lean LeanPrint.Core
 
@@ -86,7 +87,7 @@ private def compilePdf (tex output : System.FilePath) (strict : Bool) : IO Unit 
 
 def run (args : Args) : IO Unit := do
   let planned ← loadPlan args.input
-  let result ← liftResult <| LeanPrintVerso.RenderTeX.renderWithTrace planned
+  let result ← liftResult <| LeanPrintVerso.Examples.Article.renderWithTrace planned
   let cwd ← IO.currentDir
   let output := if args.output.isAbsolute then args.output else cwd / args.output
   let tex := if args.format == "pdf" then output.withExtension "tex" else output

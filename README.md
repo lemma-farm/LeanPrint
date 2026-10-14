@@ -1,12 +1,14 @@
 # LeanPrint
 
-LeanPrint turns elaborated Lean mathematics into a shared presentation plan for Verso documents, TeX/PDF, and interactive mathematical views. The pinned implementation passes all 22 [acceptance gates](docs/ACCEPTANCE.md), including ten complete documents generated twice with byte-identical artifacts. [Validation results](docs/VALIDATION.md) record the tested scope, timings and limitations.
+LeanPrint turns elaborated Lean mathematics into a shared presentation plan for Verso documents, TeX/PDF, and interactive mathematical views. It is the shared library used by independent hosts, not an editor or website framework. Start with the [host integration guide](docs/HOST_INTEGRATION.md). [Validation results](docs/VALIDATION.md) distinguish the original publication baseline from the subsequent host API and correctness checks.
 
 ## Architecture
 
 The Lean compiler retains mathematical dependencies, binder identities, explicit author annotations, and source provenance. A shared planner chooses mathematical grouping and scope. Consumers render this plan without reconstructing mathematics from TeX or independently interpreting Lean expressions.
 
-Production TeX follows **Verso's native pipeline**: the optional Verso package uses `Verso.Output.TeX` and public genre extension callbacks. Ordinary document structure belongs to Verso; LeanPrint adds mathematical presentation. There are no upstream Verso modifications. The core has no Verso or Mathlib dependency. Python implementations serve as optional reference renderers and validation tools.
+Production TeX uses **Verso's native TeX representation and public adapters**: the optional package uses `Verso.Output.TeX` and genre extension callbacks. Ordinary document structure belongs to Verso; LeanPrint adds mathematical presentation. The standalone PDF example assembles an article around the same native TeX body; it does not run the full Manual document pipeline. There are no upstream Verso modifications. The core has no Verso or Mathlib dependency. Python implementations serve as optional reference renderers and validation tools.
+
+LiveVerso owns the editor's persistent Lean sessions and incremental updates. A separate visual-paper plugin owns the reader experience. Both consume LeanPrint's declaration compiler and rendering components, with their own navigation bindings. The [PDF example](examples/pdf/README.md) is another consumer: the Verso adapter is supported library code, while the article template and LuaLaTeX command are a maintained example and regression target.
 
 | Component | Responsibility |
 | --- | --- |
@@ -18,10 +20,12 @@ Production TeX follows **Verso's native pipeline**: the optional Verso package u
 | `packages/verso` | Public Manual and Blog adapters, generic genre projection, native TeX output |
 | `packages/slides` | Optional Verso Slides adapter |
 | `packages/proofwidgets` | Optional expression presenter |
-| `web` | Browser plan projection, navigation and versioned live transport |
+| `web` | Strict plan decoder, pure renderer and optional per-occurrence browser mounts; reference live adapters |
 | `python`, `experiments`, `tests`, `scripts` | Reference implementations, feasibility probes and validation |
 
 Supported behavior is established per adapter and test; a generic genre projection is not a claim that every host feature is implemented. See [extension APIs](docs/EXTENDING.md) and [architecture decisions](docs/decisions/0001-shared-semantics-external-adapters.md).
+
+Import `LeanPrint.Compiler` for in-process `compileDeclaration`, `compileDeclarations`, and captured selection APIs. The browser package exposes `@leanprint/render` for pure projection/validation and `@leanprint/render/mount` for `mountDeclaration`. Hosts own occurrence IDs, revisions, caching and asynchronous freshness; no LeanPrint editor server is required.
 
 ## Build and validation
 

@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderPlan, referenceTex, declarationsOf} from './render.ts';
+import {renderPlan as renderCanonicalPlan, referenceTex, declarationsOf as canonicalDeclarationsOf} from './render.ts';
+import {completeFixturePlan} from './test_fixtures.ts';
+// These renderer unit tests use shorthand inputs; their boundary is populated
+// explicitly here. Contract rejection tests exercise raw packets separately.
+const renderPlan = (plan: any, options: any) => renderCanonicalPlan(completeFixturePlan(plan), options);
+const declarationsOf = (plan: any) => canonicalDeclarationsOf(completeFixturePlan(plan));
 
 const formula = (tex: string) => ({kind: 'formula', expr: {tex}});
 const declaration = (id: string, macros: Record<string, string>) => ({
@@ -141,7 +146,7 @@ test('links are resolved per render instance from typed targets, with no default
   renderPlan(plan, {renderMath, resolveLink: () => '/two#x'});
   assert.deepEqual(seen.at(-1)?.hrefs, ['/two#x']);
   assert.equal((contexts[0] as any).occurrenceKey, 'document/0/Links');
-  assert.equal((contexts[0] as any).formulaNodeKey, 'formula/1');
+  assert.equal((contexts[0] as any).formulaNodeKey, 'document/0/Links/displayBody/body/expr');
   assert.throws(() => renderPlan(plan, {renderMath, resolveLink: () => 'javascript:alert(1)'}), /unsafe href/);
 });
 

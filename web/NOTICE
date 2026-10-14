@@ -1,0 +1,43 @@
+LeanPrint
+
+This repository includes and adapts material from AnalysisDefs' LeanPrint
+renderer and mathematical presentation profiles, distributed under the Apache
+License, Version 2.0. Original authors retain their copyrights.
+Source project: https://github.com/jaumededios/AnalysisDefs
+
+The vendored LeanTeX implementation is by Kyle Miller and contributors,
+distributed under the Apache License, Version 2.0.
+Source project: https://github.com/kmill/LeanTeX
+The retained license is vendor/LICENSE. The upstream revision and local
+modifications are described in vendor/UPSTREAM.md.
+
+The Python TeX consumer and the native Lean/Verso TeX consumer in
+packages/verso/LeanPrintVerso/RenderTeX.lean adapt AnalysisDefs
+tools/leanprint/document.py and tools/leanprint/layouts.py typography and
+layout machinery, including measured rows and nested scope/page splitting.
+The retained AnalysisDefs license and notice are at
+tests/corpus/licenses/analysisdefs/LICENSE and
+tests/corpus/licenses/analysisdefs/NOTICE.md; detailed source hashes and
+transformations are recorded in docs/ATTRIBUTION.md. The web
+consumer adapts LiveVerso leanprintLayout.ts and preview.css presentation
+conventions.
+
+Legacy fixtures and renderer behavior also derive from LiveVerso, Copyright
+2026 LiveVerso contributors, under the Apache License, Version 2.0. The
+original LiveVerso notice and license are retained under
+tests/corpus/licenses/liveverso/.
+
+The corpus contains mathematical source adaptations whose original licenses
+and notices remain applicable. The repository's collection license does not
+relicense those sources. See tests/corpus/manifest.json, retained source
+headers, tests/corpus/licenses/, and docs/ATTRIBUTION.md for provenance.
+
+Generated browser bundles and standalone HTML embed KaTeX code and/or CSS
+and fonts, licensed under the MIT License. Their generated license banner or
+HTML comment retains the complete notice from the installed KaTeX package.
+Preserve those notices with distributed artifacts.
+
+Lean, Mathlib and Verso are external dependencies, not code reauthored by this
+project. Their original authors and contributors retain their copyrights.
+Use of these projects and acknowledgement of related research imply no
+endorsement of LeanPrint.

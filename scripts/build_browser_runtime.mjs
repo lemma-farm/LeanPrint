@@ -49,3 +49,17 @@ await esbuild.build({entryPoints: [path.join(webRoot, 'mount.ts')], outfile: out
   banner: {js: licenseBanner}, legalComments: 'inline',
   define: {__LEANPRINT_KATEX_CSS__: JSON.stringify(css)}});
 process.stdout.write(`${output} ${fs.statSync(output).size} bytes\n`);
+
+// Importable browser package for hosts with their own application bundle.
+// The pure entry does not import KaTeX, the mount, or either live adapter.
+// Preserve the existing one-file IIFE for Verso's asset registration API.
+if (!process.argv[2]) {
+  await esbuild.build({entryPoints: {
+    index: path.join(webRoot, 'index.ts'),
+    mount: path.join(webRoot, 'mount.ts'),
+    navigation: path.join(webRoot, 'navigation.ts'),
+  }, outdir: path.join(webRoot, 'dist'), bundle: true, splitting: true,
+    platform: 'browser', format: 'esm', target: ['es2020'], alias: {katex: katexModule},
+    banner: {js: licenseBanner}, legalComments: 'inline',
+    define: {__LEANPRINT_KATEX_CSS__: JSON.stringify(css)}});
+}

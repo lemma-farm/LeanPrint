@@ -1,0 +1,163 @@
+/** Real Chromium acceptance checks for reusable declaration mounting.
+ * Uses existing Playwright/esbuild/KaTeX installations; no runtime dependency
+ * is added. Set PLAYWRIGHT_MODULE, ESBUILD_MODULE and KATEX_MODULE as needed.
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+import {spawnSync} from 'node:child_process';
+
+const root = path.resolve(import.meta.dirname, '..');
+const require = createRequire(path.join(root, 'web/package.json'));
+let chromium;
+try { ({chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright')); }
+catch { throw new Error('Set PLAYWRIGHT_MODULE to an existing Playwright installation'); }
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'leanprint-browser-mount-'));
+let browser;
+try {
+  const bundle = path.join(scratch, 'runtime.js');
+  const build = spawnSync(process.execPath, [path.join(root, 'scripts/build_browser_runtime.mjs'), bundle],
+    {env: process.env, encoding: 'utf8'});
+  if (build.status !== 0) throw new Error(build.stderr || build.stdout);
+  // The independently specified fixture is shared with contract tests.
+  const {fixturePlan} = await import('../web/test_fixtures.ts');
+  const plan = fixturePlan([{id: 'Example.sameLemma', leanType: 'x = x', displayBody: {
+    kind: 'formula', expr: {tex: 'x', fragments: [{kind: 'reference', target: {
+      id: '7', declaration: 'Example.target', bindingId: null, occurrence: 3},
+      children: [{kind: 'text', tex: 'x'}]}]},
+  }}]);
+  const structure = fixturePlan([{id: 'Example.Struct', kind: 'structure', fields: [
+    {id: 'Example.Struct.value', name: 'value', body: {kind: 'formula', expr: {tex: 'x : X'}}, inlineCandidate: true},
+  ]}]);
+  browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
+  const page = await browser.newPage({viewport: {width: 900, height: 700}});
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(String(error)));
+  await page.setContent('<div id="a"></div><div id="b"></div><div id="old"></div>');
+  await page.addScriptTag({path: bundle});
+  const report = await page.evaluate(({plan, structure}) => {
+    let checks = 0;
+    const check = (value, message) => { if (!value) throw new Error(message); checks++; };
+    const runtime = window.LeanPrintRuntime;
+    const events = [];
+    const callbacks = name => ({
+      resolveLink: (target, context) => { events.push({kind: 'resolve', name, target, context}); return null; },
+      onPreview: (target, context) => events.push({kind: 'preview', name, target, context}),
+      onActivate: (target, context) => events.push({kind: 'activate', name, target, context}),
+    });
+    const a = runtime.mountDeclaration(document.querySelector('#a'),
+      {occurrenceId: 'editor/a', revision: 1, plan}, callbacks('a'));
+    const b = runtime.mountDeclaration(document.querySelector('#b'),
+      {occurrenceId: 'reader/b', revision: 1, plan}, callbacks('b'));
+    const rootA = a.root;
+    const rootB = b.root;
+    const details = rootA.querySelector('details');
+    details.open = true;
+    const marker = rootA.querySelector('[data-lean-ref]');
+    marker.focus();
+    const text = rootA.querySelector('h2').firstChild;
+    const selection = getSelection();
+    selection.setBaseAndExtent(text, 0, text, Math.min(3, text.length));
+    const selectedText = selection.toString();
+    const selectionAnchor = selection.anchorNode;
+    check(document.querySelector('#a').shadowRoot.activeElement === marker, 'reference keyboard focus');
+    // Same semantic declaration, two host occurrences and independent callbacks.
+    marker.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    rootB.querySelector('[data-lean-ref]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    const clicks = events.filter(event => event.kind === 'activate');
+    check(clicks.length === 2 && clicks[0].name === 'a' && clicks[1].name === 'b', 'isolated activation callbacks');
+    check(clicks[0].context.hostOccurrenceId === 'editor/a'
+      && clicks[1].context.hostOccurrenceId === 'reader/b', 'host occurrence navigation context');
+    check(clicks.every(event => event.context.declarationId === plan.blocks[0].value.id
+      && event.context.occurrenceKey === plan.blocks[0].value.occurrenceKey
+      && event.target.declaration === 'Example.target'), 'semantic context retained');
+    check(events.filter(event => event.kind === 'resolve').every(event =>
+      event.context.hostOccurrenceId === (event.name === 'a' ? 'editor/a' : 'reader/b')), 'resolver host context');
+    const edited = structuredClone(plan);
+    edited.blocks[0].value.title = 'Changed neighbor';
+    edited.blocks[0].value.logicalEvidence.title = 'Changed neighbor';
+    b.update({occurrenceId: 'reader/b', revision: 2, plan: edited});
+    check(b.root !== rootB && b.root.querySelector('h2').textContent === 'Changed neighbor', 'changed occurrence update');
+    check(a.root === rootA && details.open && document.querySelector('#a').shadowRoot.activeElement === marker,
+      'unrelated update preserves nodes, disclosure and focus');
+    check(selection.anchorNode === selectionAnchor && selection.toString() === selectedText,
+      'unrelated update preserves selection');
+    a.update({occurrenceId: 'editor/a', revision: 1, plan: structuredClone(plan)});
+    check(a.root === rootA && details.open, 'same revision is a DOM no-op');
+    for (const revision of [1, 2]) {
+      const malformed = structuredClone(plan);
+      malformed.blocks[0].value.displayBody = {kind: 'unsupported'};
+      let rejected = false;
+      try { a.update({occurrenceId: 'editor/a', revision, plan: malformed}); }
+      catch { rejected = true; }
+      check(rejected && a.root === rootA && details.open, 'malformed update preserves old DOM even at equal revision');
+    }
+    let rejectedIdentity = false;
+    try { a.update({occurrenceId: 'wrong', revision: 2, plan}); } catch { rejectedIdentity = true; }
+    check(rejectedIdentity && a.root === rootA, 'host identity is immutable');
+    const currentRootB = b.root;
+    b.dispose();
+    const eventsBeforeDisposedClick = events.length;
+    rootB.querySelector('[data-lean-ref]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    currentRootB.querySelector('[data-lean-ref]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    check(events.length === eventsBeforeDisposedClick, 'replaced node listeners detached');
+    check(!document.querySelector('#b').shadowRoot.querySelector('.leanprint-document'), 'disposed occurrence removed');
+    let rejectedDisposed = false;
+    try { b.update({occurrenceId: 'reader/b', revision: 3, plan}); } catch { rejectedDisposed = true; }
+    check(rejectedDisposed, 'disposed handle rejects updates');
+    b.dispose();
+    const compatibility = runtime.mountLeanPrint(document.querySelector('#old'), plan);
+    check(compatibility.root.querySelector('.leanprint-declaration'), 'whole-document compatibility mount');
+    const superseding = runtime.mountDeclaration(document.querySelector('#old'),
+      {occurrenceId: 'new', revision: 'one', plan});
+    compatibility.dispose();
+    check(superseding.root.isConnected, 'stale disposal cannot clear a newer mount');
+    superseding.dispose();
+    const fieldsMount = runtime.mountDeclaration(document.querySelector('#old'),
+      {occurrenceId: 'structure', revision: 1, plan: structure});
+    const field = fieldsMount.root.querySelector('.structure-field');
+    const name = field.querySelector('h3');
+    const formula = field.querySelector('.field-body');
+    const style = getComputedStyle(name);
+    check(style.color === 'rgb(21, 101, 169)' && style.fontWeight === '400'
+      && style.fontFamily.includes('sans-serif'), 'field names use blue normal sans serif');
+    check(!formula.querySelector('.katex-display'), 'planned short field formula uses inline math');
+    check(Math.abs(name.getBoundingClientRect().top - formula.getBoundingClientRect().top) < 10
+      && formula.getBoundingClientRect().left > name.getBoundingClientRect().right,
+      'short formula sits beside field label');
+    fieldsMount.dispose();
+    const iframe = document.createElement('iframe');
+    document.body.append(iframe);
+    const frameDocument = iframe.contentDocument;
+    const frameWindow = iframe.contentWindow;
+    const frameContainer = frameDocument.createElement('div');
+    frameDocument.body.append(frameContainer);
+    let iframeActivations = 0;
+    const frameMount = runtime.mountDeclaration(frameContainer,
+      {occurrenceId: 'iframe/occurrence', revision: 1, plan}, {
+        onActivate: (_target, context) => {
+          check(context.hostOccurrenceId === 'iframe/occurrence', 'iframe navigation context');
+          iframeActivations++;
+        },
+      });
+    check(frameMount.root.ownerDocument === frameDocument, 'mount imports nodes into host document');
+    const frameMarker = frameMount.root.querySelector('[data-lean-ref]');
+    frameMarker.dispatchEvent(new frameWindow.MouseEvent('click', {bubbles: true}));
+    frameMarker.dispatchEvent(new frameWindow.KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    check(iframeActivations === 2, 'iframe mouse and keyboard navigation');
+    frameMount.update({occurrenceId: 'iframe/occurrence', revision: 2, plan});
+    check(frameMount.root.ownerDocument === frameDocument, 'iframe update retains host document');
+    frameMount.dispose();
+    check(!frameContainer.shadowRoot.querySelector('.leanprint-document'), 'iframe disposal');
+    iframe.remove();
+    a.dispose();
+    return {checks, activationContexts: clicks.map(event => event.context)};
+  }, {plan, structure});
+  assert.deepEqual(pageErrors, []);
+  process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
+} finally {
+  await browser?.close();
+  fs.rmSync(scratch, {recursive: true, force: true});
+}

@@ -1,0 +1,183 @@
+# Integrating an independent host
+
+LeanPrint, LiveVerso, and the future visual-paper plugin are separate packages.
+Both hosts depend on LeanPrint; LeanPrint does not import either host. They may
+also use Verso directly. The optional LeanPrint Verso adapter depends on Verso
+through its public APIs, without upstream patches.
+
+## Responsibilities
+
+| Owner | Responsibilities |
+| --- | --- |
+| LeanPrint | Lean extraction, notation/profile capture, binding identity, source provenance, mathematical planning, validated presentation contract |
+| LeanPrint browser component | Project a validated plan, expose references, mount/update one occurrence |
+| Optional Verso adapters | Project the shared mathematics into the host genre or native TeX |
+| LiveVerso | LSP/RPC sessions, command snapshots, cancellation, caching, document revisions, editor positions, container lifetime and view state |
+| Visual-paper plugin | Narrative structure, figures, graph interactions, reader panels and navigation destinations |
+| PDF example | Article template, fonts, page geometry, file IO and LuaLaTeX invocation |
+
+Ordinary document structure belongs to Verso or the host. A host must not
+reconstruct mathematical meaning, references, or source ranges from rendered
+TeX. TeX leaves and structured reference fragments remain the deliberate math
+boundary; no new complete mathematical expression language is required.
+
+## Compile one declaration in Lean
+
+Import `LeanPrint.Compiler`. In an existing `TermElabM` context:
+
+```lean
+let result ← LeanPrint.Compiler.compileDeclaration {
+  name := resolvedName
+  occurrenceId := "editor/main-statement"
+  title := some "Main statement" }
+let plannedDeclaration := result.declaration
+let packet : Lean.Json := result.toJson
+```
+
+Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
+snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
+the selected `PlannedDeclaration`. `toJson` emits the existing canonical schema
+3, contract version 2, with exactly one top-level declaration block. It does not
+require registering `#render`, compiling the whole document, writing a file, or
+starting another Lean process. Existing tagged declarations do not leak into
+this explicit selection.
+
+For several explicit requests use `compileDeclarations requests title`. Repeated
+Lean names are allowed with distinct, nonempty `occurrenceId`s. The compiler
+preserves request order and records the host identity as `selectionKey`.
+`Compilation.declaration? occurrenceId` retrieves the corresponding typed result.
+For per-container mounting, request one declaration per packet; a multi-block
+document is for a document host, not accepted by `mountDeclaration`.
+
+Use `capture requests title` or
+`captureFrom environment options requests title` when capture and execution are
+separated. Later, call `compile snapshot` in `TermElabM`. The snapshot preserves
+the environment, options, selected printer/profile registrations, annotations
+and source inventory. It is trusted, in-process data: obtain it through these
+constructors and do not serialize it as an RPC/session protocol. Lean local
+contexts, metavariables, server request lifetimes and error handling remain the
+host's responsibility. Only supported named definitions, theorems and structures
+are accepted; this is not an arbitrary open-expression or tactic-goal API.
+
+`compileDocument` accepts a typed `Core.Document` and runs the same validation,
+planning and complete-selection accounting as batch export. Supply an explicit
+selection inventory when constructing such a document; unknown selection
+coverage is not accepted as a successful compilation. Advanced core clients can
+still use `Core.plan` with their own explicitly documented coverage policy.
+
+The proven extractor still uses the historical JSON bridge internally. This is
+an implementation detail behind the typed API, not a payload the host should
+inspect or depend on. Direct typed extraction can replace it incrementally.
+
+## Mount and update one occurrence
+
+Build the browser package with `npm ci --prefix web` followed by
+`npm run --prefix web build`. The build produces importable ESM entries,
+standalone TypeScript declarations for ordinary consumer configurations,
+and the existing `LeanPrintRuntime` IIFE for Verso asset registration. No new
+runtime dependencies were added. TypeScript is a pinned build-only dependency
+for generating declarations; esbuild remains the browser bundler. The package remains private; consume a pinned
+checkout/local package rather than assuming it is published on npm.
+
+```ts
+import {mountDeclaration} from '@leanprint/render/mount';
+
+const mounted = mountDeclaration(container, {
+  occurrenceId: 'editor/main-statement',
+  revision: hostRevision,
+  plan: packet,
+}, {
+  resolveLink: (target, context) => destinations.href(target, context),
+  onPreview: (target, context) => previews.show(target, context),
+  onActivate: (target, context) => navigation.open(target, context),
+});
+
+// Only after the host checks that this asynchronous result is still current:
+mounted.update({
+  occurrenceId: 'editor/main-statement',
+  revision: nextRevision,
+  plan: nextPacket,
+});
+// When the host removes this occurrence:
+mounted.dispose();
+```
+
+The IIFE exposes the same function as `window.LeanPrintRuntime.mountDeclaration`.
+Use one host-owned container per occurrence. Updating another container leaves
+this one's DOM, disclosure state, focus and selection untouched. An equal
+revision is a DOM no-op, after validation; the host promises that equal revisions
+mean equal presentation and binding context. A changed revision replaces this
+occurrence's subtree. State restoration within that changed subtree is a host
+policy, not a promise that all focus and scroll positions survive every edit.
+Invalid packets and invalid identity changes throw before replacing valid
+content. Disposed or superseded handles cannot update a newer mount.
+
+`@leanprint/render` is the pure renderer/decoder entry and does not import KaTeX,
+the DOM mount, Node processes, or an editor scheduler. It exposes `renderPlan`,
+`decodePlan`, `validatePlan`, and `declarationsOf`. Supply the math renderer to
+`renderPlan`. `@leanprint/render/navigation` provides delegated browser actions
+for hosts that assemble the rendered HTML themselves. The optional `mount`
+entry bundles the pinned KaTeX runtime and fonts. Preserve its license banner.
+
+## Identity and navigation
+
+Keep these identities separate:
+
+* A Lean declaration name or compiler binding ID identifies a mathematical
+  target. A local binder ID is scoped evidence, not a source position or a
+  cross-edit identity.
+* A host `occurrenceId` identifies a particular inclusion or panel. Allocate it
+  from the host's document model; inserting a preceding paragraph should not
+  rename every later panel. Two inclusions of the same lemma get distinct IDs.
+* A host revision identifies that occurrence's presentation and interaction
+  context. Change it when relevant dependencies or bindings change, even if the
+  visible TeX looks the same.
+* The plan's `occurrenceKey`, formula `nodeKey`, and fragment ordinal describe
+  addresses within that plan. They are not guaranteed stable across arbitrary
+  edits and must not replace host identities.
+
+Navigation callbacks receive the compiler's target and semantic context, plus
+`hostOccurrenceId` and `hostRevision`. `onActivate` may open a Lean definition in
+the editor, show a reader panel, or coordinate a diagram. `resolveLink` may supply
+a normal safe URL. The renderer invents no destination. Source navigation must
+use the host's actual source maps; it must not infer a location from TeX or an
+FVar name. Rendering the same packet in two hosts does not create shared global
+navigation state.
+
+## LiveVerso migration sequence
+
+1. Pin a tested LeanPrint revision compatible with the host's Lean toolchain.
+   Add its optional mathematical profile only where needed.
+2. Retain the persistent Lean worker, command snapshots, request cancellation,
+   import/dependency invalidation and editor URI mapping. Invoke the declaration
+   compiler from the existing RPC at the chosen snapshot.
+3. Return the canonical packet plus the host's session/version/occurrence data.
+   Check freshness before displaying it. Do not put LeanPrint in charge of a
+   second session or competing request queue. `web/live.ts` and
+   `web/lean-compiler.ts` remain optional reference adapters, not required imports.
+4. Replace the old mathematical renderer with one `mountDeclaration` per host
+   occurrence. Connect preview/activation/link callbacks to host services.
+5. Test edits to statements, notation, profiles, imports and dependencies;
+   cancellation; repeated inclusions; source navigation; and unchanged view state.
+   Compare warm selected-declaration latency against the current LiveVerso on
+   the same machine before cutting over.
+
+Do not key a semantic cache only by declaration name or source text. Its
+validity also depends on the actual elaboration/dependency snapshot, activated
+presentation registries, options and toolchain. The host already owns this state.
+
+## Scope and remaining work
+
+The handoff establishes usable declaration compilation and display boundaries;
+it does not claim that LiveVerso has been migrated or benchmarked. The schema-3
+packet still retains audit evidence and duplication for native compatibility.
+Selecting one declaration avoids transporting the full publication document,
+but a compact evidence-separated document contract remains future work. It
+requires a new version and matched native/browser checks, not deleting fields
+from the current format. The full-document Navier benchmark is not an editor
+latency claim.
+
+PDF remains supported through the optional Verso adapter. See
+[the PDF example](../examples/pdf/README.md) for the distinction between reusable
+TeX projection and the sample article host, and [validation](VALIDATION.md) for
+the checks actually performed.

@@ -37,6 +37,13 @@ lake build
 lake exe leanprint-tex --help
 ```
 
+For a host-owned TeX document, import `LeanPrintVerso.TeXBody`. The complete
+article wrapper is `LeanPrintVerso.Examples.Article`; the CLI is a maintained
+consumer of that example. See [the small PDF example](../examples/pdf/README.md)
+and [host integration](HOST_INTEGRATION.md). The browser package for independent
+hosts is built with `npm ci --prefix web && npm run --prefix web build` from the
+repository root; TypeScript and esbuild are build-only tools.
+
 The first build targets only the CLI's imports; the second builds the complete
 optional adapter library, including Blog. Lake resolves Verso's own transitive
 dependencies. None of these dependencies are added to the root core package.

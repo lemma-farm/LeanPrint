@@ -1,0 +1,1075 @@
+{
+  "schema": 3,
+  "contractVersion": 1,
+  "title": "Test document",
+  "assets": {
+    "texPreamble": "",
+    "glyphs": {},
+    "htmlMacros": {}
+  },
+  "blocks": [
+    {
+      "kind": "declaration",
+      "value": {
+        "id": "Fixture.parameterized",
+        "name": "Fixture.parameterized",
+        "nodeKey": "document/0/Fixture.parameterized",
+        "occurrenceKey": "document/0/Fixture.parameterized",
+        "selectionKey": "document/0",
+        "title": "Fixture.parameterized",
+        "kind": "theorem",
+        "sourceKind": "",
+        "section": "",
+        "doc": "",
+        "leanType": "",
+        "hasSorry": false,
+        "newPage": false,
+        "htmlMacros": {},
+        "context": [
+          {
+            "id": "alpha",
+            "tex": "\\alpha \\in \\mathbb R",
+            "formula": {
+              "tex": "\\alpha \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": [],
+              "nodeKey": "document/0/Fixture.parameterized/context/0/formula"
+            },
+            "typeTex": "Type",
+            "isProp": false,
+            "role": "parameter",
+            "originalBinding": {
+              "id": "alpha",
+              "name": "alpha",
+              "display": {
+                "tex": "\\alpha \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            },
+            "nodeKey": "document/0/Fixture.parameterized/context/0"
+          },
+          {
+            "id": "x",
+            "tex": "x \\in \\mathbb R",
+            "formula": {
+              "tex": "x \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": [],
+              "nodeKey": "document/0/Fixture.parameterized/context/1/formula"
+            },
+            "typeTex": "Type",
+            "isProp": false,
+            "role": "parameter",
+            "originalBinding": {
+              "id": "x",
+              "name": "x",
+              "display": {
+                "tex": "x \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            },
+            "nodeKey": "document/0/Fixture.parameterized/context/1"
+          },
+          {
+            "id": "t",
+            "tex": "t \\in \\mathbb R",
+            "formula": {
+              "tex": "t \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": [],
+              "nodeKey": "document/0/Fixture.parameterized/context/2/formula"
+            },
+            "typeTex": "Type",
+            "isProp": false,
+            "role": "parameter",
+            "originalBinding": {
+              "id": "t",
+              "name": "t",
+              "display": {
+                "tex": "t \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            },
+            "nodeKey": "document/0/Fixture.parameterized/context/2"
+          }
+        ],
+        "contextRows": [
+          {
+            "label": "Parameters",
+            "bindings": [
+              {
+                "id": "alpha",
+                "tex": "\\alpha \\in \\mathbb R",
+                "formula": {
+                  "tex": "\\alpha \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": [],
+                  "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/0/formula"
+                },
+                "typeTex": "Type",
+                "isProp": false,
+                "role": "parameter",
+                "originalBinding": {
+                  "id": "alpha",
+                  "name": "alpha",
+                  "display": {
+                    "tex": "\\alpha \\in \\mathbb R",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "type": {
+                    "tex": "Type",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "kind": "variable",
+                  "value": null,
+                  "sources": []
+                },
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/0"
+              },
+              {
+                "id": "x",
+                "tex": "x \\in \\mathbb R",
+                "formula": {
+                  "tex": "x \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": [],
+                  "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/1/formula"
+                },
+                "typeTex": "Type",
+                "isProp": false,
+                "role": "parameter",
+                "originalBinding": {
+                  "id": "x",
+                  "name": "x",
+                  "display": {
+                    "tex": "x \\in \\mathbb R",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "type": {
+                    "tex": "Type",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "kind": "variable",
+                  "value": null,
+                  "sources": []
+                },
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/1"
+              },
+              {
+                "id": "t",
+                "tex": "t \\in \\mathbb R",
+                "formula": {
+                  "tex": "t \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": [],
+                  "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/2/formula"
+                },
+                "typeTex": "Type",
+                "isProp": false,
+                "role": "parameter",
+                "originalBinding": {
+                  "id": "t",
+                  "name": "t",
+                  "display": {
+                    "tex": "t \\in \\mathbb R",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "type": {
+                    "tex": "Type",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  },
+                  "kind": "variable",
+                  "value": null,
+                  "sources": []
+                },
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/2"
+              }
+            ]
+          }
+        ],
+        "body": {
+          "kind": "formula",
+          "expr": {
+            "tex": "P(\\alpha,x,t)",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [
+              "alpha",
+              "x",
+              "t"
+            ],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.parameterized/body/expr"
+          },
+          "nodeKey": "document/0/Fixture.parameterized/body"
+        },
+        "displayBody": {
+          "kind": "formula",
+          "expr": {
+            "tex": "P(\\alpha,x,t)",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [
+              "alpha",
+              "x",
+              "t"
+            ],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.parameterized/displayBody/expr"
+          },
+          "nodeKey": "document/0/Fixture.parameterized/displayBody"
+        },
+        "equation": null,
+        "definitionLabel": "",
+        "fieldsLabel": "",
+        "signature": null,
+        "lhs": null,
+        "isProp": false,
+        "presentation": null,
+        "fields": [],
+        "parents": [],
+        "source": null,
+        "writtenAs": null,
+        "sourceMetadata": {
+          "version": 1,
+          "owner": null,
+          "availability": "unknown",
+          "reason": "Synthetic fixture has no authored source"
+        },
+        "logicalEvidence": {
+          "id": "Fixture.parameterized",
+          "selectionKey": "document/0",
+          "nodeKey": "",
+          "title": "Fixture.parameterized",
+          "kind": "theorem",
+          "sourceKind": "",
+          "section": "",
+          "doc": "",
+          "leanType": "",
+          "hasSorry": false,
+          "newPage": false,
+          "htmlMacros": {},
+          "context": [
+            {
+              "id": "alpha",
+              "name": "alpha",
+              "display": {
+                "tex": "\\alpha \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            },
+            {
+              "id": "x",
+              "name": "x",
+              "display": {
+                "tex": "x \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            },
+            {
+              "id": "t",
+              "name": "t",
+              "display": {
+                "tex": "t \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "tex": "Type",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "kind": "variable",
+              "value": null,
+              "sources": []
+            }
+          ],
+          "body": {
+            "formula": {
+              "value": {
+                "tex": "P(\\alpha,x,t)",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [
+                  "alpha",
+                  "x",
+                  "t"
+                ],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              }
+            }
+          },
+          "signature": null,
+          "definition": null,
+          "parents": [],
+          "fields": [],
+          "fieldPresentation": [],
+          "source": null,
+          "owner": null,
+          "sourceAbsence": {
+            "unknown": {
+              "reason": "Synthetic fixture has no authored source"
+            }
+          },
+          "writtenAs": null,
+          "evidence": null
+        }
+      }
+    }
+  ],
+  "declarations": [
+    {
+      "id": "Fixture.parameterized",
+      "name": "Fixture.parameterized",
+      "nodeKey": "document/0/Fixture.parameterized",
+      "occurrenceKey": "document/0/Fixture.parameterized",
+      "selectionKey": "document/0",
+      "title": "Fixture.parameterized",
+      "kind": "theorem",
+      "sourceKind": "",
+      "section": "",
+      "doc": "",
+      "leanType": "",
+      "hasSorry": false,
+      "newPage": false,
+      "htmlMacros": {},
+      "context": [
+        {
+          "id": "alpha",
+          "tex": "\\alpha \\in \\mathbb R",
+          "formula": {
+            "tex": "\\alpha \\in \\mathbb R",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.parameterized/context/0/formula"
+          },
+          "typeTex": "Type",
+          "isProp": false,
+          "role": "parameter",
+          "originalBinding": {
+            "id": "alpha",
+            "name": "alpha",
+            "display": {
+              "tex": "\\alpha \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          },
+          "nodeKey": "document/0/Fixture.parameterized/context/0"
+        },
+        {
+          "id": "x",
+          "tex": "x \\in \\mathbb R",
+          "formula": {
+            "tex": "x \\in \\mathbb R",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.parameterized/context/1/formula"
+          },
+          "typeTex": "Type",
+          "isProp": false,
+          "role": "parameter",
+          "originalBinding": {
+            "id": "x",
+            "name": "x",
+            "display": {
+              "tex": "x \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          },
+          "nodeKey": "document/0/Fixture.parameterized/context/1"
+        },
+        {
+          "id": "t",
+          "tex": "t \\in \\mathbb R",
+          "formula": {
+            "tex": "t \\in \\mathbb R",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.parameterized/context/2/formula"
+          },
+          "typeTex": "Type",
+          "isProp": false,
+          "role": "parameter",
+          "originalBinding": {
+            "id": "t",
+            "name": "t",
+            "display": {
+              "tex": "t \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          },
+          "nodeKey": "document/0/Fixture.parameterized/context/2"
+        }
+      ],
+      "contextRows": [
+        {
+          "label": "Parameters",
+          "bindings": [
+            {
+              "id": "alpha",
+              "tex": "\\alpha \\in \\mathbb R",
+              "formula": {
+                "tex": "\\alpha \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": [],
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/0/formula"
+              },
+              "typeTex": "Type",
+              "isProp": false,
+              "role": "parameter",
+              "originalBinding": {
+                "id": "alpha",
+                "name": "alpha",
+                "display": {
+                  "tex": "\\alpha \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "type": {
+                  "tex": "Type",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "kind": "variable",
+                "value": null,
+                "sources": []
+              },
+              "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/0"
+            },
+            {
+              "id": "x",
+              "tex": "x \\in \\mathbb R",
+              "formula": {
+                "tex": "x \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": [],
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/1/formula"
+              },
+              "typeTex": "Type",
+              "isProp": false,
+              "role": "parameter",
+              "originalBinding": {
+                "id": "x",
+                "name": "x",
+                "display": {
+                  "tex": "x \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "type": {
+                  "tex": "Type",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "kind": "variable",
+                "value": null,
+                "sources": []
+              },
+              "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/1"
+            },
+            {
+              "id": "t",
+              "tex": "t \\in \\mathbb R",
+              "formula": {
+                "tex": "t \\in \\mathbb R",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": [],
+                "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/2/formula"
+              },
+              "typeTex": "Type",
+              "isProp": false,
+              "role": "parameter",
+              "originalBinding": {
+                "id": "t",
+                "name": "t",
+                "display": {
+                  "tex": "t \\in \\mathbb R",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "type": {
+                  "tex": "Type",
+                  "leanFallback": null,
+                  "equation": null,
+                  "provenance": "unknown",
+                  "references": [],
+                  "display": false,
+                  "source": null,
+                  "evidence": null,
+                  "fragments": []
+                },
+                "kind": "variable",
+                "value": null,
+                "sources": []
+              },
+              "nodeKey": "document/0/Fixture.parameterized/contextRows/0/bindings/2"
+            }
+          ]
+        }
+      ],
+      "body": {
+        "kind": "formula",
+        "expr": {
+          "tex": "P(\\alpha,x,t)",
+          "leanFallback": null,
+          "equation": null,
+          "provenance": "unknown",
+          "references": [
+            "alpha",
+            "x",
+            "t"
+          ],
+          "display": false,
+          "source": null,
+          "evidence": null,
+          "fragments": [],
+          "nodeKey": "document/0/Fixture.parameterized/body/expr"
+        },
+        "nodeKey": "document/0/Fixture.parameterized/body"
+      },
+      "displayBody": {
+        "kind": "formula",
+        "expr": {
+          "tex": "P(\\alpha,x,t)",
+          "leanFallback": null,
+          "equation": null,
+          "provenance": "unknown",
+          "references": [
+            "alpha",
+            "x",
+            "t"
+          ],
+          "display": false,
+          "source": null,
+          "evidence": null,
+          "fragments": [],
+          "nodeKey": "document/0/Fixture.parameterized/displayBody/expr"
+        },
+        "nodeKey": "document/0/Fixture.parameterized/displayBody"
+      },
+      "equation": null,
+      "definitionLabel": "",
+      "fieldsLabel": "",
+      "signature": null,
+      "lhs": null,
+      "isProp": false,
+      "presentation": null,
+      "fields": [],
+      "parents": [],
+      "source": null,
+      "writtenAs": null,
+      "sourceMetadata": {
+        "version": 1,
+        "owner": null,
+        "availability": "unknown",
+        "reason": "Synthetic fixture has no authored source"
+      },
+      "logicalEvidence": {
+        "id": "Fixture.parameterized",
+        "selectionKey": "document/0",
+        "nodeKey": "",
+        "title": "Fixture.parameterized",
+        "kind": "theorem",
+        "sourceKind": "",
+        "section": "",
+        "doc": "",
+        "leanType": "",
+        "hasSorry": false,
+        "newPage": false,
+        "htmlMacros": {},
+        "context": [
+          {
+            "id": "alpha",
+            "name": "alpha",
+            "display": {
+              "tex": "\\alpha \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          },
+          {
+            "id": "x",
+            "name": "x",
+            "display": {
+              "tex": "x \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          },
+          {
+            "id": "t",
+            "name": "t",
+            "display": {
+              "tex": "t \\in \\mathbb R",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "type": {
+              "tex": "Type",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            },
+            "kind": "variable",
+            "value": null,
+            "sources": []
+          }
+        ],
+        "body": {
+          "formula": {
+            "value": {
+              "tex": "P(\\alpha,x,t)",
+              "leanFallback": null,
+              "equation": null,
+              "provenance": "unknown",
+              "references": [
+                "alpha",
+                "x",
+                "t"
+              ],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "fragments": []
+            }
+          }
+        },
+        "signature": null,
+        "definition": null,
+        "parents": [],
+        "fields": [],
+        "fieldPresentation": [],
+        "source": null,
+        "owner": null,
+        "sourceAbsence": {
+          "unknown": {
+            "reason": "Synthetic fixture has no authored source"
+          }
+        },
+        "writtenAs": null,
+        "evidence": null
+      }
+    }
+  ],
+  "coverage": {
+    "version": 1,
+    "selectionKnown": true,
+    "selected": [
+      {
+        "key": "document/0",
+        "declarationId": "Fixture.parameterized",
+        "disposition": "render",
+        "reason": null
+      }
+    ],
+    "rendered": [
+      {
+        "selectionKey": "document/0",
+        "declarationId": "Fixture.parameterized",
+        "occurrenceKey": "document/0/Fixture.parameterized"
+      }
+    ],
+    "fallback": [],
+    "unavailable": [],
+    "omitted": [],
+    "accountingComplete": true,
+    "counts": {
+      "selected": 1,
+      "rendered": 1,
+      "fallback": 0,
+      "unavailable": 0,
+      "omitted": 0
+    }
+  },
+  "diagnostics": {
+    "version": 1,
+    "entries": []
+  }
+}

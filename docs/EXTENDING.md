@@ -63,6 +63,14 @@ A consumer must never infer that a type annotation was written merely because Le
 
 ## Select declarations and migrate existing documents
 
+For a new editor or publication host, use `LeanPrint.Compiler.compileDeclaration`
+or `compileDeclarations` at the actual elaboration snapshot. They return checked
+typed results and canonical selected-document JSON without filesystem IO or
+document registration. `capture`/`captureFrom` and `compile` separate snapshot
+capture from execution. See [HOST_INTEGRATION.md](HOST_INTEGRATION.md) for the
+public API, identity rules and LiveVerso handoff. The commands below remain
+supported for batch authoring.
+
 `LeanPrint.Export` currently provides inherited commands:
 
 - `@[tex]` or `@[tex "Title"]` selects a declaration.
@@ -80,7 +88,7 @@ The inherited exporter and `LeanPrint.Bridge.LegacyDocument` retain legacy JSON 
 
 `LeanPrintVerso.Manual` registers external block and inline formula extensions with native HTML/TeX callbacks and CSS assets. `Generic.projectDocument` retains hierarchical sections/inclusions; `projectFlatDocument` explicitly reports hierarchy loss for an embedding surface that cannot represent parts. `LeanPrintVerso.Interactive.declaration` embeds a plan panel with native fallback children through the Manual genre's public extension API. `withRuntimeAsset` lets the host supply its browser runtime. This does not modify upstream Verso or replace its dispatcher.
 
-`LeanPrintVerso.RenderTeX.renderWithTrace` returns native `Verso.Output.TeX` plus the canonical traversal trace. The optional Verso package's `leanprint-tex` executable renders schema-3 plans to TeX/PDF; PDF invokes external LuaLaTeX. Python remains the validation oracle. Production browser projection uses TypeScript/KaTeX; neither browser dependencies nor Verso belong to the root Lean-only core.
+`LeanPrintVerso.TeXBody.renderWithTrace` returns an embeddable native `Verso.Output.TeX` body plus the canonical traversal trace. Its `defaultStyle` supplies component macros without a document class, fonts, page geometry or running headers. `LeanPrintVerso.Examples.Article` assembles the maintained article example. The older `RenderTeX` API forwards to that example for compatibility. The optional package's `leanprint-tex` executable renders saved plans through this example and invokes external LuaLaTeX for PDF. See [the PDF example](../examples/pdf/README.md). Python remains a validation oracle; browser projection uses TypeScript/KaTeX. Neither browser dependencies nor Verso belong to the root Lean-only core.
 
 `web/lean-compiler.ts` supplies a concrete `createLeanCompiler` service using Lean's public stdin compiler. Pair it with `LivePlanClient` to bound execution to one active and one replaceable pending request and reject stale or mismatched result envelopes. The service supports selected whole documents (`selectionKey: "document"`) whose unsaved source imports `LeanPrint.Compile`; it starts a fresh Lean process for each request. The host must provide complete transitive dependency identity for permitted imports. This is a bounded whole-document adapter, not an incremental editor server or a measured latency guarantee.
 

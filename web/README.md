@@ -1,4 +1,29 @@
-# Static HTML renderer dependency
+# Shared browser rendering package
+
+`@leanprint/render` is a private, independently consumable browser package.
+After `npm run --prefix web build`, its main ESM entry exposes the pure
+renderer and strict decoder; `@leanprint/render/mount` exposes browser mounting
+with KaTeX, and `@leanprint/render/navigation` exposes delegated reference actions.
+The existing IIFE remains available for Verso assets. No entry requires
+LiveVerso, the visual-paper plugin, or their application frameworks.
+`build:types` emits standalone `.d.ts` declarations using the pinned build-only
+TypeScript compiler; consuming the package does not require TypeScript at runtime
+or `allowImportingTsExtensions`. `build:browser` alone remains sufficient when
+embedding only the IIFE as a Verso asset.
+
+New editor and reader integrations should use `mountDeclaration(container,
+{occurrenceId, revision, plan}, bindings)`, then the returned `update` and
+`dispose`. Use one host-owned container per occurrence. Revisions are immutable
+host identities; an equal revision validates but leaves DOM untouched. A changed
+revision replaces only that occurrence. Host occurrence IDs and semantic plan
+keys stay separate in navigation context. Read [the integration contract](../docs/HOST_INTEGRATION.md)
+before implementing snapshot caching or navigation.
+
+The decoder rejects incomplete and malformed schema-3 plans before display,
+including missing `contextRows`; absent parameters are never silently treated
+as an empty list. The browser validates supplied structure and scope evidence,
+not the mathematical meaning of arbitrary TeX. Shared native/browser contract
+fixtures live in `tests/contract`.
 
 The renderer source is TypeScript run directly by Node 24 or newer. KaTeX is
 an explicit **Node** dependency; installing the Python wheel does not install

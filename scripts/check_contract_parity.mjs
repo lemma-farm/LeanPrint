@@ -1,0 +1,32 @@
+#!/usr/bin/env node
+/** Run the same checked-in packets through independent Lean/browser decoders. */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {decodePlan} from '../web/contract.ts';
+import {mutateContractFixture} from '../web/test_contract_fixtures.ts';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const binary = process.env.LEANPRINT_TEX ?? path.join(root, 'packages/verso/.lake/build/bin/leanprint-tex');
+const read = name => JSON.parse(fs.readFileSync(path.join(root, 'tests/contract', name), 'utf8'));
+const base = read('valid-v2.json');
+const cases = [1, 2].map(v => ({name: `valid-v${v}`, value: read(`valid-v${v}.json`), valid: true}));
+for (const fixture of read('malformed.json')) cases.push({name: fixture.name,
+  value: mutateContractFixture(base, fixture.operations), valid: false});
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'leanprint-contract-parity-'));
+try {
+  for (const fixture of cases) {
+    let accepted = true;
+    try {decodePlan(fixture.value);} catch {accepted = false;}
+    assert.equal(accepted, fixture.valid, `${fixture.name}: browser acceptance`);
+    const input = path.join(scratch, 'plan.json');
+    fs.writeFileSync(input, JSON.stringify(fixture.value));
+    const run = spawnSync(binary, ['render', input, '--format', 'tex', '--output', path.join(scratch, 'document.tex')], {encoding: 'utf8', timeout: 30000});
+    assert.ifError(run.error);
+    assert.equal(run.status === 0, fixture.valid, `${fixture.name}: native acceptance\n${run.stderr}\n${run.stdout}`);
+    console.log(`PASS ${fixture.name}`);
+  }
+  console.log(`${cases.length} shared native/browser contract cases passed`);
+} finally {fs.rmSync(scratch, {recursive: true, force: true});}

@@ -7,6 +7,9 @@ export interface NavigationTarget {
 }
 export type NavigationAction = 'hover' | 'focus' | 'click';
 export interface NavigationContext {
+  /** Stable container occurrence supplied by the host, independent of the plan. */
+  hostOccurrenceId?: string;
+  hostRevision?: string | number;
   declarationId?: string | null;
   occurrenceKey?: string | null;
   formulaPath?: string | null;
@@ -89,7 +92,8 @@ export function attachNavigation(
   }
   const handle = (event: Event): void => {
     const eventTarget = event.target;
-    if (!(eventTarget instanceof Element)) return;
+    const HostElement = root.ownerDocument.defaultView?.Element;
+    if (!HostElement || !(eventTarget instanceof HostElement)) return;
     const marker = eventTarget.closest('[data-lean-ref]');
     if (!marker || !root.contains(marker)) return;
     if (event.type === 'keydown') {

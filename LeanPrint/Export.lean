@@ -803,11 +803,11 @@ def elabRenderCommand : CommandElab := fun stx => do
     (curatedDocument.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) true)
     (`exposed ++ name, {kind := "exposed", tex := ""})
 
-def prettyDocument (title : String) : CommandElabM Json := do
-  if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
-  let env ← getEnv
-  let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
-  let declarations ← liftTermElabM <| selection.mapM fun entry => do
+/-- Compile exactly the supplied checked selections in the current elaboration
+environment. This is the shared extraction path for batch and embedded hosts;
+selection does not require registration in a document or writing a file. -/
+def prettySelectedDocument (title : String) (selection : Array Entry) : TermElabM Json := do
+  let declarations ← selection.mapM fun entry => do
     let base ← restorePrinterSnapshot (← getEnv) entry.printerSnapshot
     let base ← restoreProfileSnapshot base entry.profileSnapshot
     let exposed := selection.foldl (fun env item =>
@@ -839,6 +839,12 @@ def prettyDocument (title : String) : CommandElabM Json := do
     ("preamble", str (fallbackPreamble ++
       ((settings.find? `_preamble).map (·.tex) |>.getD ""))),
     ("glyphs", obj glyphs), ("declarations", toJson declarations)]
+
+def prettyDocument (title : String) : CommandElabM Json := do
+  if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
+  let env ← getEnv
+  let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
+  liftTermElabM <| prettySelectedDocument title selection
 
 def exportPretty (path title : String) : CommandElabM Unit := do
   let output ← prettyDocument title

@@ -1,0 +1,118 @@
+import LeanPrint.Compiler.Document
+import LeanPrint.Export
+
+/-! Public declaration compilation for independent hosts. A host resolves Lean
+names at its command/term elaboration snapshot, supplies its own occurrence
+identities, and receives the same checked document/plan used by batch export.
+Editor sessions, revision identities, scheduling, layout and interactions belong
+to the host. Snapshots are in-process values, not a persistent wire protocol. -/
+namespace LeanPrint.Compiler
+open Lean Elab Term
+
+/-- One explicit inclusion. Repeated names are allowed; occurrence identities
+must be nonempty and unique within a selection. `occurrenceId` is preserved as
+`Core.Declaration.selectionKey`; the planner also assigns its own structural
+`occurrenceKey`. Resolve `name` using Lean's normal resolver in the host. -/
+structure DeclarationRequest where
+  name : Name
+  occurrenceId : String
+  title : Option String := none
+  sectionTitle : String := ""
+  newPage : Bool := false
+  deriving Inhabited
+
+/-- Captured Lean environment, options and printer/profile state. Compile this
+value at a later elaboration point without reading that point's presentation
+registries, declaration inventory, source spans or options. -/
+structure Snapshot where
+  environment : Environment
+  options : Options
+  title : String
+  requests : Array DeclarationRequest
+  entries : Array Entry
+
+/-- Capture explicit requests from an existing command/elaboration environment.
+This neither registers document entries nor changes the caller's environment. -/
+def captureFrom (environment : Environment) (options : Options)
+    (requests : Array DeclarationRequest) (title : String := "") : Except String Snapshot := do
+  let mut identities : Array String := #[]
+  let mut selected := #[]
+  for request in requests do
+    if request.occurrenceId.isEmpty || identities.contains request.occurrenceId then
+      throw s!"Duplicate or empty host occurrence identity: {request.occurrenceId}"
+    identities := identities.push request.occurrenceId
+    let some ci := environment.find? request.name
+      | throw s!"Unknown Lean declaration: {request.name}"
+    unless isStructure environment request.name || (ci matches .defnInfo _ | .thmInfo _) do
+      throw s!"Expected definition, structure, or theorem: {request.name}"
+    let heading := request.title.getD <|
+      (texDecl.getParam? environment request.name).map (·.title) |>.getD request.name.getString!
+    selected := selected.push <| captureEntry environment request.name heading
+      request.sectionTitle request.newPage
+  return { environment, options, title, requests, entries := selected }
+
+def capture (requests : Array DeclarationRequest) (title : String := "") : CoreM Snapshot := do
+  match captureFrom (← getEnv) (← getOptions) requests title with
+  | .ok snapshot => return snapshot
+  | .error message => throwError "Cannot capture declaration selection: {message}"
+
+/-- Internal extraction compatibility step. The old printer/bridge is reused,
+but document registration, filenames and whole-document selection are not part
+of the public declaration API. Selected blocks are flat and in request order;
+section metadata remains on each declaration for document hosts to arrange. -/
+private def extract (snapshot : Snapshot) : TermElabM Core.Document := do
+  let legacy ← withEnv snapshot.environment <| withOptions (fun _ => snapshot.options) <|
+    prettySelectedDocument snapshot.title snapshot.entries
+  let document ← match Bridge.Legacy.document legacy with
+    | .ok document => pure document
+    | .error message => throwError "Cannot extract declaration selection: {message}"
+  let declarations := document.blocks.flatMap fun block => Id.run do
+    let rec collect : Core.Block → Array Core.Declaration
+      | .declaration declaration => #[declaration]
+      | .section _ _ _ children | .inclusion _ children => children.flatMap collect
+      | _ => #[]
+    return collect block
+  unless declarations.size == snapshot.requests.size do
+    throwError "Declaration extraction changed the explicit selection inventory"
+  let mut blocks := #[]
+  let mut selections := #[]
+  for declaration in declarations, request in snapshot.requests do
+    unless declaration.id == request.name.toString do
+      throwError "Declaration extraction changed requested name {request.name}"
+    blocks := blocks.push <| .declaration { declaration with selectionKey := request.occurrenceId }
+    selections := selections.push {
+      key := request.occurrenceId, declarationId := some declaration.id : Core.Selection }
+  return { document with blocks, selections := some selections }
+
+/-- Compile a captured selection in-process. Lean printer/elaboration failures
+use ordinary Lean errors. Typed document and plan validation is the same path
+as batch export. The caller retains ownership of its elaboration/session state. -/
+def compile (snapshot : Snapshot) (policy : Core.Policy := {}) : TermElabM Compilation := do
+  match compileDocument (← extract snapshot) policy with
+  | .ok result => return result
+  | .error message => throwError "Cannot compile declaration selection: {message}"
+
+/-- Capture and compile exactly these requests at the current elaboration point. -/
+def compileDeclarations (requests : Array DeclarationRequest) (title : String := "")
+    (policy : Core.Policy := {}) : TermElabM Compilation := do
+  compile (← capture requests title) policy
+
+structure DeclarationCompilation where
+  compilation : Compilation
+  declaration : Core.PlannedDeclaration
+
+/-- Canonical selected-document plan containing one top-level declaration block,
+suitable for `mountDeclaration` in an independently hosted browser component. -/
+def DeclarationCompilation.toJson (result : DeclarationCompilation) : Json :=
+  result.compilation.toJson
+
+instance : ToJson DeclarationCompilation := ⟨DeclarationCompilation.toJson⟩
+
+def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {}) :
+    TermElabM DeclarationCompilation := do
+  let compilation ← compileDeclarations #[request] (policy := policy)
+  let some declaration := compilation.declaration? request.occurrenceId
+    | throwError "Compiled declaration occurrence is missing: {request.occurrenceId}"
+  return { compilation, declaration }
+
+end LeanPrint.Compiler

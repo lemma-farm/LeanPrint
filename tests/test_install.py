@@ -41,13 +41,21 @@ def specimen() -> dict:
                         "continuation": "", "compactBody": False, "joinNextScope": False,
                         "body": {"kind": "formula", "expr": {"tex": "x = x"}}},
     }
-    return {
+    shorthand = {
         "schema": 3, "contractVersion": 2, "title": "Installed LeanPrint", "assets": {
             "texPreamble": "", "htmlMacros": {}, "glyphs": {"Ω": r"\ensuremath{\Omega}"}},
         "blocks": [{"kind": "declaration", "value": theorem},
                    {"kind": "formula", "expr": {"tex": "",
                                                 "leanFallback": "<img src=x onerror=alert(1)> & Ω"}}],
     }
+
+    completed = subprocess.run(
+        ['node', '--input-type=module', '-e',
+         "import {completeFixturePlan} from './web/test_fixtures.ts'; "
+         "let text=''; for await (const part of process.stdin) text += part; "
+         "console.log(JSON.stringify(completeFixturePlan(JSON.parse(text))));"],
+        cwd=ROOT, input=json.dumps(shorthand), text=True, capture_output=True, check=True)
+    return json.loads(completed.stdout)
 
 
 class InstallTests(unittest.TestCase):
@@ -84,7 +92,7 @@ class InstallTests(unittest.TestCase):
             wheel = wheel_files[0]
             with zipfile.ZipFile(wheel) as archive:
                 names = archive.namelist()
-            for name in ("render-cli.ts", "render.ts", "plan.ts", "katex-notice.ts", "package.json"):
+            for name in ("render-cli.ts", "render.ts", "plan.ts", "contract.ts", "katex-notice.ts", "package.json"):
                 self.assertTrue(any(p.endswith("share/leanprint/web/" + name) for p in names),
                                 f"Wheel omits packaged web dependency {name}")
 

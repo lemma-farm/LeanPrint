@@ -76,7 +76,14 @@ def specimen() -> dict:
 
 
 def test_renderers():
-    plan = specimen()
+    # Populate the synthetic renderer shorthand at the test boundary. Production
+    # ingress remains strict and never infers omitted contract fields.
+    plan = json.loads(subprocess.run(
+        ['node', '--input-type=module', '-e',
+         "import {completeFixturePlan} from './web/test_fixtures.ts'; "
+         "let text=''; for await (const part of process.stdin) text += part; "
+         "console.log(JSON.stringify(completeFixturePlan(JSON.parse(text))));"],
+        cwd=ROOT, input=json.dumps(specimen()), text=True, capture_output=True, check=True).stdout)
     tex, tex_trace = render_tex_with_trace(plan)
     assert r'\PrintSection{1}{Sample section}' in tex
     assert r'\PrintInheritedLabel{Additional conditions}' in tex

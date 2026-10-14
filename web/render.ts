@@ -15,6 +15,8 @@ export interface RenderOptions {
   renderMath: MathRenderer;
   css?: string;
   interactiveReferences?: boolean;
+  /** Host ownership metadata; semantic plan occurrence keys remain unchanged. */
+  navigationContext?: Pick<NavigationContext, 'hostOccurrenceId' | 'hostRevision'>;
   resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined;
 }
 export interface RenderResult { html: string; trace: TraceEvent[] }
@@ -147,7 +149,7 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
         throw new RenderError(`Missing or unresolved mathematical presentation at ${path}`);
       const hasFragments = Array.isArray(part?.fragments) && part.fragments.length > 0;
       const fragments = hasFragments ? ` data-math-fragments="${escapeHtml(JSON.stringify(part.fragments))}"` : '';
-      const context: NavigationContext = {declarationId: currentDeclaration?.id ?? null,
+      const context: NavigationContext = {...options.navigationContext, declarationId: currentDeclaration?.id ?? null,
         occurrenceKey: currentDeclaration?.occurrenceKey ?? null, formulaPath: path,
         formulaNodeKey: part?.nodeKey ?? expr?.nodeKey ?? null,
         source: part?.source ?? expr?.source ?? null};
@@ -179,10 +181,10 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
       return options.renderMath(tex, display, {...currentMacros});
     }).join('');
   };
-  const logical = (node: any, path: string): string => {
+  const logical = (node: any, path: string, inline = false): string => {
     switch (node?.kind) {
       case 'formula':
-        return `<div class="formula">${math(node.expr, true, `${path}/expr`)}</div>`;
+        return `<div class="formula">${math(node.expr, !inline, `${path}/expr`)}</div>`;
       case 'let': {
         trace.push({kind: 'let', path, label: node.label, binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
@@ -219,7 +221,7 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
   const field = (value: any, path: string): string => {
     trace.push({kind: 'field', path, id: value.id});
     const doc = value.doc ? `<p class="field-doc">${prose(value.doc)}</p>` : '';
-    return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}"><h3>${escapeHtml(value.name)}</h3>${doc}<div class="field-body">${logical(value.body, `${path}/body`)}</div></section>`;
+    return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}"><h3>${escapeHtml(value.name)}</h3>${doc}<div class="field-body">${logical(value.body, `${path}/body`, value.inlineCandidate === true)}</div></section>`;
   };
   const declaration = (d: any, path: string): string => {
     declarationCount++;
@@ -240,17 +242,17 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
       if (d.writtenAs) body += `<div class="formula">${math(d.writtenAs, true, `${path}/writtenAs`)}</div>`;
       if (d.source) body += `<pre class="notation-source">${escapeHtml(d.source.text)}</pre>`;
     } else if (d.kind === 'theorem') {
-      body = context(d.contextRows ?? [], `${path}/context`)
+      body = context(d.contextRows, `${path}/context`)
         + logical(d.displayBody, `${path}/displayBody`);
     } else if (d.kind === 'definition') {
-      body = context(d.contextRows ?? [], `${path}/context`);
+      body = context(d.contextRows, `${path}/context`);
       if (d.definitionLabel) {
         if (d.lhs) body += `<div class="formula">${math(d.lhs, true, `${path}/lhs`)}</div>`;
         body += `<p class="means">${escapeHtml(d.definitionLabel)}</p>`;
       }
       body += logical(d.displayBody, `${path}/displayBody`);
     } else if (d.kind === 'structure') {
-      body = context(d.contextRows ?? [], `${path}/context`);
+      body = context(d.contextRows, `${path}/context`);
       for (const [i, parent] of d.parents.entries()) {
         body += `<section class="structure-parent"><div class="parent-heading"><span class="means">Extends</span> ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
         if (parent.components) body += ` <span class="logic-label">with fields</span> ${math(parent.components, false, `${path}/parent/${i}/components`)}`;
@@ -292,7 +294,7 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
   return {html, trace};
 }
 
-const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-document h1,.declaration-heading h2{overflow-wrap:anywhere}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field.field-inline{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:1 1 auto;min-width:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;
+const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-document h1,.declaration-heading h2{overflow-wrap:anywhere}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field>h3{color:#1565a9;font-family:system-ui,sans-serif;font-weight:400;font-size:1em;margin:.3rem 0}.structure-field.field-inline{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:0 1 auto;min-width:0}.structure-field.field-inline>.field-doc{flex-basis:100%}.structure-field.field-inline>.field-body>.formula .katex-display{display:inline-block;margin:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;
 
 // A flex row's min-content width can otherwise pull deeply nested mathematics
 // beyond the page. Keep that content inside a horizontally scrollable owner.

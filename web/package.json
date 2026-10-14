@@ -1,20 +1,55 @@
 {
-  "name": "@leanprint/static-html",
+  "name": "@leanprint/render",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build:browser": "node ../scripts/build_browser_runtime.mjs",
-    "test": "node --test test_render.ts test_live.ts",
-    "test:live-integration": "node --test test_live_integration.ts"
+    "test": "node --test test_contract.ts test_render.ts test_live.ts",
+    "test:live-integration": "node --test test_live_integration.ts",
+    "test:browser": "node ../scripts/test_browser_mount.mjs",
+    "test:contract-parity": "node ../scripts/check_contract_parity.mjs",
+    "build:types": "node ../scripts/build_browser_types.mjs",
+    "build": "npm run build:browser && npm run build:types",
+    "test:types": "node ../scripts/test_browser_package_types.mjs"
   },
   "dependencies": {
     "katex": "0.18.10"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
   },
   "engines": {
     "node": ">=24"
-  }
+  },
+  "description": "Shared mathematical presentation with optional browser mounting; independent of editor and publication hosts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./mount": {
+      "types": "./dist/types/mount.d.ts",
+      "import": "./dist/mount.js"
+    },
+    "./navigation": {
+      "types": "./dist/types/navigation.d.ts",
+      "import": "./dist/navigation.js"
+    }
+  },
+  "files": [
+    "dist",
+    "index.ts",
+    "mount.ts",
+    "render.ts",
+    "plan.ts",
+    "contract.ts",
+    "navigation.ts",
+    "katex.ts",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "license": "Apache-2.0"
 }

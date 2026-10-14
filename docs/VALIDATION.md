@@ -1,6 +1,44 @@
 # Validation results
 
-**All 22 acceptance gates pass.** The final aggregate validator reports **161 required checks passed, zero failed and zero blocked** for implementation [`1c03cb5`](https://github.com/jaumededios/LeanPrint/commit/1c03cb5), the pinned Lean/Verso dependencies and captured corpus. Later evidence/documentation changes are recorded by file hashes. This establishes the [specified release contract](ACCEPTANCE.md), with the capability limits below.
+## Independent host integration follow-up
+
+The follow-up adds a declaration compiler, strict browser contract boundary,
+per-occurrence mounts, importable browser package, and a reusable TeX body apart
+from the article example. See [the handoff](HOST_INTEGRATION.md) and
+[review/verification record](reviews/HOST_INTEGRATION.md). This closes the
+previously missed malformed-plan parameter-loss and field-styling cases.
+
+Verified on the pinned toolchain:
+
+- Root Lean build and declaration API fixture, including captured notation,
+  options, source ownership, repeated selections and native decoding; existing
+  CompactLambda and NotationApplicability fixtures also pass.
+- Old-vs-new batch HeldOut pretty/reference exports are byte-identical after
+  compiling the old two source modules into an isolated, cleaned overlay.
+- All ten existing publication plans pass the new browser decoder. Fresh native
+  TeX for all ten is byte-identical to the recorded artifacts, with identical
+  traversal traces. The full 469-page PDF corpus was not regenerated in this pass.
+- 51 Node contract/render/runtime tests, 27 shared native/browser acceptance and
+  rejection cases, 26 real Chromium mounting/style/iframe checks, and the actual
+  unsaved-buffer integration test pass.
+- The built browser package passes an isolated packed-package test: ordinary
+  strict TypeScript NodeNext compilation, public JavaScript imports, and pure
+  rendering without DOM globals.
+- Quick architecture/corpus checks pass (5 architecture and 32 corpus checks),
+  as do Python renderer smoke and isolated installed-wheel TeX/HTML/PDF smoke.
+- The documented Lean PDF example compiles, renders with strict LuaLaTeX checks,
+  and agrees with the CLI's TeX. Its single page was inspected. KdV wide/narrow
+  browser views were inspected and its mathematical traversal trace is unchanged.
+
+No LiveVerso application was modified or benchmarked. Full-document transport
+still retains audit evidence, and direct typed extraction is still a future
+replacement for the internal historical bridge. These are separate from the
+implemented host API. No new runtime dependency was added; TypeScript is an
+explicit build-only dependency for portable package declarations.
+
+## Original publication baseline
+
+**All 22 acceptance gates passed at the original checkpoint.** The aggregate validator reported **161 required checks passed, zero failed and zero blocked** for implementation [`1c03cb5`](https://github.com/jaumededios/LeanPrint/commit/1c03cb5), the pinned Lean/Verso dependencies and captured corpus. Later evidence/documentation changes were recorded by file hashes. These historical results establish the tested scope below; they are not a fresh aggregate run of the host integration follow-up.
 
 The checked-in [portable evidence record](reviews/FINAL_VALIDATION.json) contains commands, per-gate results, source/artifact hashes, raw performance samples and review limits. Detailed `output/acceptance/` reports and generated PDFs/HTML are gitignored; their paths identify locally regenerable artifacts, not downloadable repository files.
 
