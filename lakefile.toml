@@ -1,0 +1,12 @@
+name = "leanprint"
+version = "0.1.0"
+defaultTargets = ["LeanPrint"]
+
+[[lean_lib]]
+name = "LeanTeX"
+srcDir = "vendor"
+globs = ["LeanTeX.+"]
+
+[[lean_lib]]
+name = "LeanPrint"
+globs = ["LeanPrint", "LeanPrint.+"]
