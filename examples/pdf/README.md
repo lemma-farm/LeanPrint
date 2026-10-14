@@ -28,6 +28,17 @@ math environment and supplies layout commands, not a document class, fonts,
 page geometry, title, or running header. The example in
 `LeanPrintVerso.Examples.Article` shows a complete assembly.
 
+When composing independently compiled fragments, pass a nonempty
+`TeXBody.Options.anchorNamespace` and unique host occurrence IDs. Continue
+numbering with `nextDeclarationOffset` and `nextSectionOffset` from the preceding
+result. The default empty namespace is for a single complete plan; structural
+keys from independent plans may coincide. See the
+[composition contract](../../docs/HOST_INTEGRATION.md#compose-independent-tex-fragments)
+for label resolution, host uniqueness obligations and PDF reference limits.
+`packages/verso/tests/TeXEmbedding.lean` compiles the same theorem twice and embeds
+both fragments in a host-owned document; `tests/test_native_embedding.py` checks
+their labels, actual PDF destinations and visible numbering after two TeX passes.
+
 For Verso Manual or another supported genre, prefer that genre's public
 LeanPrint adapter: it lets Verso own the surrounding document and extension
 dispatch. Using `Verso.Output.TeX` in this standalone article example does not

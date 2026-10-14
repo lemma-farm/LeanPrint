@@ -9,8 +9,12 @@ abbrev Result := LeanPrintVerso.Examples.Article.Result
 
 def Result.asString (result : Result) : String := result.document.asString
 
-def renderWithTrace := LeanPrintVerso.Examples.Article.renderWithTrace
+def renderWithTrace (document : LeanPrint.Core.PlannedDocument)
+    (options : LeanPrintVerso.TeXBody.Options := {}) : Except String Result :=
+  LeanPrintVerso.Examples.Article.renderWithTrace document options
 
-def render := LeanPrintVerso.Examples.Article.render
+def render (document : LeanPrint.Core.PlannedDocument)
+    (options : LeanPrintVerso.TeXBody.Options := {}) : Except String String :=
+  LeanPrintVerso.Examples.Article.render document options
 
 end LeanPrintVerso.RenderTeX

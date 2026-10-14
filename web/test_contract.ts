@@ -30,3 +30,17 @@ test('validation is not cached by mutable object identity', () => {
   delete value.blocks[0].value.contextRows;
   assert.throws(() => decodePlan(value), /contextRows/);
 });
+
+test('rendering checks its boundary exactly once', () => {
+  let schemaReads = 0;
+  const value = new Proxy(structuredClone(base), {get(target, key, receiver) {
+    if (key === 'schema') schemaReads++;
+    return Reflect.get(target, key, receiver);
+  }});
+  decodePlan(value);
+  const once = schemaReads;
+  schemaReads = 0;
+  renderPlan(value, {renderMath: tex => tex});
+  assert.ok(once > 0);
+  assert.equal(schemaReads, once);
+});

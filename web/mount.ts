@@ -3,8 +3,8 @@
  * pure projection used by standalone HTML.
  */
 import katex from 'katex';
-import {renderPlan} from './render.ts';
-import {declarationsOf, PlanContractError} from './plan.ts';
+import {renderCheckedPlan, type renderPlan} from './render.ts';
+import {checkPlan, type CheckedPlan, PlanContractError} from './plan.ts';
 import {katexRenderer} from './katex.ts';
 import {attachNavigation, type NavigationBindings, type NavigationContext} from './navigation.ts';
 export {declarationsOf} from './plan.ts';
@@ -56,10 +56,10 @@ function sharedSheet(document: Document, css: string): CSSStyleSheet | null {
   } catch { return null; }
 }
 
-function prepare(container: HTMLElement, plan: unknown, options: MountOptions,
+function prepare(container: HTMLElement, checked: CheckedPlan, options: MountOptions,
   navigationContext?: Pick<NavigationContext, 'hostOccurrenceId' | 'hostRevision'>) {
   const css = options.css ?? (typeof __LEANPRINT_KATEX_CSS__ === 'string' ? __LEANPRINT_KATEX_CSS__ : '');
-  const result = renderPlan(plan, {css, interactiveReferences: true, navigationContext,
+  const result = renderCheckedPlan(checked, {css, interactiveReferences: true, navigationContext,
     resolveLink: options.resolveLink, renderMath: katexRenderer(katex)});
   const parsed = new DOMParser().parseFromString(result.html, 'text/html');
   const main = parsed.querySelector('main.leanprint-document');
@@ -114,31 +114,32 @@ function install(container: HTMLElement, prepared: ReturnType<typeof prepare>, o
 /** Whole-document compatibility API. A new call intentionally replaces its panel. */
 export function mountLeanPrint(container: HTMLElement, plan: unknown,
   options: MountOptions = {}): MountedPlan {
-  const mounted = install(container, prepare(container, plan, options), options);
+  const mounted = install(container, prepare(container, checkPlan(plan), options), options);
   return {get root() { return mounted.root; }, get trace() { return mounted.trace; }, dispose: mounted.dispose};
 }
 
-function validateInput(input: DeclarationMountInput): void {
+function validateInput(input: DeclarationMountInput): CheckedPlan {
   if (!input || typeof input.occurrenceId !== 'string' || !input.occurrenceId.length)
     throw new PlanContractError('Declaration mount requires a nonempty host occurrenceId');
   if (!(typeof input.revision === 'string' || typeof input.revision === 'number'
       && Number.isFinite(input.revision)))
     throw new PlanContractError('Declaration mount requires a string or finite numeric revision');
-  declarationsOf(input.plan);
-  const plan = input.plan as {blocks: {kind: string}[]};
+  const checked = checkPlan(input.plan);
+  const plan = checked.plan;
   if (plan.blocks.length !== 1 || plan.blocks[0].kind !== 'declaration')
     throw new PlanContractError('Declaration mount requires exactly one top-level declaration block');
+  return checked;
 }
 
 /** Mount one host occurrence. Use one container per occurrence so unrelated
  * edits never reparse, render or replace neighboring declarations. */
 export function mountDeclaration(container: HTMLElement, input: DeclarationMountInput,
   options: MountOptions = {}): MountedDeclaration {
-  validateInput(input);
+  const checked = validateInput(input);
   const occurrenceId = input.occurrenceId;
   let revision = input.revision;
   const context = (next: DeclarationMountInput) => ({hostOccurrenceId: occurrenceId, hostRevision: next.revision});
-  const mounted = install(container, prepare(container, input.plan, options, context(input)), options);
+  const mounted = install(container, prepare(container, checked, options, context(input)), options);
   return {
     occurrenceId,
     get revision() { return revision; },
@@ -147,11 +148,11 @@ export function mountDeclaration(container: HTMLElement, input: DeclarationMount
     dispose: mounted.dispose,
     update(next) {
       mounted.assertActive();
-      validateInput(next);
+      const checked = validateInput(next);
       if (next.occurrenceId !== occurrenceId)
         throw new PlanContractError('Declaration mount occurrenceId cannot change');
       if (next.revision === revision) return;
-      const prepared = prepare(container, next.plan, options, context(next));
+      const prepared = prepare(container, checked, options, context(next));
       mounted.replace(prepared);
       revision = next.revision;
     },

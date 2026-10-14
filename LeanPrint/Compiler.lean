@@ -21,6 +21,22 @@ structure DeclarationRequest where
   newPage : Bool := false
   deriving Inhabited
 
+/-- Reusable presentation inputs, independent of the declarations a host emits.
+The environment freezes notation, profile, printer and source registries;
+`vocabulary` additionally exposes these names symbolically. Hosts can capture
+a document's complete vocabulary once, then render any subset or ordering. -/
+structure PresentationContext where
+  environment : Environment
+  options : Options
+  vocabulary : Array Name := #[]
+
+def capturePresentationContextFrom (environment : Environment) (options : Options)
+    (vocabulary : Array Name := #[]) : PresentationContext :=
+  { environment, options, vocabulary }
+
+def capturePresentationContext (vocabulary : Array Name := #[]) : CoreM PresentationContext := do
+  return capturePresentationContextFrom (← getEnv) (← getOptions) vocabulary
+
 /-- Captured Lean environment, options and printer/profile state. Compile this
 value at a later elaboration point without reading that point's presentation
 registries, declaration inventory, source spans or options. -/
@@ -30,11 +46,16 @@ structure Snapshot where
   title : String
   requests : Array DeclarationRequest
   entries : Array Entry
+  vocabulary : Array Name := #[]
 
 /-- Capture explicit requests from an existing command/elaboration environment.
 This neither registers document entries nor changes the caller's environment. -/
 def captureFrom (environment : Environment) (options : Options)
-    (requests : Array DeclarationRequest) (title : String := "") : Except String Snapshot := do
+    (requests : Array DeclarationRequest) (title : String := "")
+    (context : Option PresentationContext := none) : Except String Snapshot := do
+  let context := context.getD (capturePresentationContextFrom environment options)
+  let environment := context.environment
+  let options := context.options
   let mut identities : Array String := #[]
   let mut selected := #[]
   for request in requests do
@@ -49,20 +70,23 @@ def captureFrom (environment : Environment) (options : Options)
       (texDecl.getParam? environment request.name).map (·.title) |>.getD request.name.getString!
     selected := selected.push <| captureEntry environment request.name heading
       request.sectionTitle request.newPage
-  return { environment, options, title, requests, entries := selected }
+  return { environment, options, title, requests, entries := selected, vocabulary := context.vocabulary }
 
-def capture (requests : Array DeclarationRequest) (title : String := "") : CoreM Snapshot := do
-  match captureFrom (← getEnv) (← getOptions) requests title with
+def capture (requests : Array DeclarationRequest) (title : String := "")
+    (context : Option PresentationContext := none) : CoreM Snapshot := do
+  match captureFrom (← getEnv) (← getOptions) requests title context with
   | .ok snapshot => return snapshot
   | .error message => throwError "Cannot capture declaration selection: {message}"
 
-/-- Internal extraction compatibility step. The old printer/bridge is reused,
+/-- Extract a typed source document before validation and planning. Call
+`compileDocument` on the result to obtain the checked shared presentation plan.
+The old printer/bridge is reused,
 but document registration, filenames and whole-document selection are not part
 of the public declaration API. Selected blocks are flat and in request order;
 section metadata remains on each declaration for document hosts to arrange. -/
-private def extract (snapshot : Snapshot) : TermElabM Core.Document := do
+def extractDocument (snapshot : Snapshot) : TermElabM Core.Document := do
   let legacy ← withEnv snapshot.environment <| withOptions (fun _ => snapshot.options) <|
-    prettySelectedDocument snapshot.title snapshot.entries
+    prettySelectedDocument snapshot.title snapshot.entries snapshot.vocabulary
   let document ← match Bridge.Legacy.document legacy with
     | .ok document => pure document
     | .error message => throwError "Cannot extract declaration selection: {message}"
@@ -88,14 +112,15 @@ private def extract (snapshot : Snapshot) : TermElabM Core.Document := do
 use ordinary Lean errors. Typed document and plan validation is the same path
 as batch export. The caller retains ownership of its elaboration/session state. -/
 def compile (snapshot : Snapshot) (policy : Core.Policy := {}) : TermElabM Compilation := do
-  match compileDocument (← extract snapshot) policy with
+  match compileDocument (← extractDocument snapshot) policy with
   | .ok result => return result
   | .error message => throwError "Cannot compile declaration selection: {message}"
 
 /-- Capture and compile exactly these requests at the current elaboration point. -/
 def compileDeclarations (requests : Array DeclarationRequest) (title : String := "")
-    (policy : Core.Policy := {}) : TermElabM Compilation := do
-  compile (← capture requests title) policy
+    (policy : Core.Policy := {}) (context : Option PresentationContext := none) :
+    TermElabM Compilation := do
+  compile (← capture requests title context) policy
 
 structure DeclarationCompilation where
   compilation : Compilation
@@ -108,9 +133,9 @@ def DeclarationCompilation.toJson (result : DeclarationCompilation) : Json :=
 
 instance : ToJson DeclarationCompilation := ⟨DeclarationCompilation.toJson⟩
 
-def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {}) :
-    TermElabM DeclarationCompilation := do
-  let compilation ← compileDeclarations #[request] (policy := policy)
+def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {})
+    (context : Option PresentationContext := none) : TermElabM DeclarationCompilation := do
+  let compilation ← compileDeclarations #[request] (policy := policy) (context := context)
   let some declaration := compilation.declaration? request.occurrenceId
     | throwError "Compiled declaration occurrence is missing: {request.occurrenceId}"
   return { compilation, declaration }

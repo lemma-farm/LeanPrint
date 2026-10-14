@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-10-14T23:33:33.179Z",
+  "environment": {
+    "node": "v24.20.0",
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+    "platform": "linux",
+    "browser": "156.0.8078.4",
+    "lean": "4.35.0-rc2"
+  },
+  "vocabularyEntries": 873,
+  "sourceHashes": {
+    "LeanPrint/Compiler.lean": "fe48771f570c7aabe9219c2dc7d57f6b69131caa87c021ce7a7fe4ad7aa2d283",
+    "LeanPrint/Export.lean": "0f3646bc0459f7609dddff38c100973099b45c7f4d957be6e32ff3ee348da738",
+    "experiments/performance/DeclarationPhases.lean": "6772754efdb4a1d9bdc81362d80d69540440d4bfd619acc9838102864dba8de8",
+    "scripts/measure_declaration_phases.mjs": "883cc2b8f80e232229b67706964cf815c51289c75c071c51508e5cd32aa81b33",
+    "web/plan.ts": "a0d534745e84435da526a6d77e86fab89e4478d2907dc3fae84e9828ed57ca51",
+    "web/render.ts": "041507237dc68e7864b4efd9654e98a1e121105b90fe402b00f8b5eba51f27f3",
+    "web/contract.ts": "10f83dff356f353e338244ee042f4bac70da6d417df3370404cf738ff6e95bc5"
+  },
+  "methodology": "Lean imports and context/request capture excluded; three compiler samples in one Lean process. Packet bytes are recorded per sample because fresh Lean binding IDs can differ; the browser measures the final packet and its SHA-256 is recorded. Browser reuses one page, discards one warmup per packet, then parses/validates/renders each of three samples anew. Data transfer to Chromium excluded. DOM insertion includes event binding; layout and two-frame wait reported separately. Not an editor latency or cold-cache benchmark.",
+  "cases": [
+    {
+      "name": "NavierStokes.FiniteResidual.Decomposition",
+      "bytes": 4345677,
+      "sha256": "3156a6a34ddb6f0ab07003b981861861cd09f11bfd219b1247ebb2fdba595ae5",
+      "compilerSamples": [
+        {
+          "planningAndValidationMs": 14.214831,
+          "packetBytes": 4337033,
+          "jsonTreeMs": 11.102339,
+          "jsonTextMs": 24.057661,
+          "extractionMs": 1478.489213,
+          "compilerTotalMs": 1527.864044
+        },
+        {
+          "planningAndValidationMs": 14.163106,
+          "packetBytes": 4345677,
+          "jsonTreeMs": 14.216745,
+          "jsonTextMs": 24.202745,
+          "extractionMs": 1500.511125,
+          "compilerTotalMs": 1553.093721
+        },
+        {
+          "planningAndValidationMs": 13.675041,
+          "packetBytes": 4345677,
+          "jsonTreeMs": 11.91648,
+          "jsonTextMs": 23.32342,
+          "extractionMs": 1453.359864,
+          "compilerTotalMs": 1502.274805
+        }
+      ],
+      "compilerMedian": {
+        "planningAndValidationMs": 14.163106,
+        "packetBytes": 4345677,
+        "jsonTreeMs": 11.91648,
+        "jsonTextMs": 24.057661,
+        "extractionMs": 1478.489213,
+        "compilerTotalMs": 1527.864044
+      },
+      "browserSamples": [
+        {
+          "jsonParseMs": 9.09999942779541,
+          "validationMs": 7.100000381469727,
+          "projectionIncludingKatexMs": 30.300000190734863,
+          "katexMs": 24.40000057220459,
+          "projectionExcludingKatexMs": 5.899999618530273,
+          "domPreparationMs": 9.899999618530273,
+          "domInsertionAndBindingsMs": 5.300000190734863,
+          "layoutMs": 25.399999618530273,
+          "nextPaintWaitMs": 12,
+          "browserTotalMs": 99.09999942779541,
+          "formulaCount": 70,
+          "traceEvents": 117
+        },
+        {
+          "jsonParseMs": 9.100000381469727,
+          "validationMs": 5.299999237060547,
+          "projectionIncludingKatexMs": 30.100000381469727,
+          "katexMs": 25.60000228881836,
+          "projectionExcludingKatexMs": 4.499998092651367,
+          "domPreparationMs": 10.699999809265137,
+          "domInsertionAndBindingsMs": 5.300000190734863,
+          "layoutMs": 26.600000381469727,
+          "nextPaintWaitMs": 9.799999237060547,
+          "browserTotalMs": 96.89999961853027,
+          "formulaCount": 70,
+          "traceEvents": 117
+        },
+        {
+          "jsonParseMs": 10.800000190734863,
+          "validationMs": 10,
+          "projectionIncludingKatexMs": 24,
+          "katexMs": 18.100000381469727,
+          "projectionExcludingKatexMs": 5.899999618530273,
+          "domPreparationMs": 11,
+          "domInsertionAndBindingsMs": 5.300000190734863,
+          "layoutMs": 26.699999809265137,
+          "nextPaintWaitMs": 9.199999809265137,
+          "browserTotalMs": 97,
+          "formulaCount": 70,
+          "traceEvents": 117
+        }
+      ],
+      "browserMedian": {
+        "jsonParseMs": 9.100000381469727,
+        "validationMs": 7.100000381469727,
+        "projectionIncludingKatexMs": 30.100000381469727,
+        "katexMs": 24.40000057220459,
+        "projectionExcludingKatexMs": 5.899999618530273,
+        "domPreparationMs": 10.699999809265137,
+        "domInsertionAndBindingsMs": 5.300000190734863,
+        "layoutMs": 26.600000381469727,
+        "nextPaintWaitMs": 9.799999237060547,
+        "browserTotalMs": 97,
+        "formulaCount": 70,
+        "traceEvents": 117
+      }
+    },
+    {
+      "name": "NavierStokes.FiniteCorrection.IsState",
+      "bytes": 3590074,
+      "sha256": "5711bbcd919492f199fb1361c177de3c2f6632c8bf9ca44e79a62ece71ecd5f5",
+      "compilerSamples": [
+        {
+          "planningAndValidationMs": 18.494061,
+          "packetBytes": 3590074,
+          "jsonTreeMs": 14.981528,
+          "jsonTextMs": 19.435131,
+          "extractionMs": 1177.19696,
+          "compilerTotalMs": 1230.10768
+        },
+        {
+          "planningAndValidationMs": 18.35546,
+          "packetBytes": 3590074,
+          "jsonTreeMs": 15.353493,
+          "jsonTextMs": 19.34891,
+          "extractionMs": 1197.950872,
+          "compilerTotalMs": 1251.008735
+        },
+        {
+          "planningAndValidationMs": 18.196845,
+          "packetBytes": 3590074,
+          "jsonTreeMs": 14.639055,
+          "jsonTextMs": 19.166739,
+          "extractionMs": 1163.777006,
+          "compilerTotalMs": 1215.779645
+        }
+      ],
+      "compilerMedian": {
+        "planningAndValidationMs": 18.35546,
+        "packetBytes": 3590074,
+        "jsonTreeMs": 14.981528,
+        "jsonTextMs": 19.34891,
+        "extractionMs": 1177.19696,
+        "compilerTotalMs": 1230.10768
+      },
+      "browserSamples": [
+        {
+          "jsonParseMs": 7.5,
+          "validationMs": 6.90000057220459,
+          "projectionIncludingKatexMs": 38.89999961853027,
+          "katexMs": 33.60000228881836,
+          "projectionExcludingKatexMs": 5.299997329711914,
+          "domPreparationMs": 14.40000057220459,
+          "domInsertionAndBindingsMs": 7.699999809265137,
+          "layoutMs": 39.5,
+          "nextPaintWaitMs": 17.300000190734863,
+          "browserTotalMs": 132.20000076293945,
+          "formulaCount": 87,
+          "traceEvents": 150
+        },
+        {
+          "jsonParseMs": 7.5,
+          "validationMs": 6.59999942779541,
+          "projectionIncludingKatexMs": 39.5,
+          "katexMs": 33.40000247955322,
+          "projectionExcludingKatexMs": 6.099997520446777,
+          "domPreparationMs": 14.300000190734863,
+          "domInsertionAndBindingsMs": 7.800000190734863,
+          "layoutMs": 38.80000019073486,
+          "nextPaintWaitMs": 19.5,
+          "browserTotalMs": 134,
+          "formulaCount": 87,
+          "traceEvents": 150
+        },
+        {
+          "jsonParseMs": 7.799999237060547,
+          "validationMs": 6.600000381469727,
+          "projectionIncludingKatexMs": 42.30000019073486,
+          "katexMs": 35.90000057220459,
+          "projectionExcludingKatexMs": 6.399999618530273,
+          "domPreparationMs": 14.899999618530273,
+          "domInsertionAndBindingsMs": 8.100000381469727,
+          "layoutMs": 43,
+          "nextPaintWaitMs": 16.09999942779541,
+          "browserTotalMs": 138.79999923706055,
+          "formulaCount": 87,
+          "traceEvents": 150
+        }
+      ],
+      "browserMedian": {
+        "jsonParseMs": 7.5,
+        "validationMs": 6.600000381469727,
+        "projectionIncludingKatexMs": 39.5,
+        "katexMs": 33.60000228881836,
+        "projectionExcludingKatexMs": 6.099997520446777,
+        "domPreparationMs": 14.40000057220459,
+        "domInsertionAndBindingsMs": 7.800000190734863,
+        "layoutMs": 39.5,
+        "nextPaintWaitMs": 17.300000190734863,
+        "browserTotalMs": 134,
+        "formulaCount": 87,
+        "traceEvents": 150
+      }
+    },
+    {
+      "name": "NavierStokes.SignedMeanGain.NativeData",
+      "bytes": 3164247,
+      "sha256": "4f66a1034d21d4a39bc2560578e31d71181e61870de131309182ef3eb73e0700",
+      "compilerSamples": [
+        {
+          "planningAndValidationMs": 14.789438,
+          "packetBytes": 3164247,
+          "jsonTreeMs": 12.850719,
+          "jsonTextMs": 18.76087,
+          "extractionMs": 646.230068,
+          "compilerTotalMs": 692.631095
+        },
+        {
+          "planningAndValidationMs": 14.318937,
+          "packetBytes": 3164247,
+          "jsonTreeMs": 12.550237,
+          "jsonTextMs": 18.65425,
+          "extractionMs": 663.85891,
+          "compilerTotalMs": 709.382334
+        },
+        {
+          "planningAndValidationMs": 14.848096,
+          "packetBytes": 3164247,
+          "jsonTreeMs": 13.039073,
+          "jsonTextMs": 20.561329,
+          "extractionMs": 663.302239,
+          "compilerTotalMs": 711.750737
+        }
+      ],
+      "compilerMedian": {
+        "planningAndValidationMs": 14.789438,
+        "packetBytes": 3164247,
+        "jsonTreeMs": 12.850719,
+        "jsonTextMs": 18.76087,
+        "extractionMs": 663.302239,
+        "compilerTotalMs": 709.382334
+      },
+      "browserSamples": [
+        {
+          "jsonParseMs": 11,
+          "validationMs": 9.300000190734863,
+          "projectionIncludingKatexMs": 30.300000190734863,
+          "katexMs": 25.50000286102295,
+          "projectionExcludingKatexMs": 4.799997329711914,
+          "domPreparationMs": 13.899999618530273,
+          "domInsertionAndBindingsMs": 5.600000381469727,
+          "layoutMs": 32.80000019073486,
+          "nextPaintWaitMs": 11.300000190734863,
+          "browserTotalMs": 114.20000076293945,
+          "formulaCount": 44,
+          "traceEvents": 87
+        },
+        {
+          "jsonParseMs": 6.699999809265137,
+          "validationMs": 6.699999809265137,
+          "projectionIncludingKatexMs": 19.100000381469727,
+          "katexMs": 16.90000057220459,
+          "projectionExcludingKatexMs": 2.1999998092651367,
+          "domPreparationMs": 8.800000190734863,
+          "domInsertionAndBindingsMs": 3.799999237060547,
+          "layoutMs": 22.100000381469727,
+          "nextPaintWaitMs": 7.300000190734863,
+          "browserTotalMs": 74.5,
+          "formulaCount": 44,
+          "traceEvents": 87
+        },
+        {
+          "jsonParseMs": 6.699999809265137,
+          "validationMs": 5.199999809265137,
+          "projectionIncludingKatexMs": 18.899999618530273,
+          "katexMs": 16.699997901916504,
+          "projectionExcludingKatexMs": 2.2000017166137695,
+          "domPreparationMs": 7.600000381469727,
+          "domInsertionAndBindingsMs": 3.8999996185302734,
+          "layoutMs": 17.90000057220459,
+          "nextPaintWaitMs": 7,
+          "browserTotalMs": 67.19999980926514,
+          "formulaCount": 44,
+          "traceEvents": 87
+        }
+      ],
+      "browserMedian": {
+        "jsonParseMs": 6.699999809265137,
+        "validationMs": 6.699999809265137,
+        "projectionIncludingKatexMs": 19.100000381469727,
+        "katexMs": 16.90000057220459,
+        "projectionExcludingKatexMs": 2.2000017166137695,
+        "domPreparationMs": 8.800000190734863,
+        "domInsertionAndBindingsMs": 3.8999996185302734,
+        "layoutMs": 22.100000381469727,
+        "nextPaintWaitMs": 7.300000190734863,
+        "browserTotalMs": 74.5,
+        "formulaCount": 44,
+        "traceEvents": 87
+      }
+    }
+  ]
+}

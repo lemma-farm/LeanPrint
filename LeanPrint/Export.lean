@@ -740,6 +740,7 @@ def captureEntry (env : Environment) (name : Name) (title sectionTitle : String)
   profileSnapshot := captureProfileSnapshot env
   printerSnapshot := capturePrinterSnapshot env
 }
+
 initialize entries : SimplePersistentEnvExtension Entry (Array Entry) ←
   registerSimplePersistentEnvExtension {
     name := `LeanPrint.entries
@@ -804,14 +805,16 @@ def elabRenderCommand : CommandElab := fun stx => do
     (`exposed ++ name, {kind := "exposed", tex := ""})
 
 /-- Compile exactly the supplied checked selections in the current elaboration
-environment. This is the shared extraction path for batch and embedded hosts;
-selection does not require registration in a document or writing a file. -/
-def prettySelectedDocument (title : String) (selection : Array Entry) : TermElabM Json := do
+environment. Vocabulary controls which otherwise unannotated names are exposed
+symbolically; emitting a declaration never implicitly changes that vocabulary.
+Each entry retains its captured notation scope. -/
+def prettySelectedDocument (title : String) (selection : Array Entry)
+    (vocabulary : Array Name := #[]) : TermElabM Json := do
   let declarations ← selection.mapM fun entry => do
     let base ← restorePrinterSnapshot (← getEnv) entry.printerSnapshot
     let base ← restoreProfileSnapshot base entry.profileSnapshot
-    let exposed := selection.foldl (fun env item =>
-      views.addEntry env (`exposed ++ item.name, {kind := "exposed", tex := ""}))
+    let exposed := vocabulary.foldl (fun env name =>
+      views.addEntry env (`exposed ++ name, {kind := "exposed", tex := ""}))
       (views.modifyState base fun _ => entry.viewsState)
     let env := presentationOverrides.modifyState exposed (fun _ => entry.overrides)
     let env := schemaFieldNames.modifyState env (fun _ => entry.fieldNames)
@@ -844,7 +847,9 @@ def prettyDocument (title : String) : CommandElabM Json := do
   if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
   let env ← getEnv
   let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
-  liftTermElabM <| prettySelectedDocument title selection
+  -- A batch document explicitly presents its whole inventory as vocabulary,
+  -- including names selected after an earlier entry captured its own scope.
+  liftTermElabM <| prettySelectedDocument title selection (selection.map (·.name))
 
 def exportPretty (path title : String) : CommandElabM Unit := do
   let output ← prettyDocument title

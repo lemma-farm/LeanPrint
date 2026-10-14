@@ -4,7 +4,7 @@
  * browser, a static builder, or a test without owning the live transport.
  */
 import type {NavigationContext, NavigationTarget} from './navigation.ts';
-import {declarationsOf, PlanContractError as RenderError} from './plan.ts';
+import {checkPlan, type CheckedPlan, PlanContractError as RenderError} from './plan.ts';
 export {declarationsOf, PlanContractError as RenderError} from './plan.ts';
 
 export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
@@ -115,8 +115,15 @@ export function referenceTex(fragments: any[],
 }
 
 /** A renderer never follows expr arguments or reinterprets a connective. */
-export function renderPlan(plan: any, options: RenderOptions): RenderResult {
-  const declarations = declarationsOf(plan);
+export function renderPlan(plan: unknown, options: RenderOptions): RenderResult {
+  return renderCheckedPlan(checkPlan(plan), options);
+}
+
+/** Internal continuation of a checked synchronous operation. This is not a
+ * package entry point and must not be used to cache validation across edits. */
+export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions): RenderResult {
+  const plan: any = checked.plan;
+  const declarations = checked.declarations;
   if (!options?.renderMath) throw new RenderError('A KaTeX renderer is required');
   const macros = plan.assets?.htmlMacros ?? {};
   if (typeof macros !== 'object' || Array.isArray(macros)) throw new RenderError('Invalid HTML macro asset map');

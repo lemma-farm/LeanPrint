@@ -1,5 +1,35 @@
 # Validation results
 
+## LiveVerso review corrections
+
+The review of `de3bbd8` exposed selection-dependent vocabulary and colliding
+TeX fragment anchors. Both are corrected; see the updated
+[host contract](HOST_INTEGRATION.md) and [review record](reviews/HOST_INTEGRATION.md).
+
+- Presentation-context regressions cover singleton, batch, reordered and
+  repeated selections; default/explicit vocabulary; fallback evidence; captured
+  scoped notation, options, late annotations and printers; legacy batch scopes.
+- Two independently compiled copies of a theorem compose into a real PDF with
+  four distinct start/end labels and hyperref destinations, declaration numbers
+  01/02 and section numbers 4/5. Duplicate resolved anchors within a render are
+  rejected, including lower-level plans with unknown selection inventory.
+- Default TeX and traversal traces remain byte-identical for Unicode, full
+  Navier–Stokes and CKN plans. The full 469-page PDF suite was not rerun.
+- 52 Node tests, 27 shared native/browser contract cases, 29 real Chromium
+  checks, the packed strict TypeScript/JavaScript consumer, and the actual
+  unsaved-buffer integration test pass. Browser initial mounts, changed updates
+  and no-op updates validate once per call, with no mutable-identity cache.
+- Root compiler/CLI and optional native builds pass. Quick checks pass:
+  5 architecture and 32 corpus checks. Independent Astra/Sol cross-review found
+  the lower-level anchor case above; its added regression and physical PDF
+  rerun pass.
+
+Three actual large declarations were measured through extraction, planning,
+serialization and browser stages. Packets remain 3.16–4.35 MB; extraction
+dominates the measured pipeline. See [raw samples and methodology](reviews/DECLARATION_PERFORMANCE.md).
+This is not a LiveVerso worker or transport benchmark. No runtime dependencies
+or upstream Verso/LiveVerso source changes were added.
+
 ## Independent host integration follow-up
 
 The follow-up adds a declaration compiler, strict browser contract boundary,

@@ -47,8 +47,18 @@ try {
       onPreview: (target, context) => events.push({kind: 'preview', name, target, context}),
       onActivate: (target, context) => events.push({kind: 'activate', name, target, context}),
     });
+    let schemaReads = 0;
+    const counted = new Proxy(plan, {get(target, key, receiver) {
+      if (key === 'schema') schemaReads++;
+      return Reflect.get(target, key, receiver);
+    }});
+    runtime.declarationsOf(counted);
+    const oneValidation = schemaReads;
+    schemaReads = 0;
     const a = runtime.mountDeclaration(document.querySelector('#a'),
-      {occurrenceId: 'editor/a', revision: 1, plan}, callbacks('a'));
+      {occurrenceId: 'editor/a', revision: 1, plan: counted}, callbacks('a'));
+    check(oneValidation > 0 && schemaReads === oneValidation,
+      'mount validates once instead of repeating validation in projection');
     const b = runtime.mountDeclaration(document.querySelector('#b'),
       {occurrenceId: 'reader/b', revision: 1, plan}, callbacks('b'));
     const rootA = a.root;
@@ -78,13 +88,21 @@ try {
     const edited = structuredClone(plan);
     edited.blocks[0].value.title = 'Changed neighbor';
     edited.blocks[0].value.logicalEvidence.title = 'Changed neighbor';
-    b.update({occurrenceId: 'reader/b', revision: 2, plan: edited});
+    schemaReads = 0;
+    const countedEdit = new Proxy(edited, {get(target, key, receiver) {
+      if (key === 'schema') schemaReads++;
+      return Reflect.get(target, key, receiver);
+    }});
+    b.update({occurrenceId: 'reader/b', revision: 2, plan: countedEdit});
+    check(schemaReads === oneValidation, 'changed revision validates once before rendering');
     check(b.root !== rootB && b.root.querySelector('h2').textContent === 'Changed neighbor', 'changed occurrence update');
     check(a.root === rootA && details.open && document.querySelector('#a').shadowRoot.activeElement === marker,
       'unrelated update preserves nodes, disclosure and focus');
     check(selection.anchorNode === selectionAnchor && selection.toString() === selectedText,
       'unrelated update preserves selection');
-    a.update({occurrenceId: 'editor/a', revision: 1, plan: structuredClone(plan)});
+    schemaReads = 0;
+    a.update({occurrenceId: 'editor/a', revision: 1, plan: counted});
+    check(schemaReads === oneValidation, 'no-op update checks ingress once without caching mutable identity');
     check(a.root === rootA && details.open, 'same revision is a DOM no-op');
     for (const revision of [1, 2]) {
       const malformed = structuredClone(plan);

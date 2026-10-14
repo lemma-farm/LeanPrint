@@ -34,6 +34,32 @@ let plannedDeclaration := result.declaration
 let packet : Lean.Json := result.toJson
 ```
 
+Presentation context is independent of this output selection. Capture the
+document's recognized vocabulary explicitly and reuse it when emitting subsets:
+
+```lean
+let presentation ← LeanPrint.Compiler.capturePresentationContext
+  #[``plainValue, ``usesValue]
+let result ← LeanPrint.Compiler.compileDeclaration
+  { name := ``usesValue, occurrenceId := "editor/main-statement" }
+  (context := some presentation)
+```
+
+The same context yields the same notation, references and fallback status for
+singleton, batch, reordered and repeated requests. Omitting `context` captures
+the current environment/options with no additional vocabulary: selecting a
+definition does not implicitly expose it to the printer. This corrects the
+selection-dependent behavior in `de3bbd8`.
+
+A context freezes the Lean environment, options and presentation registries,
+including scoped notation. All requested names must already exist in that
+environment; capture a new context when declarations or relevant dependencies
+change. Use `capturePresentationContextFrom environment options vocabulary` at
+an existing host snapshot. For documents with different authored notation
+scopes, retain the appropriate context per occurrence while supplying the same
+document vocabulary. The legacy batch exporter still preserves each entry's
+captured scope and explicitly supplies its full inventory as vocabulary.
+
 Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
 snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
 the selected `PlannedDeclaration`. `toJson` emits the existing canonical schema
@@ -58,6 +84,12 @@ constructors and do not serialize it as an RPC/session protocol. Lean local
 contexts, metavariables, server request lifetimes and error handling remain the
 host's responsibility. Only supported named definitions, theorems and structures
 are accepted; this is not an arbitrary open-expression or tactic-goal API.
+
+The capture and compile convenience functions accept a final optional `context`
+argument. An explicit context supplies the environment/options, even if the
+caller's current elaboration state has advanced. `extractDocument snapshot`
+exposes the typed extraction stage for instrumentation or core clients;
+`compileDocument` must still validate and plan it before rendering.
 
 `compileDocument` accepts a typed `Core.Document` and runs the same validation,
 planning and complete-selection accounting as batch export. Supply an explicit
@@ -112,6 +144,12 @@ policy, not a promise that all focus and scroll positions survive every edit.
 Invalid packets and invalid identity changes throw before replacing valid
 content. Disposed or superseded handles cannot update a newer mount.
 
+Each public rendering operation validates its input once and passes the checked
+result through its synchronous internal pipeline. Equal-revision updates still
+validate once before returning, including objects previously seen by the mount;
+mutable object identity is never a validation cache. Hosts can avoid calling
+`update` when they already know no new result needs delivery.
+
 `@leanprint/render` is the pure renderer/decoder entry and does not import KaTeX,
 the DOM mount, Node processes, or an editor scheduler. It exposes `renderPlan`,
 `decodePlan`, `validatePlan`, and `declarationsOf`. Supply the math renderer to
@@ -165,6 +203,42 @@ navigation state.
 Do not key a semantic cache only by declaration name or source text. Its
 validity also depends on the actual elaboration/dependency snapshot, activated
 presentation registries, options and toolchain. The host already owns this state.
+Include the explicit presentation vocabulary and its captured scope in this
+invalidation policy.
+
+## Compose independent TeX fragments
+
+Use `LeanPrintVerso.TeXBody.renderWithTrace planned options`. The host supplies
+`options.anchorNamespace`, `declarationOffset` and `sectionOffset`; all have
+legacy-compatible defaults. For independent fragments, use a nonempty namespace
+and unique host occurrence IDs. The namespace and identity are encoded safely
+as separate components. A selection identity is preferred; structural occurrence
+keys are used only when a block has no selection identity. In that case, use
+distinct namespaces for independent plans whose structural keys may coincide.
+
+```lean
+let left ← TeXBody.renderWithTrace leftPlan { anchorNamespace := "article" }
+let right ← TeXBody.renderWithTrace rightPlan {
+  anchorNamespace := "article"
+  declarationOffset := left.nextDeclarationOffset
+  sectionOffset := left.nextSectionOffset }
+```
+
+Here `leftPlan` and `rightPlan` use distinct selection IDs such as `article/left`
+and `article/right`. Alternatively, assign each inclusion its own namespace.
+The host must ensure the resolved anchors are unique across the composed
+document; the renderer rejects duplicate resolved anchors within one operation.
+Offsets count previously emitted declarations/sections and the result supplies
+the continuation offsets. A positive declaration offset also means a first
+declaration marked `newPage` honors that page break.
+
+`declarationLabel` and `declarationEndLabel` resolve the exact labels for a
+planned declaration with the same options. Namespaced rendering establishes
+distinct hyperref destinations when `\phantomsection` is available. These
+helpers support host hyperlinks and page references; numeric `\ref` values are
+still the host template's responsibility. Semantic term-level PDF navigation
+is not implemented. The article and compatibility wrappers accept the same
+options; the empty namespace retains the existing whole-document output.
 
 ## Scope and remaining work
 
@@ -176,6 +250,12 @@ but a compact evidence-separated document contract remains future work. It
 requires a new version and matched native/browser checks, not deleting fields
 from the current format. The full-document Navier benchmark is not an editor
 latency claim.
+
+The [large-declaration phase measurements](reviews/DECLARATION_PERFORMANCE.md)
+separate extraction, planning, serialization, decoding, KaTeX and DOM costs.
+They show that extraction remains the largest measured cost, and individual
+packets still reach 4.35 MB. LiveVerso integration must measure its own worker,
+transport and invalidation behavior before setting an editor latency target.
 
 PDF remains supported through the optional Verso adapter. See
 [the PDF example](../examples/pdf/README.md) for the distinction between reusable

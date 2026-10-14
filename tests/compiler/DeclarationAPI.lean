@@ -118,7 +118,7 @@ elab "#check_batch_api_parity" : command => do
   let env ← getEnv
   let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
   let old ← prettyDocument "Batch parity"
-  let explicit ← liftTermElabM <| prettySelectedDocument "Batch parity" selection
+  let explicit ← liftTermElabM <| prettySelectedDocument "Batch parity" selection (selection.map (·.name))
   unless old == explicit do throwError "Batch extraction changed after factoring explicit selection"
   let expected ← ofExcept <| planJson old
   let typed ← ofExcept <| compileLegacyDocument old

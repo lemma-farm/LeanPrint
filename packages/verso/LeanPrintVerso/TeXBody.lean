@@ -16,13 +16,27 @@ open Verso.Output
 structure Result where
   body : TeX
   trace : Array Json
+  /-- Offsets to pass when the host renders the next fragment. -/
+  nextDeclarationOffset : Nat := 0
+  nextSectionOffset : Nat := 0
 
 def Result.asString (result : Result) : String := result.body.asString
+
+/-- Host policy for independently rendered fragments. A nonempty namespace
+uses host selection identities for anchors (structural occurrences for blocks
+without a selection identity). Offsets count declarations/sections already
+emitted by the host. Defaults preserve the complete-document rendering. -/
+structure Options where
+  anchorNamespace : String := ""
+  declarationOffset : Nat := 0
+  sectionOffset : Nat := 0
+  deriving Inhabited
 
 private structure RenderState where
   declarations : Nat := 0
   sections : Nat := 0
   trace : Array Json := #[]
+  declarationAnchors : Std.HashSet String := {}
 
 private abbrev RenderM := StateT RenderState (Except String)
 
@@ -282,19 +296,48 @@ private def labelHex (value : String) : String := Id.run do
     result := result.push digits[byte.toNat % 16]!
   return result
 
+/-- Safe, injective TeX anchor suffix. Namespace and identity are encoded
+separately as UTF-8 hex; selection and structural identities cannot alias.
+The empty namespace retains the original complete-document anchor scheme. -/
+def declarationAnchor (value : PlannedDeclaration) (options : Options := {}) : String :=
+  if options.anchorNamespace.isEmpty then labelHex value.occurrenceKey else
+    let identity := if value.original.selectionKey.isEmpty then
+      "occurrence:" ++ labelHex value.occurrenceKey else
+      "selection:" ++ labelHex value.original.selectionKey
+    "host:" ++ labelHex options.anchorNamespace ++ ":" ++ identity
+
+/-- Resolve a declaration's start label using the same host policy as rendering. -/
+def declarationLabel (value : PlannedDeclaration) (options : Options := {}) : String :=
+  "decl:" ++ declarationAnchor value options
+
+/-- Resolve a declaration's end label using the same host policy as rendering. -/
+def declarationEndLabel (value : PlannedDeclaration) (options : Options := {}) : String :=
+  "decl-end:" ++ declarationAnchor value options
+
+/-- Hyperref destinations belong to the composed host document. When available,
+give each namespaced boundary its own destination instead of inheriting the
+host's preceding section target. Hosts without hyperref still get plain labels. -/
+private def anchorLabel (name : String) (options : Options) : TeX :=
+  seq #[if options.anchorNamespace.isEmpty then .empty else
+      .raw "\\ifdefined\\phantomsection\\phantomsection\\fi\n",
+    cmd "label" #[.raw name]]
+
 private def shortName (name : String) : String :=
   (name.splitOn ".").getLast!
 
-private def declaration (glyphs : Json) (value : PlannedDeclaration)
+private def declaration (options : Options) (glyphs : Json) (value : PlannedDeclaration)
     (number : Nat) (path : String) : RenderM TeX := do
   let key := value.occurrenceKey
+  let anchor := declarationAnchor value options
+  if (← get).declarationAnchors.contains anchor then
+    throw s!"Duplicate declaration anchor: {anchor}; use distinct host selection identities or namespaces"
+  modify fun state => { state with declarationAnchors := state.declarationAnchors.insert anchor }
   record <| obj [("kind", toJson "declaration"), ("path", toJson path),
     ("id", toJson value.original.id), ("occurrenceKey", toJson key)]
-  let tag := labelHex key
   let numberText := if number < 10 then "0" ++ toString number else toString number
   let mut output : Array TeX := #[
     line <| cmd "PrintHeading" #[.raw numberText, escapedText glyphs value.original.title],
-    line <| cmd "label" #[.raw ("decl:" ++ tag)]]
+    line <| anchorLabel (declarationLabel value options) options]
   if !value.original.doc.isEmpty then
     output := output.push <| line <| cmd "PrintComment" #[prose glyphs value.original.doc]
   output := output.push <| line <| cmd "PrintIdentity"
@@ -340,10 +383,10 @@ private def declaration (glyphs : Json) (value : PlannedDeclaration)
         #[escapedText glyphs value.fieldsLabel]
       for i in [:value.fields.size] do
         output := output.push (← field glyphs value.fields[i]! s!"{path}/field/{i}")
-  output := output.push <| cmd "label" #[.raw ("decl-end:" ++ tag)]
+  output := output.push <| anchorLabel (declarationEndLabel value options) options
   return line <| cmd "KeepIfFits" #[seq output]
 
-private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
+private partial def blocks (options : Options) (glyphs : Json) (items : Array PlannedBlock)
     (basePath : String) (leadingHeadings : Array TeX := #[]) : RenderM TeX := do
   let mut output : Array TeX := #[]
   let mut pending := leadingHeadings
@@ -357,7 +400,7 @@ private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
       -- A requested page break belongs before the section title too.
       if value.original.newPage && number > 1 then
         output := output.push (.raw "\\clearpage\n")
-      let rendered ← declaration glyphs value number (path ++ "/declaration")
+      let rendered ← declaration options glyphs value number (path ++ "/declaration")
       if pending.isEmpty then
         output := output.push rendered
       else
@@ -393,10 +436,10 @@ private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
         #[.raw (toString number), escapedText glyphs title]
       -- Keep only the heading and first actual child together.  The rest of
       -- a long section must remain free to cross pages.
-      output := output.push (← blocks glyphs children (path ++ "/child") (pending.push heading))
+      output := output.push (← blocks options glyphs children (path ++ "/child") (pending.push heading))
       pending := #[]
     | .inclusion _ children =>
-      output := output.push (← blocks glyphs children (path ++ "/child") pending)
+      output := output.push (← blocks options glyphs children (path ++ "/child") pending)
       pending := #[]
   -- Empty sections and inclusions still emit their headings in order.
   if !pending.isEmpty then
@@ -461,13 +504,17 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 /-- Project an already planned document to embeddable native Verso TeX.
 The host includes `document.assets.texPreamble` and the component style in its
 preamble, and inserts `body` inside its own document environment. -/
-def renderWithTrace (document : PlannedDocument) : Except String Result := do
+def renderWithTrace (document : PlannedDocument) (options : Options := {}) : Except String Result := do
   let .obj _ := document.assets.glyphs | throw "Invalid glyph asset map"
   validatePlannedDocument document
-  let (body, state) ← (blocks document.assets.glyphs document.blocks "block").run {}
-  return {body, trace := state.trace}
+  let (body, state) ← (blocks options document.assets.glyphs document.blocks "block").run {
+    declarations := options.declarationOffset, sections := options.sectionOffset }
+  return {
+    body, trace := state.trace
+    nextDeclarationOffset := state.declarations
+    nextSectionOffset := state.sections }
 
-def render (document : PlannedDocument) : Except String Verso.Output.TeX :=
-  renderWithTrace document |>.map (·.body)
+def render (document : PlannedDocument) (options : Options := {}) : Except String Verso.Output.TeX :=
+  renderWithTrace document options |>.map (·.body)
 
 end LeanPrintVerso.TeXBody

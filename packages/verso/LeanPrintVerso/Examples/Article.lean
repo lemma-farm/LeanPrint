@@ -35,8 +35,8 @@ private def afterStyle : String := r###"\hypersetup{colorlinks=true,linkcolor=in
 "###
 
 /-- Assemble the sample article around the shared TeX body. -/
-def renderWithTrace (document : PlannedDocument) : Except String Result := do
-  let rendered ← TeXBody.renderWithTrace document
+def renderWithTrace (document : PlannedDocument) (options : TeXBody.Options := {}) : Except String Result := do
+  let rendered ← TeXBody.renderWithTrace document options
   let initial := (beforeStyle.replace "PRESENTATION_PACKAGES" document.assets.texPreamble)
     ++ TeXBody.defaultStyle ++ afterStyle
   let output := TeX.seq #[.raw initial, .raw "\\begin{document}\n",
@@ -45,7 +45,7 @@ def renderWithTrace (document : PlannedDocument) : Except String Result := do
     rendered.body, .raw "\\end{document}\n"]
   return {document := output, trace := rendered.trace}
 
-def render (document : PlannedDocument) : Except String String :=
-  renderWithTrace document |>.map Result.asString
+def render (document : PlannedDocument) (options : TeXBody.Options := {}) : Except String String :=
+  renderWithTrace document options |>.map Result.asString
 
 end LeanPrintVerso.Examples.Article
