@@ -1,0 +1,25 @@
+{
+  "version": "0.2.8",
+  "sourceSha256": "d977203aba1c6ba305d2e0e492c370b62b76185f2d69bf03f97fe953bed1e032",
+  "name": "AnalysisDefs.Fluids.NavierStokes.NSEData",
+  "fullFileChecked": true,
+  "math": 12,
+  "errors": 0,
+  "layout": {
+    "scrollY": 0,
+    "height": 798,
+    "contentHeight": 798,
+    "fields": [
+      "isOpenSpace",
+      "isOpenTime",
+      "ordConnectedTime",
+      "u",
+      "Dxu",
+      "p",
+      "f",
+      "weakDerivative"
+    ],
+    "horizontalOverflow": false
+  },
+  "capture": "Installed VSIX in VS Code with a separate test runner"
+}

@@ -1,0 +1,43 @@
+{
+  "version": "0.2.11",
+  "vsixSha256": "c2e5be995585f340b7cfce538dec523e80b201eed29ed6a7d95bca19648bfcf3",
+  "nativeTestsPassed": 6,
+  "browserTestsPassed": 8,
+  "otherTestsPassed": 19,
+  "cknSourceSha256": "6080423624c44d73502f8473429dee15c87fa6bc088f3b2f9d884a6c2bb01eb2",
+  "installed": {
+    "semantic": {
+      "type": "semanticPainted",
+      "version": 1,
+      "key": "file:///home/jaume/Projects/AnalysisDefs/AnalysisDefsTargets/CKN.lean:1211",
+      "state": "checked",
+      "math": 13,
+      "errors": 0
+    },
+    "message": "Full file checked · LeanTeX"
+  },
+  "layout": {
+    "scrollY": 0,
+    "height": 798,
+    "contentHeight": 1047,
+    "fields": [
+      "velocityTimeBound",
+      "velocityMemLp",
+      "gradientMemLp",
+      "pressureMemLp",
+      "forceMemLp"
+    ],
+    "horizontalOverflow": false
+  },
+  "checks": [
+    "TypeScript",
+    "all CKN doc positions",
+    "unsaved weak NSE and local energy inequality edits",
+    "documented notation and plain mixfix",
+    "private declarations and nested field docstrings",
+    "local annotation identity after Refresh",
+    "native titled section scoping",
+    "lake build AnalysisDefsTargets.CKN",
+    "VSIX contents and installed executable/source hashes"
+  ]
+}

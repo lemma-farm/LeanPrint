@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/heat-targets.json",
+  "sourceSha256": "0344b05b339f2e562936755eeef9c1e2660dbf567e7f33cfffc14a0816b8279b",
+  "declarations": 4,
+  "structureFields": 0,
+  "proofPlaceholders": 0,
+  "entries": [
+    {
+      "name": "AnalysisDefsTargets.Heat.gaussianKernel",
+      "kind": "definition",
+      "title": "The Gaussian kernel",
+      "hasSorry": false,
+      "leanType": "ℝ → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "204a80f58ab60878e9d82df2e8a4ea719474536cf5f923267e36793f89d82399"
+    },
+    {
+      "name": "AnalysisDefsTargets.Heat.gaussianConvolution",
+      "kind": "definition",
+      "title": "Evolution by convolution",
+      "hasSorry": false,
+      "leanType": "ℝ → (ℝ → ℝ) → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb R \\to ((\\mathbb R \\to \\mathbb R) \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R)))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "fa7d86616b0e18955a0acbb6943007215e6c3905bfbed5952224827b7ae89a1d"
+    },
+    {
+      "name": "AnalysisDefsTargets.Heat.heat_from_convolution_heatKernel",
+      "kind": "definition",
+      "title": "The heat equation",
+      "hasSorry": false,
+      "leanType": "Prop",
+      "typeTex": "\\text{a proposition}",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "d8b6dfbc0aeadb30c10e283ce44b5c8156c6af212888b5276fc868c97b07dcc1"
+    },
+    {
+      "name": "AnalysisDefsTargets.Heat.heatKernel_IVP_limit_textbook",
+      "kind": "definition",
+      "title": "Recovery of the initial data",
+      "hasSorry": false,
+      "leanType": "Prop",
+      "typeTex": "\\text{a proposition}",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "a20a419ee169c6d434a33144320827a68578843966425105b50ba2c89f46ab0a"
+    }
+  ]
+}

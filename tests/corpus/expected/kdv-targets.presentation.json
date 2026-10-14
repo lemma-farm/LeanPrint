@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/kdv-targets.json",
+  "sourceSha256": "42b3c794bf376c2cdc39dab90d3c940204a71940e24f05d33aa7e9200a7eb179",
+  "declarations": 9,
+  "structureFields": 10,
+  "proofPlaceholders": 0,
+  "entries": [
+    {
+      "name": "AnalysisDefsTargets.KdV.KdVData",
+      "kind": "structure",
+      "title": "Certified weak spatial differential",
+      "hasSorry": false,
+      "leanType": "Type",
+      "typeTex": "\\text{a set}",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "u",
+          "nameTex": "u",
+          "bindingTex": "u : \\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R",
+          "typeTex": "\\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R"
+        },
+        {
+          "name": "Dxu",
+          "nameTex": "D_xu",
+          "bindingTex": "D_xu : \\mathbb R^{1}\\times\\mathbb R \\to \\mathcal L(\\mathbb R^{1},\\mathbb R)",
+          "typeTex": "\\mathbb R^{1}\\times\\mathbb R \\to \\mathcal L(\\mathbb R^{1},\\mathbb R)"
+        },
+        {
+          "name": "weakDerivative",
+          "nameTex": "\\mathit{weakDerivative}",
+          "bindingTex": "\\mathit{weakDerivative} : \\forall t : \\mathbb R,\\ D_xu(\\cdot,t)\\text{ is the weak derivative of }u(\\cdot,t)\\text{ in }\\mathbb R^{1}",
+          "typeTex": "\\forall t : \\mathbb R,\\ D_xu(\\cdot,t)\\text{ is the weak derivative of }u(\\cdot,t)\\text{ in }\\mathbb R^{1}"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "8bab77b6122238ee80ad9523e0137d6935fa9ecedd01836aa35a6720d3c8531b"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.HasH1Regularity",
+      "kind": "structure",
+      "title": "Continuous H¹ trajectories",
+      "hasSorry": false,
+      "leanType": "KdVData → Prop",
+      "typeTex": "\\mathrm{KdVData} \\to \\text{a proposition}",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "jointlyMeasurable",
+          "nameTex": "\\mathit{jointlyMeasurable}",
+          "bindingTex": "\\mathit{jointlyMeasurable} : \\text{let }u':=u_{(u,D_{x}u)},\\;D_{x}u':=D_xu_{(u,D_{x}u)}\\text{ in }u'\\text{ is a.e. strongly measurable}",
+          "typeTex": "u\\text{ is a.e. strongly measurable}"
+        },
+        {
+          "name": "functionMemLp",
+          "nameTex": "\\mathit{functionMemLp}",
+          "bindingTex": "\\mathit{functionMemLp} : \\text{let }u':=u_{(u,D_{x}u)},\\;D_{x}u':=D_xu_{(u,D_{x}u)}\\text{ in }\\forall t : \\mathbb R,\\ u'(\\cdot,t)\\in L^{2}(\\mathbb R^{1})",
+          "typeTex": "\\forall t : \\mathbb R,\\ u(\\cdot,t)\\in L^{2}(\\mathbb R^{1})"
+        },
+        {
+          "name": "derivativeMemLp",
+          "nameTex": "\\mathit{derivativeMemLp}",
+          "bindingTex": "\\mathit{derivativeMemLp} : \\text{let }u':=u_{(u,D_{x}u)},\\;D_{x}u':=D_xu_{(u,D_{x}u)}\\text{ in }\\forall t : \\mathbb R,\\ D_{x}u'(\\cdot,t)\\in L^{2}(\\mathbb R^{1})",
+          "typeTex": "\\forall t : \\mathbb R,\\ D_{x}u(\\cdot,t)\\in L^{2}(\\mathbb R^{1})"
+        },
+        {
+          "name": "timeContinuous",
+          "nameTex": "\\mathit{timeContinuous}",
+          "bindingTex": "\\mathit{timeContinuous} : \\text{let }u':=u_{(u,D_{x}u)},\\;D_{x}u':=D_xu_{(u,D_{x}u)}\\text{ in }\\forall t : \\mathbb R,\\ \\lim_{s\\to t} \\|u'(\\cdot,s) - u'(\\cdot,t)\\|_{H^1(\\mathbb R^{1})}=0",
+          "typeTex": "\\forall t : \\mathbb R,\\ \\lim_{s\\to t} \\|u(\\cdot,s) - u(\\cdot,t)\\|_{H^1(\\mathbb R^{1})}=0"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "273073aa74ffb5ab1788bc1aa72532c4bc6be1d4b18e86a47ed6199d8b82d4bd"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+      "kind": "definition",
+      "title": "The distributional KdV equation",
+      "hasSorry": false,
+      "leanType": "(AnalysisDefs.SpaceTime 1 → ℝ) → Prop",
+      "typeTex": "(\\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R) \\to \\text{a proposition}",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "f6e6aa61744b3b4929a83702deda77aa96545ebd7af55ae4f7341199b36f7113"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.H1Solution",
+      "kind": "structure",
+      "title": "Global H¹ solutions",
+      "hasSorry": false,
+      "leanType": "Type",
+      "typeTex": "\\text{a set}",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "toKdVData",
+          "nameTex": "\\mathit{data}",
+          "bindingTex": "(u,D_xu)\\in \\mathrm{KdVData}",
+          "typeTex": "\\mathrm{KdVData}"
+        },
+        {
+          "name": "regularity",
+          "nameTex": "\\mathit{regularity}",
+          "bindingTex": "\\mathit{regularity} : (u,D_xu)\\text{ has }H^1\\text{ regularity}",
+          "typeTex": "(u,D_xu)\\text{ has }H^1\\text{ regularity}"
+        },
+        {
+          "name": "equation",
+          "nameTex": "\\mathit{equation}",
+          "bindingTex": "\\mathit{equation} : u\\text{ solves the KdV equation distributionally}",
+          "typeTex": "u\\text{ solves the KdV equation distributionally}"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "b744016aa1cd95b47d80cb666a4e893a933b1e0802f9ac9985554dc68aa0bf8c"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonProfile",
+      "kind": "definition",
+      "title": "The soliton profile",
+      "hasSorry": false,
+      "leanType": "ℝ → AnalysisDefs.Space 1 → ℝ",
+      "typeTex": "\\mathbb R \\to (\\mathbb R^{1} \\to \\mathbb R)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "e66ccb559ed28addd18092b287aecf911c27bc50e94abc220e4a963d362d972e"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonSum",
+      "kind": "definition",
+      "title": "A travelling soliton sum",
+      "hasSorry": false,
+      "leanType": "{N : ℕ} → (Fin N → ℝ) → (Fin N → ℝ) → AnalysisDefs.SpaceTime 1 → ℝ",
+      "typeTex": "\\prod_{N : \\mathbb{N}} (([N] \\to \\mathbb R) \\to (([N] \\to \\mathbb R) \\to (\\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R)))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "f5c26ad1d2b7c906c41967ba81c09abb50dfb801411019dcfd17e281e3011823"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+      "kind": "definition",
+      "title": "Multi-soliton asymptotics",
+      "hasSorry": false,
+      "leanType": "H1Solution → Filter ℝ → Prop",
+      "typeTex": "\\mathcal S_{\\mathrm{KdV}}^{1} \\to (\\operatorname{Filter}(\\mathbb R) \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "83faaa1fc8645fe2ff3062deea2e5f569fcf88a207eee073b9d7576712ac0a1a"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.leftTailNonDispersion",
+      "kind": "definition",
+      "title": "Uniform left-tail localization",
+      "hasSorry": false,
+      "leanType": "(AnalysisDefs.SpaceTime 1 → ℝ) → Prop",
+      "typeTex": "(\\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R) \\to \\text{a proposition}",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "080a6d06e610a3e8047d911661c6caa335fac9c96c499c834c3572f2947247e5"
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+      "kind": "definition",
+      "title": "Theorem 1.8 · Non-dispersive KdV solutions are multi-solitons",
+      "hasSorry": false,
+      "leanType": "(u₀ : AnalysisDefs.Space 1 → ℝ) →\n  (sol : H1Solution) →\n    u₀ ∈ AnalysisDefs.Analysis.SchwartzFunctions (AnalysisDefs.Space 1) ℝ →\n      u₀ ≠ 0 → (∀ᵐ (x : AnalysisDefs.Space 1), sol.u (x, 0) = u₀ x) → leftTailNonDispersion sol.u → Prop",
+      "typeTex": "\\prod_{u_0 : \\mathbb R^{1} \\to \\mathbb R}\\left(\\prod_{\\operatorname{Sol}\\in \\mathcal S_{\\mathrm{KdV}}^{1}}\\left(\\left(u_0 \\in \\mathcal S(\\mathbb R^{1};\\mathbb R)\\right)\\to\\left(\\left(u_0 \\neq 0\\right)\\to\\left(\\left(u_{\\operatorname{Sol}}(x,0) = u_0(x)\\quad\\text{for a.e. }x\\in \\mathbb R^{1}\\right)\\to\\left(\\left(u_{\\operatorname{Sol}}\\text{ is non-dispersive to the left}\\right)\\to\\left(\\text{a proposition}\\right)\\right)\\right)\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "61aaf59acf7d4eab725f43401a2d0826986e8e26f7c1a657a50ba820f87f607e"
+    }
+  ]
+}

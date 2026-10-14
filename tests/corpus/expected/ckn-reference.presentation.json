@@ -1,0 +1,519 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/ckn-reference.json",
+  "sourceSha256": "41f042bf69cc0060c075c120a4adabebbeea9b29e33cccf32beb747faffa286f",
+  "declarations": 31,
+  "structureFields": 22,
+  "proofPlaceholders": 0,
+  "entries": [
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "74cb8b8b8ae525948d415551252b76584bf72e45fc794eb659160b02d8f45aee"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "7ae5d2a7ed0c9f4820556c604a729c6f39721fe745a3ab9b1575484408bbcab2"
+    },
+    {
+      "name": "CKNChallenge.testFunctions",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  [inst : NormedAddCommGroup X] →\n    [NormedSpace ℝ X] → (Y : Type u_2) → [inst : NormedAddCommGroup Y] → [NormedSpace ℝ Y] → Set X → Set (X → Y)",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "80001a02041134c199c6179184710e2e97e3213cc9155abbd4c8222c9451e79b"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "4459eef6b7a0125c4f9966c2044450bb0cc1d8661f425ba654daa2db41308157"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "ee68402ab874013282e013a6b07da9b17cb097c0f82d724f643db45f8599640c"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "ab9b458926d8f7d3435609a1c325eaa44cef5f0507b542e42b4248dde0af4ef6"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "6e26d7ee6f560e695742cd60f2fb6460d5187507769f398de3929bc9f5abe61a"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "ee9d65059a4c38378befaf9190943bd7d82e1cfc8fe86419ecc09060cb00c113"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c77ffeceee9f8063f56ab2a597e0a24cac91b351e59a83b3674998cae4bfb24e"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "9772797e564667c0fd9c76b3e4b1db6ec808d53ea92aef37285c8a80ecb89703"
+    },
+    {
+      "name": "CKNChallenge.HasWeakDerivativeOn",
+      "kind": "structure",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} →\n    [MeasureSpace X] →\n      [inst : NormedAddCommGroup X] →\n        [inst_1 : InnerProductSpace ℝ X] →\n          [CompleteSpace X] →\n            [inst_3 : NormedAddCommGroup Y] → [inst_4 : NormedSpace ℝ Y] → Set X → (X → Y) → (X → X →L[ℝ] Y) → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "CKNChallenge.HasWeakDerivativeOn.functionLocallyIntegrable",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasWeakDerivativeOn.derivativeLocallyIntegrable",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasWeakDerivativeOn.integral_eq",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "18ad7170dc248422b57c985d190e436b079d00bea60e4ffcea7102fe64f82942"
+    },
+    {
+      "name": "CKNChallenge.NSEData",
+      "kind": "structure",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → Type",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "CKNChallenge.NSEData.isOpenSpace",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.isOpenTime",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.ordConnectedTime",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.u",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.Dxu",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.p",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.f",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.NSEData.weakDerivative",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "01507f83a21aa63d9420ca5faf954c888e5376fee5254cb391fbd3aa73ce64a7"
+    },
+    {
+      "name": "CKNChallenge.IsCompactlyContained",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} → [TopologicalSpace X] → Set X → Set X → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "1fcbbcc277295140b2fb60d41234f52acde71cf66daed930766917f6676d5250"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "cbf33c7ab5f89ad3bc7b69cb6a9debf79ff791c3585b76c6bfc7919b00e8d27b"
+    },
+    {
+      "name": "CKNChallenge.HasEnergyRegularityOn",
+      "kind": "structure",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} →\n  {I : Set ℝ} → CKNChallenge.NSEData Ω I → ℝ≥0 → Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "CKNChallenge.HasEnergyRegularityOn.velocityTimeBound",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasEnergyRegularityOn.velocityMemLp",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasEnergyRegularityOn.gradientMemLp",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasEnergyRegularityOn.pressureMemLp",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.HasEnergyRegularityOn.forceMemLp",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "45f61146b120e8eece39a472410fdd00a7d7d869b31bc783053c6f29a164f7e3"
+    },
+    {
+      "name": "CKNChallenge.SolvesDistributionalNSE",
+      "kind": "structure",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} → {I : Set ℝ} → CKNChallenge.NSEData Ω I → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "CKNChallenge.SolvesDistributionalNSE.incompressible",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.SolvesDistributionalNSE.momentum",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "f75fb97b46c3b60b853d97e0eb6937677eaae3fc2a6f69eca1df5be09c90d41b"
+    },
+    {
+      "name": "CKNChallenge.SatisfiesLocalEnergyInequality",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} → {I : Set ℝ} → CKNChallenge.NSEData Ω I → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "eb42644f207ba8a4b326536b146e11ac1ab8222bbd89ac144fc0a1b781416294"
+    },
+    {
+      "name": "CKNChallenge.LocalWeakNSESolution",
+      "kind": "structure",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → ℝ≥0 → Type",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "CKNChallenge.LocalWeakNSESolution.toNSEData",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.LocalWeakNSESolution.energyRegularity",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.LocalWeakNSESolution.equations",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        },
+        {
+          "name": "CKNChallenge.LocalWeakNSESolution.energyInequality",
+          "nameTex": null,
+          "bindingTex": null,
+          "typeTex": null
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c784dee8dd39b6ae938e456365ee569e9f39990cd13079f6258194d168df9b0e"
+    },
+    {
+      "name": "CKNChallenge.Rpar",
+      "kind": "abbrev",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "Type",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "24dba3bcc9496a6a8edd262263673e824213ec5b450dd4c1ea626ef3bc13e44d"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "instance",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "e30522d59f71af5de6c741a1db7c117c9e50b6f0d06858c319a2c06bfb3dc14b"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "instance",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "e30522d59f71af5de6c741a1db7c117c9e50b6f0d06858c319a2c06bfb3dc14b"
+    },
+    {
+      "name": "CKNChallenge.parabolicHausdorffMeasure",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "ℝ → Measure (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "818b527984de08f658b5553cf401b7e04fb6373e1f7e0347c8357bf0c616a5f9"
+    },
+    {
+      "name": "CKNChallenge.Q",
+      "kind": "abbrev",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "ℝ → optParam (EuclideanSpace ℝ (Fin 3) × ℝ) 0 → Set (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "820cbec01d7e285dbf9182247ab16eae9c63b6d8334b5eb21627467fc3c4a33b"
+    },
+    {
+      "name": "CKNChallenge.aeHolderNormOn",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} → [PseudoEMetricSpace X] → [MeasureSpace X] → [SeminormedAddCommGroup Y] → Set X → (X → Y) → ℝ≥0 → ℝ≥0∞",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "8076005f5edb0388a5290c4c77c24d30ba93368bf03b63725aa12ebb9bb89cd3"
+    },
+    {
+      "name": "CKNChallenge.IsHolderRegularPoint",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} → [PseudoEMetricSpace X] → [MeasureSpace X] → [SeminormedAddCommGroup Y] → (X → Y) → X → Prop",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "5bd858022d6327fc47165547c001b6a69e40f45e8a68c7c9f163d289ae2f02bf"
+    },
+    {
+      "name": "CKNChallenge.singularSet",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) →\n  Set ℝ → (EuclideanSpace ℝ (Fin 3) × ℝ → EuclideanSpace ℝ (Fin 3)) → Set (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "73ad3c9c6407971ccf5f898e2cc5b090b4a3aeb505eab3590beb087150a24b3d"
+    },
+    {
+      "name": "CKNChallenge.epsilonRegularityL3",
+      "kind": "theorem",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∃ ε₀ γ₀ C₄,\n      0 < ε₀ ∧\n        0 < γ₀ ∧\n          γ₀ ≤ 2 / 3 ∧\n            ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n              match sol.toNSEData with\n              |\n              { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u,\n                  Dxu := Dₓu, p := p, f := f, weakDerivative := weakDerivative } =>\n                closure (CKNChallenge.Q 1) ⊆ Ω ×ˢ I →\n                  ∫⁻ (z : EuclideanSpace ℝ (Fin 3) × ℝ) in CKNChallenge.Q 1,\n                        ‖u z‖ₑ ^ 3 + ‖p z‖ₑ ^ (3 / 2) + ‖f z‖ₑ ^ ↑q ≤\n                      ↑ε₀ →\n                    CKNChallenge.aeHolderNormOn (closure (CKNChallenge.Q (1 / 2))) u γ₀ ≤ ↑C₄",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "4d5906307c7c88688f67b16dc7ae8011543671c950f6dece7b6ff4bb26ca7857"
+    },
+    {
+      "name": "CKNChallenge.betaSq",
+      "kind": "definition",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "(EuclideanSpace ℝ (Fin 3) × ℝ → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) →\n  EuclideanSpace ℝ (Fin 3) × ℝ → ℝ → ℝ≥0∞",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c063572563bb1c4187af31dfdd0d0730760ca27910fe3d3eb903b89bf14eaeaa"
+    },
+    {
+      "name": "[anonymous]",
+      "kind": "notation",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "52af86347dd8dc69617774783c8369875e7b1a8aa0e51848e1a175b6358c2d9f"
+    },
+    {
+      "name": "CKNChallenge.epsilonRegularityGradient",
+      "kind": "theorem",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∃ ε₁,\n      0 < ε₁ ∧\n        ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n          match sol.toNSEData with\n          |\n          { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u,\n              Dxu := Dₓu, p := p, f := f, weakDerivative := weakDerivative } =>\n            ∀ z₀ ∈ Ω ×ˢ I, limsup (CKNChallenge.betaSq Dₓu z₀) (𝓝[>] 0) < ↑ε₁ ^ 2 → z₀ ∉ CKNChallenge.singularSet Ω I u",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "752b579be9afa87251365a389b924a31e51fd75638450d919f134660cb8ac4ac"
+    },
+    {
+      "name": "CKNChallenge.caffarelliKohnNirenberg",
+      "kind": "theorem",
+      "title": null,
+      "hasSorry": false,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n      match sol.toNSEData with\n      |\n      { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u, Dxu := Dₓu,\n          p := p, f := f, weakDerivative := weakDerivative } =>\n        (CKNChallenge.parabolicHausdorffMeasure 1) (CKNChallenge.singularSet Ω I u) = 0",
+      "typeTex": null,
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "0d41792e1092dc4ea984a23b95b05abd8404ed21f2e818f50f4d41a5a44f19f7"
+    }
+  ]
+}

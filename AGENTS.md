@@ -5,6 +5,8 @@
 - Preserve mathematical meaning, binding identity, notation scope, and literal source provenance.
 - No upstream Verso modifications, shadowed modules, copied dispatchers, or backend-specific semantic inference.
 - Keep Lean-only core, mathematical profiles, document adapters, and live transport independent.
+- Minimize runtime dependencies. Use Lean for production compilation, planning, serialization and CLI; Python is for experiments and validation.
+- Follow Verso's native TeX representation and public document/genre rendering APIs in the optional Verso package. Do not introduce a competing document framework or a root Verso dependency.
 - Tests must include real legacy fixtures and independently specified expectations, not just implementation snapshots.
 - Own only files assigned by the coordinating agent. Communicate interface changes before editing shared files.
 - Do not copy .lake, .git, node_modules, or build output. Reuse existing compatible dependencies. Do not run concurrent Lake updates/builds against shared trees.

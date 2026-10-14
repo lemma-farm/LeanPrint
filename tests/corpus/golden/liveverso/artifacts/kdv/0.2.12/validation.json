@@ -1,0 +1,42 @@
+{
+  "version": "0.2.12",
+  "vsixSha256": "ba82a78e13a476b318da9a50375717a3c625ac8917b19a1169e9d507c103e1ce",
+  "sourceSha256": "ecf23061ec905aae6131384c27b282cc1e2795d6283fd70ab0fd3bef2fd7911b",
+  "kdvDocPositions": 9,
+  "nativeTestsPassed": 7,
+  "browserTestsPassed": 10,
+  "currentKdVRetested": true,
+  "installed": {
+    "message": "Full file checked · LeanTeX",
+    "painted": {
+      "type": "semanticPainted",
+      "version": 1,
+      "key": "file:///home/jaume/Projects/AnalysisDefs/AnalysisDefsTargets/KdV.lean:2057",
+      "state": "checked",
+      "math": 7,
+      "errors": 0
+    }
+  },
+  "layout": {
+    "scrollY": 0,
+    "height": 798,
+    "contentHeight": 874,
+    "fields": [
+      "jointlyMeasurable",
+      "functionMemLp",
+      "derivativeMemLp",
+      "timeContinuous"
+    ],
+    "horizontalOverflow": false
+  },
+  "checks": [
+    "KdV library build",
+    "TypeScript",
+    "safe literal and Unicode fallback",
+    "mixed Lean/math preserves supported notation",
+    "local authored rule precedence and scope",
+    "unsaved mathematical edits",
+    "whole-expression code wrapping at 360px",
+    "final VSIX equals installed tested implementation"
+  ]
+}

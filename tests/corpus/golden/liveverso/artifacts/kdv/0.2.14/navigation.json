@@ -1,0 +1,17 @@
+{
+  "currentFile": false,
+  "doc": "The property that `f : α → E` is a.e. strongly measurable and `(∫ ‖f a‖ ^ p ∂μ) ^ (1/p)`\nis finite if `p < ∞`, or `essSup ‖f‖ < ∞` if `p = ∞`. ",
+  "name": "MeasureTheory.MemLp",
+  "range": {
+    "end": {
+      "character": 9,
+      "line": 148
+    },
+    "start": {
+      "character": 4,
+      "line": 148
+    }
+  },
+  "signature": "{α : Type u_1} →\n  {ε : Type u_2} →\n    {m0 : MeasurableSpace α} →\n      [ENorm ε] → [TopologicalSpace ε] → (α → ε) → ℝ≥0∞ → autoParam (Measure α) MemLp._auto_1 → Prop",
+  "uri": "file:///home/jaume/Projects/AnalysisDefs/.lake/packages/mathlib/Mathlib/MeasureTheory/Function/LpSeminorm/Defs.lean"
+}

@@ -1,0 +1,9 @@
+{
+  "sourceSha256": "de6796cabbd95412c6f94cd3b9a0931f04bcc3050112b298f259b998839f3dd9",
+  "proseMs": 81.46766699999898,
+  "semanticMs": 228.30916400000024,
+  "switchMs": 0.09999990463256836,
+  "math": 7,
+  "errors": 0,
+  "fullFileChecked": true
+}

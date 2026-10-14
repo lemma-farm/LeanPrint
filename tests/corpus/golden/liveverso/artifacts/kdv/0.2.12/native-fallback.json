@@ -1,0 +1,126 @@
+{
+  "declarations": [
+    {
+      "name": "AnalysisDefsTargets.KdV.KdVData",
+      "elapsedMs": 2387.3387100000004,
+      "formulas": [
+        "\\mathsf{KdVData}",
+        "u : \\mathsf{SpaceTime}_{1} \\to \\mathbb R",
+        "\\mathit{Dxu} : \\mathsf{SpaceTime}_{1} \\to \\mathcal L(\\mathbb R^{1},\\mathbb R)",
+        "t\\in \\mathbb R",
+        "\\LeanCode{HasWeakDerivativeOn univ (SpaceTime.spaceSlice u t) (SpaceTime.spaceSlice Dxu t) volume}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.HasH1Regularity",
+      "elapsedMs": 286.7357440000005,
+      "formulas": [
+        "\\mathsf{H^1Regularity}(\\mathit{data})",
+        "\\mathit{data}\\in \\mathsf{KdVData}",
+        "\\LeanCode{AEStronglyMeasurable data.u volume}",
+        "t\\in \\mathbb R",
+        "\\LeanCode{SpaceTime.spaceSlice data.u t}\\in L^{2}(\\mu_{\\mathbb R^{1}})",
+        "t\\in \\mathbb R",
+        "\\LeanCode{SpaceTime.spaceSlice data.Dxu t}\\in L^{2}(\\mu_{\\mathbb R^{1}})",
+        "t\\in \\mathbb R",
+        "\\LeanCode{Tendsto   (fun s =>     h1Norm (SpaceTime.spaceSlice data.u s - SpaceTime.spaceSlice data.u t)       (SpaceTime.spaceSlice data.Dxu s - SpaceTime.spaceSlice data.Dxu t))   (\\char120029{} t) (\\char120029{} 0)}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+      "elapsedMs": 97.44958599999882,
+      "formulas": [
+        "\\mathsf{KdV}_{\\mathrm{dist}}(u)",
+        "u : \\mathsf{SpaceTime}_{1} \\to \\mathbb R",
+        "\\varphi \\in \\operatorname{TestFunctions}\\enspace \\LeanCode{univ}\\enspace \\mathbb R",
+        "\\int (u(z) \\cdot \\partial_t \\varphi(z) + u(z) \\cdot \\LeanCode{\\char8706{}\\char8339{}[0] (\\char916{}\\char8339{} \\char966{}) z} + (u(z))^{2} \\cdot \\LeanCode{\\char8706{}\\char8339{}[0] \\char966{} z})\\,\\mathrm d\\mu_{\\mathsf{SpaceTime}_{1}}(z) = 0"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.H1Solution",
+      "elapsedMs": 7.0922129999999015,
+      "formulas": [
+        "\\mathcal S_{\\mathrm{KdV}}^{1}",
+        "\\mathit{toKdVData}\\in \\mathsf{KdVData}",
+        "\\mathsf{H^1Regularity}(\\mathit{toKdVData})",
+        "\\mathsf{KdV}_{\\mathrm{dist}}(u_{\\mathit{toKdVData}})"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonProfile",
+      "elapsedMs": 26.66341099999954,
+      "formulas": [
+        "c\\in \\mathbb R",
+        "x\\in \\mathbb R^{1}",
+        "Q(c, x) := \\frac{\\tfrac{3 \\cdot c}{2}}{\\LeanCode{Real.cosh (\\char8730{}c / 2 * x.ofLp 0)}^{2}}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonSum",
+      "elapsedMs": 41.83954200000153,
+      "formulas": [
+        "N\\in \\mathbb{N}",
+        "c : \\mathbb{N}_{< N} \\to \\mathbb R",
+        "a : \\mathbb{N}_{< N} \\to \\mathbb R",
+        "z\\in \\mathsf{SpaceTime}_{1}",
+        "R(c, a, z)",
+        ":=",
+        "\\LeanCode{\\char8721{} i, solitonProfile (c i) (z.x - (c i * z.t + a i) \\char8226{} EuclideanSpace.single 0 1)}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+      "elapsedMs": 121.05470299999979,
+      "formulas": [
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, l)",
+        "\\mathit{sol}\\in \\mathcal S_{\\mathrm{KdV}}^{1}",
+        "l\\in \\LeanCode{Filter \\char8477{}}",
+        "N\\in \\mathbb{N}",
+        "0 < N",
+        "c : \\mathbb{N}_{< N} \\to \\mathbb R",
+        "a : \\mathbb{N}_{< N} \\to \\mathbb R",
+        "i\\in \\mathbb{N}_{< N}",
+        "0 < c(i)",
+        "\\LeanCode{StrictMono c}",
+        "\\LeanCode{Tendsto   (fun t =>     h1Norm (SpaceTime.spaceSlice sol.u t - SpaceTime.spaceSlice (solitonSum c a) t)       (SpaceTime.spaceSlice sol.Dxu t - SpaceTime.spaceSlice (D\\char8339{} (solitonSum c a)) t))   l (\\char120029{} 0)}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.leftTailNonDispersion",
+      "elapsedMs": 97.48438100000021,
+      "formulas": [
+        "\\mathsf{NonDispersive}(u)",
+        "u : \\mathsf{SpaceTime}_{1} \\to \\mathbb R",
+        "\\rho\\in \\mathbb R",
+        "0 < \\rho",
+        "\\varepsilon\\in \\mathbb R",
+        "0 < \\varepsilon",
+        "R\\in \\mathbb R",
+        "0 < R",
+        "t\\in \\mathbb R",
+        "0 \\leq t",
+        "\\int_{\\bigl\\{x':\\mathbb R^{1}\\mid \\mathit{ofLp}_{x'}(0) < \\rho \\cdot t - R\\bigr\\}} (u((x, t)))^{2}\\,\\mathrm d\\mu_{\\mathbb R^{1}}(x) \\leq \\varepsilon"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+      "elapsedMs": 79.03926200000024,
+      "formulas": [
+        "\\mathsf{Theorem}_{1.8}",
+        "u_0\\in \\LeanCode{SchwartzMap LVSpace[1] \\char8477{}}",
+        "\\mathit{sol}\\in \\mathcal S_{\\mathrm{KdV}}^{1}",
+        "u_0 \\neq 0",
+        "u_{\\mathit{sol}}((x, 0)) = u_0(x)\\quad\\text{for a.e. }x\\in \\mu_{\\mathbb R^{1}}",
+        "\\mathsf{NonDispersive}(u_{\\mathit{sol}})",
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, \\LeanCode{atTop})",
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, \\LeanCode{atBot})"
+      ]
+    }
+  ],
+  "fixtures": {
+    "mixed": "\\LeanCode{s.length} + 1",
+    "literal": "\\LeanCode{\"a\\_b\\%\\$\\&\\#\\{\\}\\textasciitilde{}\\textasciicircum{}\\textbackslash{}\\textbackslash{}evil <img src=x>\"}",
+    "annotated": "\\operatorname{len}(s) + 1",
+    "restored": "\\LeanCode{s.length} + 1"
+  }
+}

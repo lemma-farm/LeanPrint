@@ -1,0 +1,36 @@
+{
+  "version": "0.2.13",
+  "vsixSha256": "51a86d0ddad6e4cb83aeb34dd18d2c720f4192ed46d3a1734d500109b90b4bac",
+  "sourceSha256": "47471c33403d065b22ae135f27848e1d5c28ecd3657245b8dd3498d3e48886cd",
+  "installedRender": {
+    "type": "semanticPainted",
+    "version": 1,
+    "key": "file:///home/jaume/Projects/AnalysisDefs/AnalysisDefsTargets/KdV.lean:2055",
+    "state": "checked",
+    "math": 11,
+    "errors": 0
+  },
+  "layout": {
+    "scrollY": 0,
+    "height": 798,
+    "contentHeight": 825,
+    "fields": [
+      "jointlyMeasurable",
+      "functionMemLp",
+      "derivativeMemLp",
+      "timeContinuous"
+    ],
+    "horizontalOverflow": false
+  },
+  "checks": [
+    "Full project build: 3255 jobs",
+    "Shared printer regressions compile",
+    "KdV PDF rebuilt without TeX overflow",
+    "19 unit tests passed; native suites run separately",
+    "8 native integration tests passed; final alias and scoped-template changes rechecked in targeted suites",
+    "10 browser tests passed",
+    "14 shared declarations compared between PDF export, workspace preview and generated snapshot",
+    "Installed VSIX: KdV HasH1Regularity full refresh passed",
+    "Generated snapshot matches 17 authoritative files"
+  ]
+}

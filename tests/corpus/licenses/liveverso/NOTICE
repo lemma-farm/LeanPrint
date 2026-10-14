@@ -1,0 +1,18 @@
+LiveVerso
+Copyright 2026 LiveVerso contributors
+
+LiveVerso uses Lean and Verso, Copyright Lean FRO, LLC and their contributors,
+under the Apache License 2.0. The structural docstring conversion in
+backend/LiveVerso/Exact.lean follows VersoLiterateMain.lean, authored by
+David Thrane Christiansen (Copyright 2023–2025 Lean FRO, LLC).
+
+The live parser and HTML renderer are imported directly from Lean and Verso;
+their sources and licenses are downloaded by Lake, not vendored here.
+Bundled JavaScript dependency licenses are in THIRD_PARTY_NOTICES.txt.
+
+The source snapshot in integrations/leanprint is derived from AnaLean's
+tools/leanprint (Apache License 2.0). It includes the LeanTeX core by Kyle Miller
+and contributors; its license, upstream revision, and compatibility changes
+are preserved in integrations/leanprint/vendor. The browser scope layout in
+src/leanprintLayout.ts follows LeanPrint's document.py, using its exported
+expression tree and registered logical roles.

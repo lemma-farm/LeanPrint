@@ -1,0 +1,794 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/coarse-de-giorgi-mathlib.json",
+  "sourceSha256": "7186f54264a8ea0f227d7e5f7f31396df9f84e9c522bfbc3ba08625a225d814e",
+  "declarations": 55,
+  "structureFields": 20,
+  "proofPlaceholders": 0,
+  "entries": [
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space",
+      "kind": "definition",
+      "title": "Euclidean space",
+      "hasSorry": false,
+      "leanType": "ℕ → Type",
+      "typeTex": "\\mathbb{N} \\to \\text{a set}",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "d64b7a5d3c83d65a1ac9515e251b1a013fecce46e23f5cd604d1eeb7c9a5b271"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.TestFunctions",
+      "kind": "definition",
+      "title": "Smooth compactly supported tests",
+      "hasSorry": false,
+      "leanType": "{E : Type u_1} →\n  [inst : NormedAddCommGroup E] →\n    [NormedSpace ℝ E] → Set E → (F : Type u_2) → [inst : NormedAddCommGroup F] → [NormedSpace ℝ F] → Set (E → F)",
+      "typeTex": "\\prod_{E : \\text{a set}} \\prod_{\\mathit{inst} : E\\text{ is a normed additive group}} (E\\text{ is a normed }\\mathbb R\\text{-vector space} \\to (\\mathcal P(E) \\to \\prod_{F : \\text{a set}} \\prod_{{inst'} : F\\text{ is a normed additive group}} (F\\text{ is a normed }\\mathbb R\\text{-vector space} \\to \\mathcal P(E \\to F))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "42f0a27ff9b0474a0493f0d7ae6b4e4d1db82e694cf48bfd52cc11c6b6ca67ba"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.OnCompacts",
+      "kind": "definition",
+      "title": "Properties on compact subsets",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} → {A : Type u_2} → [TopologicalSpace X] → (A → Set X → Prop) → A → Set X → Prop",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{A : \\text{a set}} (X\\text{ is a topological space} \\to ((A \\to (\\mathcal P(X) \\to \\text{a proposition})) \\to (A \\to (\\mathcal P(X) \\to \\text{a proposition}))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "58179b31dae5b3562d97060d81269df85b2c7131580f2e8fae004de434947bfb"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.openCube",
+      "kind": "definition",
+      "title": "Open cubes",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ → Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d)",
+      "typeTex": "\\prod_{d\\in \\mathbb{N}}\\left(\\left(\\mathbb R^{d}\\right)\\to\\left(\\left(\\mathbb R\\right)\\to\\left(\\mathcal P(\\mathbb R^{d})\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "07d4c9cb160dbf64bb49b750c9c4ba0388560b6731c5a149cdc4d176ab9d6832"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.openKuhnSimplex",
+      "kind": "definition",
+      "title": "Open Kuhn simplices",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d →\n    ℝ → Equiv.Perm (Fin d) → Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d)",
+      "typeTex": "\\prod_{d\\in \\mathbb{N}}\\left(\\left(\\mathbb R^{d}\\right)\\to\\left(\\left(\\mathbb R\\right)\\to\\left(\\left(\\operatorname{Sym}([d])\\right)\\to\\left(\\mathcal P(\\mathbb R^{d})\\right)\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "1df54aae64095f56056226ff43ee3fb73f91b7da8c9a6a767918c9bdf7d3c91e"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.gridOffset",
+      "kind": "definition",
+      "title": "Centred triadic indices",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (k : ℕ) → (Fin d → Fin (3 ^ k)) → Fin d → ℤ",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{k : \\mathbb{N}} (([d] \\to [3^{k}]) \\to ([d] \\to \\mathbb{Z}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f6cc650c65bd331d9394224f92c08ab1ddb3d9e98a270426480328d0f4b78096"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.SimplexIndex",
+      "kind": "definition",
+      "title": "Simplex indices",
+      "hasSorry": false,
+      "leanType": "ℕ → ℕ → Type",
+      "typeTex": "\\mathbb{N} \\to (\\mathbb{N} \\to \\text{a set})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "94b0445822a1e2d1841cd7d7449e356eb01d4c9148da82e94ab9308870d62964"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.simplexCell",
+      "kind": "definition",
+      "title": "The triadic simplex cells",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (k : ℕ) →\n    AnalysisDefsTargets.CoarseDeGiorgiMathlib.SimplexIndex d k → Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d)",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{k : \\mathbb{N}} (\\mathcal I_{d,k} \\to \\mathcal P(\\mathbb R^{d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "afc04f2d167acfada831e36c4c1701cafc79f948ab42e313c97afd5462998100"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.triadicCube",
+      "kind": "definition",
+      "title": "The triadic cubes",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (k : ℕ) → (Fin d → Fin (3 ^ k)) → Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d)",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{k : \\mathbb{N}} (([d] \\to [3^{k}]) \\to \\mathcal P(\\mathbb R^{d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "20ff1c01823dc98bfec73ce7878e72f72a72ecf45533ebe7ad017a518bbdc3b6"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.quadraticEnergy",
+      "kind": "definition",
+      "title": "Quadratic energy",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {ι : Type u_2} →\n    [inst : MeasurableSpace X] →\n      [Fintype ι] → MeasureTheory.Measure X → (X → Matrix ι ι ℝ) → (X → EuclideanSpace ℝ ι) → ENNReal",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{\\iota : \\text{a set}} \\prod_{\\mathit{inst} : X\\text{ is a measurable space}} (\\iota\\text{ is finite} \\to (\\operatorname{Measures}(X) \\to ((X \\to \\mathbb R^{\\iota\\times \\iota}) \\to ((X \\to \\ell^2(\\iota;\\mathbb R)) \\to [0,\\infty]))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "650687a088732f9d657a545a3ce5cd77398ff91b3ee9b4c11e199b8ee706ee65"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.HasSymmetricEllipticityBounds",
+      "kind": "definition",
+      "title": "Symmetric ellipticity bounds",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {ι : Type u_2} →\n    [inst : MeasurableSpace X] → [Fintype ι] → MeasureTheory.Measure X → ℝ → ℝ → (X → Matrix ι ι ℝ) → Prop",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{\\iota : \\text{a set}} \\prod_{\\mathit{inst} : X\\text{ is a measurable space}} (\\iota\\text{ is finite} \\to (\\operatorname{Measures}(X) \\to (\\mathbb R \\to (\\mathbb R \\to ((X \\to \\mathbb R^{\\iota\\times \\iota}) \\to \\text{a proposition})))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f7d1cee448eaa48d308da8466a4d72e28c917e2880d94611b0205194f7fad015"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.radialField",
+      "kind": "definition",
+      "title": "Radial isotropic coefficients",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → (ℝ → ℝ) → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R \\to \\mathbb R) \\to (\\mathbb R^{d} \\to \\mathbb R^{d\\times d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "c6d38bfb2c5d9520a98931f3a6ddd6ab4137cafcfdc8b20a5acc26c96b9c6659"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.HasWeakDerivativeArrayOn",
+      "kind": "definition",
+      "title": "Weak derivative arrays",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n    (j : ℕ) →\n      (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) →\n        ((Fin j → Fin d) → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathcal P(\\mathbb R^{d}) \\to \\prod_{j : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R) \\to ((([j] \\to [d]) \\to (\\mathbb R^{d} \\to \\mathbb R)) \\to \\text{a proposition})))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "88f352906d16e4495f16eb2d2df17eaa046839ee53ebb4f50007c7a8b180ccf1"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.gagliardoSeminorm",
+      "kind": "definition",
+      "title": "The Gagliardo seminorm",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  {F : Type u_1} →\n    [NormedAddCommGroup F] →\n      Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n        ℝ → ℝ → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → F) → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{F : \\text{a set}} (F\\text{ is a normed additive group} \\to (\\mathcal P(\\mathbb R^{d}) \\to (\\mathbb R \\to (\\mathbb R \\to ((\\mathbb R^{d} \\to F) \\to [0,\\infty])))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "5ac5d8545be0b039bed5df83f7bedeca2f86b760bb1fbb96137022f5911f212f"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.sobolevSlobodeckijNorm",
+      "kind": "definition",
+      "title": "The Sobolev--Slobodeckij norm",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n    ℝ → ℝ → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathcal P(\\mathbb R^{d}) \\to (\\mathbb R \\to (\\mathbb R \\to ((\\mathbb R^{d} \\to \\mathbb R) \\to [0,\\infty]))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "b70d999fb715ab7304afd6b6f58db1c8a07f4a3e4799dfc6ae6854608529c2e2"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.scalarTestNegativeSobolevSize",
+      "kind": "definition",
+      "title": "Scalar-test negative Sobolev size",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  {F : Type u_1} →\n    [inst : NormedAddCommGroup F] →\n      [NormedSpace ℝ F] →\n        [CompleteSpace F] →\n          Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n            (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → F) → ℝ → ℝ → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{F : \\text{a set}} \\prod_{\\mathit{inst} : F\\text{ is a normed additive group}} (F\\text{ is a normed }\\mathbb R\\text{-vector space} \\to (F\\text{ is complete} \\to (\\mathcal P(\\mathbb R^{d}) \\to ((\\mathbb R^{d} \\to F) \\to (\\mathbb R \\to (\\mathbb R \\to [0,\\infty]))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f83aaf80298fe43f501e45325cd7c703d41685b3090b2130f85c93085472e9b3"
+    },
+    {
+      "name": "_private.AnalysisDefsTargets.CoarseDeGiorgiMathlib.0.AnalysisDefsTargets.CoarseDeGiorgiMathlib.cube",
+      "kind": "definition",
+      "title": "Centred cubes",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → ℝ → Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d)",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathbb R \\to \\mathcal P(\\mathbb R^{d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "d780331f964a2eb5c6c23942d0304caf579c49cebca8fc8bef0d270272934676"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.IsAdmissibleCoefficient",
+      "kind": "structure",
+      "title": "Admissible coefficients",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n    (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathcal P(\\mathbb R^{d}) \\to ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to \\text{a proposition}))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "measurable",
+          "nameTex": "\\mathit{measurable}",
+          "bindingTex": "\\mathit{measurable} : a\\text{ is a.e. strongly measurable}\\text{ with respect to }\\left.\\mathrm{vol}\\right|_{V}",
+          "typeTex": "a\\text{ is a.e. strongly measurable}\\text{ with respect to }\\left.\\mathrm{vol}\\right|_{V}"
+        },
+        {
+          "name": "positiveDefinite",
+          "nameTex": "\\mathit{positiveDefinite}",
+          "bindingTex": "\\mathit{positiveDefinite} : \\text{For almost every }x \\in V,\\;\\bigl[a(x)\\text{ is positive definite}\\bigr]",
+          "typeTex": "\\text{For almost every }x \\in V,\\;\\bigl[a(x)\\text{ is positive definite}\\bigr]"
+        },
+        {
+          "name": "traceIntegrable",
+          "nameTex": "\\mathit{traceIntegrable}",
+          "bindingTex": "\\mathit{traceIntegrable} : \\operatorname{tr}(a(\\cdot))\\in L^1(V)",
+          "typeTex": "\\operatorname{tr}(a(\\cdot))\\in L^1(V)"
+        },
+        {
+          "name": "inverseTraceIntegrable",
+          "nameTex": "\\mathit{inverseTraceIntegrable}",
+          "bindingTex": "\\mathit{inverseTraceIntegrable} : \\operatorname{tr}(a(\\cdot)^{-1})\\in L^1(V)",
+          "typeTex": "\\operatorname{tr}(a(\\cdot)^{-1})\\in L^1(V)"
+        }
+      ],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "224535a14a6def29fa621fc6b7bc0f5033d6465c6237a9424f0c303efa137db2"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.IsWeightedSmoothCore",
+      "kind": "structure",
+      "title": "The smooth energy core",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to ((\\mathbb R^{d} \\to \\mathbb R) \\to \\text{a proposition})))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "smooth",
+          "nameTex": "\\mathit{smooth}",
+          "bindingTex": "\\mathit{smooth} : \\varphi\\in C^{\\infty}_{\\mathbb R}(V)",
+          "typeTex": "\\varphi\\in C^{\\infty}_{\\mathbb R}(V)"
+        },
+        {
+          "name": "integrable",
+          "nameTex": "\\mathit{integrable}",
+          "bindingTex": "\\mathit{integrable} : \\varphi\\in L^1(V)",
+          "typeTex": "\\varphi\\in L^1(V)"
+        },
+        {
+          "name": "finiteEnergy",
+          "nameTex": "\\mathit{finiteEnergy}",
+          "bindingTex": "\\mathit{finiteEnergy} : \\mathcal E_{a}((\\nabla \\varphi);\\left.\\mathrm{vol}\\right|_{V}) < \\infty",
+          "typeTex": "\\mathcal E_{a}((\\nabla \\varphi);\\left.\\mathrm{vol}\\right|_{V}) < \\infty"
+        }
+      ],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "19b80dfc2005684c618cc39ee6a53c44ba7cdd85b209b865b2380d737a309221"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.IsWeightedSobolevApproximation",
+      "kind": "structure",
+      "title": "Approximation in weighted energy",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) →\n        (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n          (ℕ → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to ((\\mathbb R^{d} \\to \\mathbb R) \\to ((\\mathbb R^{d} \\to \\mathbb R^{d}) \\to ((\\mathbb{N} \\to (\\mathbb R^{d} \\to \\mathbb R)) \\to \\text{a proposition})))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "smoothCore",
+          "nameTex": "\\mathit{smoothCore}",
+          "bindingTex": "\\mathit{smoothCore} : \\forall n : \\mathbb{N},\\ \\varphi(n)\\in\\mathcal C_{a}(V)",
+          "typeTex": "\\forall n : \\mathbb{N},\\ \\varphi(n)\\in\\mathcal C_{a}(V)"
+        },
+        {
+          "name": "meanEnergyCauchy",
+          "nameTex": "\\mathit{meanEnergyCauchy}",
+          "bindingTex": "\\mathit{meanEnergyCauchy} : \\forall \\varepsilon : \\mathbb R,\\ 0 < \\varepsilon \\implies \\exists N : \\mathbb{N},\\ \\forall m : \\mathbb{N},\\ \\forall n : \\mathbb{N},\\ N \\leq m \\implies \\left(N \\leq n \\implies \\left(\\operatorname*{avg}_{x\\in V} \\Bigl[\\varphi(n, x) - \\varphi(m, x)\\Bigr]\\right)^{2} + \\mathcal E_{a}((\\nabla \\varphi(n) - \\nabla \\varphi(m));\\left.\\mathrm{vol}\\right|_{V}) < (\\varepsilon)_{+}\\right)",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ 0 < \\varepsilon \\implies \\exists N : \\mathbb{N},\\ \\forall m : \\mathbb{N},\\ \\forall n : \\mathbb{N},\\ N \\leq m \\implies \\left(N \\leq n \\implies \\left(\\operatorname*{avg}_{x\\in V} \\Bigl[\\varphi(n, x) - \\varphi(m, x)\\Bigr]\\right)^{2} + \\mathcal E_{a}((\\nabla \\varphi(n) - \\nabla \\varphi(m));\\left.\\mathrm{vol}\\right|_{V}) < (\\varepsilon)_{+}\\right)"
+        },
+        {
+          "name": "locallyL1Convergent",
+          "nameTex": "\\mathit{locallyL1Convergent}",
+          "bindingTex": "\\mathit{locallyL1Convergent} : \\forall K : \\mathcal P(\\mathbb R^{d}),\\ K\\text{ is compact} \\implies \\left(K \\subseteq V \\implies \\lim_{n\\to +\\infty} \\int_{K} \\lvert \\varphi(n, x) - u(x)\\rvert\\,\\mathrm dx=0\\right)",
+          "typeTex": "\\forall K : \\mathcal P(\\mathbb R^{d}),\\ K\\text{ is compact} \\implies \\left(K \\subseteq V \\implies \\lim_{n\\to +\\infty} \\int_{K} \\lvert \\varphi(n, x) - u(x)\\rvert\\,\\mathrm dx=0\\right)"
+        },
+        {
+          "name": "gradientEnergyConvergent",
+          "nameTex": "\\mathit{gradientEnergyConvergent}",
+          "bindingTex": "\\mathit{gradientEnergyConvergent} : \\lim_{n\\to +\\infty} \\mathcal E_{a}((\\nabla \\varphi(n) - G);\\left.\\mathrm{vol}\\right|_{V})=0",
+          "typeTex": "\\lim_{n\\to +\\infty} \\mathcal E_{a}((\\nabla \\varphi(n) - G);\\left.\\mathrm{vol}\\right|_{V})=0"
+        }
+      ],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "4fd8346664ae85e929fa0d726925cf07883162000d1d27cb769418957ede121d"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weightedSobolevSpace",
+      "kind": "definition",
+      "title": "The weighted Sobolev space",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      Set\n        ((AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) ×\n          (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d))",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathcal P((\\mathbb R^{d} \\to \\mathbb R) \\times (\\mathbb R^{d} \\to \\mathbb R^{d}))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "41ea5ae058cdee2d31607c0a0aade0cf7a6cb67d094c5959bcb22bf27982cb2a"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weightedSolutions",
+      "kind": "definition",
+      "title": "Weighted solutions",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      Set\n        ((AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) ×\n          (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d))",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathcal P((\\mathbb R^{d} \\to \\mathbb R) \\times (\\mathbb R^{d} \\to \\mathbb R^{d}))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "2da59c6f65df5cf81881fda89874c453e557a3ae01db426abc751f6175798970"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weightedSubsolutions",
+      "kind": "definition",
+      "title": "Weighted subsolutions",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      Set\n        ((AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) ×\n          (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d))",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathcal P((\\mathbb R^{d} \\to \\mathbb R) \\times (\\mathbb R^{d} \\to \\mathbb R^{d}))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "7ca9e28c8c8ecdaf5ad7c1da1dc93a9de2fb3d2891cb3d4af76c6edb6e8d22f4"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weightedSupersolutions",
+      "kind": "definition",
+      "title": "Weighted supersolutions",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n      Set\n        ((AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) ×\n          (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d))",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathcal P((\\mathbb R^{d} \\to \\mathbb R) \\times (\\mathbb R^{d} \\to \\mathbb R^{d}))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "46d42966abd9365aa046265df6383fe2d00c3540a5558048b4628eabc6132c44"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.upperDirectionalResponse",
+      "kind": "definition",
+      "title": "Upper directional response",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → EReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to (\\mathbb R^{d} \\to [-\\infty,\\infty])))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "c73923cb2f9825bee3cac7056a6a961a9685e127de6e6a35d79c4666cb3b9bcf"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.lowerDirectionalResponse",
+      "kind": "definition",
+      "title": "Lower directional response",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → EReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to (\\mathbb R^{d} \\to [-\\infty,\\infty])))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "209b860ab0b1f4d1e4d6c8e8be3e051c4764b3c200cda13381836b7ad8c6fb75"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.upperResponse",
+      "kind": "definition",
+      "title": "The upper response matrix",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) → Matrix (Fin d) (Fin d) ℝ",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathbb R^{d\\times d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f9b274118ea02df08c673f5ce23ecabe0b1d6499c0abab1698a492394b0fe1da"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.lowerResponseInv",
+      "kind": "definition",
+      "title": "The inverse lower response matrix",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    Set (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) → Matrix (Fin d) (Fin d) ℝ",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathcal P(\\mathbb R^{d}) \\to \\mathbb R^{d\\times d}))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "9d6fa0a8ab61365fc0383885fc6be9e59524bf4a090f328c2486067835b0b260"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.upperMoment",
+      "kind": "definition",
+      "title": "Upper response moment",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) → ℝ → ℝ → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathbb R \\to (\\mathbb R \\to [0,\\infty])))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "294cf4f8fffcf9ef8890c1119830c4f87a4eb1856dc24afc944a189233b7766d"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.lowerMoment",
+      "kind": "definition",
+      "title": "Lower response moment",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) → ℝ → ℝ → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathbb R \\to (\\mathbb R \\to [0,\\infty])))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "1c1d42ae29e926da8aee980c6b3da8238a15e339a4af84a0632a2bdce50caa96"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.contrast",
+      "kind": "definition",
+      "title": "Coarse contrast",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) → ℝ → ℝ → ℝ → ℝ → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to [0,\\infty])))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "7ebfa4577acf00264bb91f3f37a1f35a192f6b852dce2cfc3b074718f6916760"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.contrast_ne_top",
+      "kind": "theorem",
+      "title": "Finiteness of the coarse contrast",
+      "hasSorry": false,
+      "leanType": "∀ {d : ℕ} (a : AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) (s t p q : ℝ),\n  AnalysisDefsTargets.CoarseDeGiorgiMathlib.upperMoment a s p < ⊤ →\n    0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.lowerMoment a t q →\n      AnalysisDefsTargets.CoarseDeGiorgiMathlib.contrast a s t p q ≠ ⊤",
+      "typeTex": "\\forall d : \\mathbb{N},\\ \\forall a : \\mathbb R^{d} \\to \\mathbb R^{d\\times d},\\ \\forall s : \\mathbb R,\\ \\forall t : \\mathbb R,\\ \\forall p : \\mathbb R,\\ \\forall q : \\mathbb R,\\ \\Lambda_{s,1,p}(a) < \\infty \\implies (0 < \\lambda_{t,1,q}(a) \\implies \\Theta_{s,t,p,q}(a) \\neq \\infty)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "b0904340369f18013e027f4bbd982e365a9b985fd5b9c889df01caa998b3891a"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin",
+      "kind": "definition",
+      "title": "The admissible moment margin",
+      "hasSorry": false,
+      "leanType": "ℕ → ℝ → ℝ → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb{N} \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "cda4cc3b6b473f9c5409a6975c79c6fd69b145976796a2057786409a176e2834"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.criticalExponent",
+      "kind": "definition",
+      "title": "The critical weak Harnack exponent",
+      "hasSorry": false,
+      "leanType": "ℕ → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb{N} \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "a000790e9adf9961b1e10d38720109be1ef99747439078506322e10d2be25dcb"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.responseQuadraticForms",
+      "kind": "definition",
+      "title": "Response matrices · Positivity and quadratic forms",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  (a : AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n    AnalysisDefsTargets.CoarseDeGiorgiMathlib.IsAdmissibleCoefficient\n        (AnalysisDefsTargets.CoarseDeGiorgiMathlib.cube✝ 1) a →\n      Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{a : \\mathbb R^{d} \\to \\mathbb R^{d\\times d}} (a\\text{ is admissible on }\\square_{1} \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "fba7f5abc2a1c9e39510d0b3a5eae86c9d031b25cb1758f6a5f9610a20951432"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.harnack",
+      "kind": "definition",
+      "title": "Theorem C · Harnack inequality",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "e58e03fc273f268c048bdaf3cfe0703e70ffcacad53dec70dfcf85c9ea0faa94"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weakHarnack",
+      "kind": "definition",
+      "title": "Theorem C · Weak Harnack inequality",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "95c7c28d6e377ec4ccaa3dae71cd9b227f90400499d875de6fe04e5986613207"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.theta0",
+      "kind": "definition",
+      "title": "The coefficient-moment margin",
+      "hasSorry": false,
+      "leanType": "ℕ → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb{N} \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f2450e5103df99bd48e42094a35b212d7103331093600e4f43b56317a8d5b679"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.localBoundednessLpLq",
+      "kind": "definition",
+      "title": "Theorem D(i) · Local boundedness under coefficient moments",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q : ℝ) →\n      1 < p →\n        1 < q →\n          1 / p + 1 / q < 2 / (↑d - 1) →\n            (κ : ℝ) → (↑d - 1) / (4 * AnalysisDefsTargets.CoarseDeGiorgiMathlib.theta0 d p q) < κ → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\left(3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\left(1 < p \\to \\left(1 < q \\to \\left(\\frac{1}{p} + \\frac{1}{q} < \\frac{2}{d - 1} \\to \\prod_{\\kappa : \\mathbb R} \\left(\\frac{d - 1}{4 \\cdot \\theta_{0,d}(p,q)} < \\kappa \\to \\text{a proposition}\\right)\\right)\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "6fdaa9dab7aeeac05ac05b56516a8f8b0e49395072bf285122efcf6c6edb2214"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.harnackLpLq",
+      "kind": "definition",
+      "title": "Theorem D(i) · Harnack under coefficient moments",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → 3 ≤ d → (p q : ℝ) → 1 < p → 1 < q → 1 / p + 1 / q < 2 / (↑d - 1) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\left(3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\left(1 < p \\to \\left(1 < q \\to \\left(\\frac{1}{p} + \\frac{1}{q} < \\frac{2}{d - 1} \\to \\text{a proposition}\\right)\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "3330d878c47cca12bc2d1c2575d3aacc0ca1f207886712b9cfc3973abd17b833"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weakHarnackLpLq",
+      "kind": "definition",
+      "title": "Theorem D(i) · Weak Harnack under coefficient moments",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → 3 ≤ d → (p q : ℝ) → 1 < p → 1 < q → 1 / p + 1 / q < 2 / (↑d - 1) → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\left(3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\left(1 < p \\to \\left(1 < q \\to \\left(\\frac{1}{p} + \\frac{1}{q} < \\frac{2}{d - 1} \\to \\text{a proposition}\\right)\\right)\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "979bdb5cf55d56e31c534414d0ed2e758bf385a82c28e37b6d2ef0b4fdfd0b0e"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.cubeQuasiNorm",
+      "kind": "definition",
+      "title": "The cube quasi-norm",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → (AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) → ℝ → ℝ → ENNReal",
+      "typeTex": "\\prod_{d : \\mathbb{N}} ((\\mathbb R^{d} \\to \\mathbb R^{d\\times d}) \\to (\\mathbb R \\to (\\mathbb R \\to [0,\\infty])))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "7066c89fa6cb9a8a1bd9f94fab2de623e9c077d00f14857e7cb10dc66d758ae0"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.localBoundednessBesov",
+      "kind": "definition",
+      "title": "Theorem D(ii) · Local boundedness under cube quasi-norms",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "43a929c30bac8e1f9cd797f9d5b8b0eb5572517dc40aa9cfa051fd04e098e021"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.harnackBesov",
+      "kind": "definition",
+      "title": "Theorem D(ii) · Harnack under cube quasi-norms",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "f0936a9590c848c058851e9e3d052b45af4f3efe93682798f03a3d4594e099d2"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weakHarnackBesov",
+      "kind": "definition",
+      "title": "Theorem D(ii) · Weak Harnack under cube quasi-norms",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "92cb57217738f2b6623d1efc77baedb44790c83690e267c76411a4262a633d6a"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.sobolevTheta",
+      "kind": "definition",
+      "title": "The negative Sobolev margin",
+      "hasSorry": false,
+      "leanType": "ℕ → ℝ → ℝ → ℝ → ℝ → ℝ",
+      "typeTex": "\\mathbb{N} \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to \\mathbb R))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "ef6d1ca92f88f4d8f14aba404d499a0ebc2d9136fae628b1473ed3aca1d973f6"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.localBoundednessSobolev",
+      "kind": "definition",
+      "title": "Corollary E · Local boundedness under scalar-test negative Sobolev sizes",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q α β : ℝ) →\n      1 < p → 1 < q → 0 ≤ α → 0 ≤ β → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.sobolevTheta d p q α β → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{\\alpha : \\mathbb R} \\prod_{\\beta : \\mathbb R} (1 < p \\to (1 < q \\to (0 \\leq \\alpha \\to (0 \\leq \\beta \\to (0 < \\theta^{\\mathrm{Sob}}_{d}(p,q,\\alpha,\\beta) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "e94b603159608e4487f358c2b7bc22dcf48785897b975b11a6869ae59b348e1b"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.harnackSobolev",
+      "kind": "definition",
+      "title": "Corollary E · Harnack under scalar-test negative Sobolev sizes",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q α β : ℝ) →\n      1 < p → 1 < q → 0 ≤ α → 0 ≤ β → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.sobolevTheta d p q α β → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{\\alpha : \\mathbb R} \\prod_{\\beta : \\mathbb R} (1 < p \\to (1 < q \\to (0 \\leq \\alpha \\to (0 \\leq \\beta \\to (0 < \\theta^{\\mathrm{Sob}}_{d}(p,q,\\alpha,\\beta) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "d14d62fe2804ed3ee686169cc54aa4e9e3b50152148276c51da2ff280278b76d"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.localBoundednessUniform",
+      "kind": "definition",
+      "title": "Uniform ellipticity · Local boundedness",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → 3 ≤ d → (κ : ℝ) → (↑d - 1) / 4 < κ → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\left(3 \\leq d \\to \\prod_{\\kappa : \\mathbb R} \\left(\\frac{d - 1}{4} < \\kappa \\to \\text{a proposition}\\right)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "dd2f55e1bb9d75fea86c4e1eb7c2ad1817191f770dc7e426076f91ad820a60ad"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.harnackUniform",
+      "kind": "definition",
+      "title": "Uniform ellipticity · Harnack",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → 3 ≤ d → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "a5ab51fa78a726e232c2b52d82f06c5b68cbdac52338dabdc31fb7464ae60ab6"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.weakHarnackUniform",
+      "kind": "definition",
+      "title": "Uniform ellipticity · Weak Harnack",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) → 3 ≤ d → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "a6174fae178ea1f8741893810f2655fb5577c3fad6a2163d07c9f065d6fea261"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.sharpness",
+      "kind": "definition",
+      "title": "Theorem F · Sharpness of the range",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (ξ ζ α β : ℝ) →\n      1 < ξ → 1 < ζ → 0 ≤ α → 0 ≤ β → AnalysisDefsTargets.CoarseDeGiorgiMathlib.sobolevTheta d ξ ζ α β ≤ 0 → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{\\xi : \\mathbb R} \\prod_{\\zeta : \\mathbb R} \\prod_{\\alpha : \\mathbb R} \\prod_{\\beta : \\mathbb R} (1 < \\xi \\to (1 < \\zeta \\to (0 \\leq \\alpha \\to (0 \\leq \\beta \\to (\\theta^{\\mathrm{Sob}}_{d}(\\xi,\\zeta,\\alpha,\\beta) \\leq 0 \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "cf3c3cea84a8f30aa8a70e2d2f6e22c61cf4fb0c0e2b307dc4e5904737ac30e6"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.PolynomialSharpnessFamily",
+      "kind": "structure",
+      "title": "The polynomial sharpness family",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  ℝ →\n    ℝ →\n      ℝ →\n        ℝ →\n          (ℝ → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → Matrix (Fin d) (Fin d) ℝ) →\n            (ℝ → AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d → ℝ) →\n              (ℝ →\n                  AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d →\n                    AnalysisDefsTargets.CoarseDeGiorgiMathlib.Space d) →\n                Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to (\\mathbb R \\to ((\\mathbb R \\to (\\mathbb R^{d} \\to \\mathbb R^{d\\times d})) \\to ((\\mathbb R \\to (\\mathbb R^{d} \\to \\mathbb R)) \\to ((\\mathbb R \\to (\\mathbb R^{d} \\to \\mathbb R^{d})) \\to \\text{a proposition})))))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "solutions",
+          "nameTex": "\\mathit{solutions}",
+          "bindingTex": "\\mathit{solutions} : \\forall \\varepsilon : \\mathbb R,\\ (u(\\varepsilon), G(\\varepsilon)) \\in \\mathcal S_{a(\\varepsilon)}(\\square_{1})",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ (u(\\varepsilon), G(\\varepsilon)) \\in \\mathcal S_{a(\\varepsilon)}(\\square_{1})"
+        },
+        {
+          "name": "weightedCoefficients",
+          "nameTex": "\\mathit{weightedCoefficients}",
+          "bindingTex": "\\mathit{weightedCoefficients} : \\forall \\varepsilon : \\mathbb R,\\ a(\\varepsilon)\\text{ is admissible on }\\square_{1}",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ a(\\varepsilon)\\text{ is admissible on }\\square_{1}"
+        },
+        {
+          "name": "uniformEllipticity",
+          "nameTex": "\\mathit{uniformEllipticity}",
+          "bindingTex": "\\mathit{uniformEllipticity} : \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\exists \\lambda : \\mathbb R,\\ \\exists \\Lambda : \\mathbb R,\\ 0 < \\lambda \\wedge \\lambda I\\preceq a(\\varepsilon)\\preceq \\Lambda I\\allowbreak\\quad \\left.\\mathrm{vol}\\right|_{\\square_{1}}\\text{-a.e.}",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\exists \\lambda : \\mathbb R,\\ \\exists \\Lambda : \\mathbb R,\\ 0 < \\lambda \\wedge \\lambda I\\preceq a(\\varepsilon)\\preceq \\Lambda I\\allowbreak\\quad \\left.\\mathrm{vol}\\right|_{\\square_{1}}\\text{-a.e.}"
+        },
+        {
+          "name": "positivePartSubsolution",
+          "nameTex": "\\mathit{positivePartSubsolution}",
+          "bindingTex": "\\mathit{positivePartSubsolution} : \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\exists {G'} : \\mathbb R^{d} \\to \\mathbb R^{d},\\ (u(\\varepsilon)^{+}, {G'}) \\in \\mathcal S^{-}_{a(\\varepsilon)}(\\square_{1})",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\exists {G'} : \\mathbb R^{d} \\to \\mathbb R^{d},\\ (u(\\varepsilon)^{+}, {G'}) \\in \\mathcal S^{-}_{a(\\varepsilon)}(\\square_{1})"
+        },
+        {
+          "name": "traceBound",
+          "nameTex": "\\mathit{traceBound}",
+          "bindingTex": "\\mathit{traceBound} : \\exists C : \\mathbb R,\\ \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\int_{\\square_{1}} \\bigl[\\operatorname{tr}(a(\\varepsilon, x)) + \\operatorname{tr}(a(\\varepsilon, x)^{-1})\\bigr]\\,\\mathrm dx \\leq C",
+          "typeTex": "\\exists C : \\mathbb R,\\ \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\int_{\\square_{1}} \\bigl[\\operatorname{tr}(a(\\varepsilon, x)) + \\operatorname{tr}(a(\\varepsilon, x)^{-1})\\bigr]\\,\\mathrm dx \\leq C"
+        },
+        {
+          "name": "momentBounds",
+          "nameTex": "\\mathit{momentBounds}",
+          "bindingTex": "\\mathit{momentBounds} : \\exists C : \\mathbb R,\\ 1 \\leq C \\wedge \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies (C^{-1} \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\leq \\Lambda_{s,1,p}(a(\\varepsilon)) \\wedge \\Lambda_{s,1,p}(a(\\varepsilon)) \\leq (C \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\wedge (C^{-1})_{+} \\leq \\lambda_{t,1,q}(a(\\varepsilon)) \\wedge \\lambda_{t,1,q}(a(\\varepsilon)) \\leq (C)_{+} \\wedge (C^{-1} \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\leq \\Theta_{s,t,p,q}(a(\\varepsilon)) \\wedge \\Theta_{s,t,p,q}(a(\\varepsilon)) \\leq (C \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+}",
+          "typeTex": "\\exists C : \\mathbb R,\\ 1 \\leq C \\wedge \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies (C^{-1} \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\leq \\Lambda_{s,1,p}(a(\\varepsilon)) \\wedge \\Lambda_{s,1,p}(a(\\varepsilon)) \\leq (C \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\wedge (C^{-1})_{+} \\leq \\lambda_{t,1,q}(a(\\varepsilon)) \\wedge \\lambda_{t,1,q}(a(\\varepsilon)) \\leq (C)_{+} \\wedge (C^{-1} \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+} \\leq \\Theta_{s,t,p,q}(a(\\varepsilon)) \\wedge \\Theta_{s,t,p,q}(a(\\varepsilon)) \\leq (C \\cdot \\varepsilon^{ - (2 \\cdot \\theta_{d}(p,q,s,t))})_{+}"
+        },
+        {
+          "name": "positivePartHeight",
+          "nameTex": "\\mathit{positivePartHeight}",
+          "bindingTex": "\\mathit{positivePartHeight} : \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\forall \\rho : \\mathbb R,\\ \\rho \\in [\\frac{1}{2},1) \\implies \\|u(\\varepsilon)^{+}\\|_{L^{\\infty}(\\square_{\\rho})} = 1 + \\frac{\\rho^{2}}{4}",
+          "typeTex": "\\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\forall \\rho : \\mathbb R,\\ \\rho \\in [\\frac{1}{2},1) \\implies \\|u(\\varepsilon)^{+}\\|_{L^{\\infty}(\\square_{\\rho})} = 1 + \\frac{\\rho^{2}}{4}"
+        },
+        {
+          "name": "positivePartLpBounds",
+          "nameTex": "\\mathit{positivePartLpBounds}",
+          "bindingTex": "\\mathit{positivePartLpBounds} : \\forall \\eta : \\mathbb R,\\ \\eta \\in (0,\\infty) \\implies \\exists C : \\mathbb R,\\ 1 \\leq C \\wedge \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\forall R : \\mathbb R,\\ R \\in (\\frac{1}{2},1] \\implies (C^{-1} \\cdot \\varepsilon^{(d - 1) / \\eta})_{+} \\leq \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})} \\wedge \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})} \\leq (C \\cdot \\varepsilon^{(d - 1) / \\eta})_{+}",
+          "typeTex": "\\forall \\eta : \\mathbb R,\\ \\eta \\in (0,\\infty) \\implies \\exists C : \\mathbb R,\\ 1 \\leq C \\wedge \\forall \\varepsilon : \\mathbb R,\\ \\varepsilon \\in (0,\\frac{1}{8}) \\implies \\forall R : \\mathbb R,\\ R \\in (\\frac{1}{2},1] \\implies (C^{-1} \\cdot \\varepsilon^{(d - 1) / \\eta})_{+} \\leq \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})} \\wedge \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})} \\leq (C \\cdot \\varepsilon^{(d - 1) / \\eta})_{+}"
+        },
+        {
+          "name": "subcriticalPowerDivergence",
+          "nameTex": "\\mathit{subcriticalPowerDivergence}",
+          "bindingTex": "\\mathit{subcriticalPowerDivergence} : \\forall \\rho : \\mathbb R,\\ \\forall R : \\mathbb R,\\ \\forall \\eta : \\mathbb R,\\ \\forall \\nu : \\mathbb R,\\ \\frac{1}{2} \\leq \\rho \\implies \\left(\\rho < R \\implies \\left(R \\leq 1 \\implies \\left(0 < \\eta \\implies \\left(\\eta \\leq 2 \\implies \\left(\\nu < \\frac{d - 1}{2 \\cdot \\eta \\cdot \\theta_{d}(p,q,s,t)} \\implies \\lim_{\\varepsilon\\to 0^{+}} \\frac{\\|u(\\varepsilon)^{+}\\|_{L^{\\infty}(\\square_{\\rho})}}{\\Theta_{s,t,p,q}(a(\\varepsilon))^{\\nu} \\cdot \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})}}=\\infty\\right)\\right)\\right)\\right)\\right)",
+          "typeTex": "\\forall \\rho : \\mathbb R,\\ \\forall R : \\mathbb R,\\ \\forall \\eta : \\mathbb R,\\ \\forall \\nu : \\mathbb R,\\ \\frac{1}{2} \\leq \\rho \\implies \\left(\\rho < R \\implies \\left(R \\leq 1 \\implies \\left(0 < \\eta \\implies \\left(\\eta \\leq 2 \\implies \\left(\\nu < \\frac{d - 1}{2 \\cdot \\eta \\cdot \\theta_{d}(p,q,s,t)} \\implies \\lim_{\\varepsilon\\to 0^{+}} \\frac{\\|u(\\varepsilon)^{+}\\|_{L^{\\infty}(\\square_{\\rho})}}{\\Theta_{s,t,p,q}(a(\\varepsilon))^{\\nu} \\cdot \\|u(\\varepsilon)^{+}\\|_{L^{(\\eta)_{+}}(\\square_{R})}}=\\infty\\right)\\right)\\right)\\right)\\right)"
+        }
+      ],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "3d320548a3d5be3fe833b209ee2f34fef1ab1b8b9ca173fd95eef4993e837820"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.sharpnessPolynomial",
+      "kind": "definition",
+      "title": "Proposition 11.2 · Sharpness of the polynomial bound",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "a79b2cbff6bd0cccbe8e6c6337f464eb38052c4c3fbc4538a3c8f275888a8f81"
+    },
+    {
+      "name": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.sharpnessWeakHarnack",
+      "kind": "definition",
+      "title": "Proposition 11.3 · Sharpness of the weak Harnack exponent",
+      "hasSorry": false,
+      "leanType": "(d : ℕ) →\n  3 ≤ d →\n    (p q s t : ℝ) →\n      1 < p → 1 < q → 0 < s → 0 < t → 0 < AnalysisDefsTargets.CoarseDeGiorgiMathlib.momentMargin d p q s t → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (3 \\leq d \\to \\prod_{p : \\mathbb R} \\prod_{q : \\mathbb R} \\prod_{s : \\mathbb R} \\prod_{t : \\mathbb R} (1 < p \\to (1 < q \\to (0 < s \\to (0 < t \\to (0 < \\theta_{d}(p,q,s,t) \\to \\text{a proposition}))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
+      "visiblePresentationSha256": "3b282714f2e5ad24fcef5faa36ba3f29642f62ce5bf1fca6f5faba5e55d7ac3c"
+    }
+  ]
+}

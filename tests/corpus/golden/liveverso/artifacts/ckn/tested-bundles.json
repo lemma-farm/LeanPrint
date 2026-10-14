@@ -1,0 +1,6 @@
+{
+  "dist/extension.js": "375bae1f630e9c1fae1fe1a34073046c04fce8f125128449a1fdf66c8cc0ec29",
+  "dist/webview.js": "fa5e32fa678121cd975dfe416516e3e4a780061caf8c3fb103c66edc8e41f8e6",
+  "integrations/leanprint/Math.lean": "bf54c04c3fa0212c21d847ca30869d225f2171076a56f90593d246d117755253",
+  "media/preview.css": "b4484228413fc9cc83e5c36928251c25af90ac78d201b03df39bd99754a771a9"
+}

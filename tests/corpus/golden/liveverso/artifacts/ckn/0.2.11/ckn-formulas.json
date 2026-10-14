@@ -1,0 +1,40 @@
+{
+  "names": [
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.IsSuitableWeakSolution",
+    "Targets.CKN.SuitableWeakSolution",
+    "Targets.CKN.SuitableWeakSolution",
+    "",
+    "_private.«external:liveverso:file:///home/jaume/Projects/AnalysisDefs/AnalysisDefsTargets/CKN.lean».0.Targets.CKN.Q",
+    "Targets.CKN.singularSet",
+    "Targets.CKN.epsilonRegularityL3",
+    "Targets.CKN.betaSq",
+    "Targets.CKN.epsilonRegularityGradient",
+    "Targets.CKN.caffarelliKohnNirenberg"
+  ],
+  "counts": [
+    13,
+    13,
+    13,
+    13,
+    13,
+    13,
+    16,
+    8,
+    8,
+    0,
+    3,
+    4,
+    19,
+    4,
+    15,
+    11
+  ],
+  "total": 166,
+  "unsavedStatementChange": true
+}

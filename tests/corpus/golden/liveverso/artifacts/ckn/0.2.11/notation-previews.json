@@ -1,0 +1,84 @@
+[
+  {
+    "name": "LiveVersoNotation.outer",
+    "kind": "definition",
+    "formulas": [
+      "x\\in \\mathbb R",
+      "y\\in \\mathbb R",
+      "\\operatorname{outer}\\enspace x\\enspace y := x + y"
+    ]
+  },
+  {
+    "name": "LiveVersoNotation.localName",
+    "kind": "definition",
+    "formulas": [
+      "a\\in \\mathbb R",
+      "\\operatorname{localName}\\enspace a := \\mathsf{Local}(a)"
+    ]
+  },
+  {
+    "name": "LVDoc( a )",
+    "kind": "notation",
+    "formulas": [
+      "\\ensuremath{\\mathcal A(a)}"
+    ]
+  },
+  {
+    "name": "LVPlain",
+    "kind": "notation",
+    "formulas": []
+  },
+  {
+    "name": "⊞",
+    "kind": "notation",
+    "formulas": []
+  },
+  {
+    "name": "LiveVersoNotation.usesNotation",
+    "kind": "definition",
+    "formulas": [
+      "a\\in \\mathbb R",
+      "\\operatorname{usesNotation}\\enspace a := \\ensuremath{\\mathcal A(a)}"
+    ]
+  },
+  {
+    "name": "_private.«external:liveverso:file:///home/jaume/Projects/AnalysisDefs/LiveVersoNotation.lean».0.LiveVersoNotation.hidden",
+    "kind": "definition",
+    "formulas": [
+      "a\\in \\mathbb R",
+      "\\operatorname{hidden}\\enspace a := \\ensuremath{\\mathcal A(a)}"
+    ]
+  },
+  {
+    "name": "LiveVersoNotation.Record",
+    "kind": "structure",
+    "formulas": [
+      "\\operatorname{Record}",
+      "\\mathit{value}\\in \\mathbb R"
+    ]
+  },
+  {
+    "name": "LiveVersoNotation.Record",
+    "kind": "structure",
+    "formulas": [
+      "\\operatorname{Record}",
+      "\\mathit{value}\\in \\mathbb R"
+    ]
+  },
+  {
+    "name": "LiveVersoNotation.afterInner",
+    "kind": "definition",
+    "formulas": [
+      "x\\in \\mathbb R",
+      "\\operatorname{afterInner}\\enspace x := x"
+    ]
+  },
+  {
+    "name": "LiveVersoNotation.afterOuter",
+    "kind": "definition",
+    "formulas": [
+      "a\\in \\mathbb R",
+      "\\operatorname{afterOuter}\\enspace a := a + 1"
+    ]
+  }
+]

@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/ckn-expressions.json",
+  "sourceSha256": "76eb282043cd619e01cfba5e15f9a7e21db7f3a4f2884e61a1e3ae2443a505c7",
+  "declarations": 17,
+  "structureFields": 22,
+  "proofPlaceholders": 3,
+  "entries": [
+    {
+      "name": "CKNChallenge.testFunctions",
+      "kind": "definition",
+      "title": "Test functions",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  [inst : NormedAddCommGroup X] →\n    [NormedSpace ℝ X] → (Y : Type u_2) → [inst : NormedAddCommGroup Y] → [NormedSpace ℝ Y] → Set X → Set (X → Y)",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{\\mathit{inst} : X\\text{ is a normed additive group}} (X\\text{ is a normed }\\mathbb R\\text{-vector space} \\to \\prod_{Y : \\text{a set}} \\prod_{inst' : Y\\text{ is a normed additive group}} (Y\\text{ is a normed }\\mathbb R\\text{-vector space} \\to (\\mathcal P(X) \\to \\mathcal P(X \\to Y))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "784bfaf5fdece277f6c2b86b5af0d0b57b98b95559b7f9792231f6e44595797a"
+    },
+    {
+      "name": "CKNChallenge.HasWeakDerivativeOn",
+      "kind": "structure",
+      "title": "Weak derivatives",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} →\n    [MeasureSpace X] →\n      [inst : NormedAddCommGroup X] →\n        [inst_1 : InnerProductSpace ℝ X] →\n          [CompleteSpace X] →\n            [inst_3 : NormedAddCommGroup Y] → [inst_4 : NormedSpace ℝ Y] → Set X → (X → Y) → (X → X →L[ℝ] Y) → Prop",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{Y : \\text{a set}} (X\\text{ has a measure }\\mu_{X} \\to \\prod_{\\mathit{inst} : X\\text{ is a normed additive group}} \\prod_{inst' : X\\text{ is an inner-product space over }\\mathbb R} (X\\text{ is complete} \\to \\prod_{inst'' : Y\\text{ is a normed additive group}} \\prod_{inst''' : Y\\text{ is a normed }\\mathbb R\\text{-vector space}} (\\mathcal P(X) \\to ((X \\to Y) \\to ((X \\to \\mathcal L(X,Y)) \\to \\text{a proposition})))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "functionLocallyIntegrable",
+          "nameTex": "\\mathit{functionLocallyIntegrable}",
+          "bindingTex": "\\mathit{functionLocallyIntegrable} : u\\in L^1_{\\mathrm{loc}}(U;\\mu_{X})",
+          "typeTex": "u\\in L^1_{\\mathrm{loc}}(U;\\mu_{X})"
+        },
+        {
+          "name": "derivativeLocallyIntegrable",
+          "nameTex": "\\mathit{derivativeLocallyIntegrable}",
+          "bindingTex": "\\mathit{derivativeLocallyIntegrable} : \\mathit{Du}\\in L^1_{\\mathrm{loc}}(U;\\mu_{X})",
+          "typeTex": "\\mathit{Du}\\in L^1_{\\mathrm{loc}}(U;\\mu_{X})"
+        },
+        {
+          "name": "integral_eq",
+          "nameTex": "integral_{eq}",
+          "bindingTex": "integral_{eq} : \\forall \\varphi : X \\to \\mathbb R,\\ \\varphi \\in C^\\infty_c(U;\\mathbb R) \\implies \\forall v : X,\\ \\forall y' : \\mathcal L(Y,\\mathbb R),\\ \\int_{U} \\varphi(x) \\cdot y'(\\mathit{Du}(x)(v))\\,\\mathrm d\\mu_{X}(x) =  - \\int_{U} (\\nabla \\varphi(x)\\cdot v) \\cdot y'(u(x))\\,\\mathrm d\\mu_{X}(x)",
+          "typeTex": "\\forall \\varphi : X \\to \\mathbb R,\\ \\varphi \\in C^\\infty_c(U;\\mathbb R) \\implies \\forall v : X,\\ \\forall y' : \\mathcal L(Y,\\mathbb R),\\ \\int_{U} \\varphi(x) \\cdot y'(\\mathit{Du}(x)(v))\\,\\mathrm d\\mu_{X}(x) =  - \\int_{U} (\\nabla \\varphi(x)\\cdot v) \\cdot y'(u(x))\\,\\mathrm d\\mu_{X}(x)"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "2545e6e4c7b07cc76d72320ffd29cb938893ede93048458d1107a6947bb1b5c1"
+    },
+    {
+      "name": "CKNChallenge.NSEData",
+      "kind": "structure",
+      "title": "Navier–Stokes data",
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → Type",
+      "typeTex": "\\mathcal P(\\ensuremath{\\mathbb R^3}) \\to (\\mathcal P(\\mathbb R) \\to \\text{a set})",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "isOpenSpace",
+          "nameTex": "\\mathit{isOpenSpace}",
+          "bindingTex": "\\mathit{isOpenSpace} : \\Omega\\text{ is open}",
+          "typeTex": "\\Omega\\text{ is open}"
+        },
+        {
+          "name": "isOpenTime",
+          "nameTex": "\\mathit{isOpenTime}",
+          "bindingTex": "\\mathit{isOpenTime} : I\\text{ is open}",
+          "typeTex": "I\\text{ is open}"
+        },
+        {
+          "name": "ordConnectedTime",
+          "nameTex": "\\mathit{ordConnectedTime}",
+          "bindingTex": "\\mathit{ordConnectedTime} : I\\text{ is order-convex}",
+          "typeTex": "I\\text{ is order-convex}"
+        },
+        {
+          "name": "u",
+          "nameTex": "u",
+          "bindingTex": "u : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3}",
+          "typeTex": "\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3}"
+        },
+        {
+          "name": "Dxu",
+          "nameTex": "D_xu",
+          "bindingTex": "D_xu : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathcal L(\\ensuremath{\\mathbb R^3},\\ensuremath{\\mathbb R^3})",
+          "typeTex": "\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathcal L(\\ensuremath{\\mathbb R^3},\\ensuremath{\\mathbb R^3})"
+        },
+        {
+          "name": "p",
+          "nameTex": "p",
+          "bindingTex": "p : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathbb R",
+          "typeTex": "\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathbb R"
+        },
+        {
+          "name": "f",
+          "nameTex": "f",
+          "bindingTex": "f : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3}",
+          "typeTex": "\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3}"
+        },
+        {
+          "name": "weakDerivative",
+          "nameTex": "\\mathit{weakDerivative}",
+          "bindingTex": "\\mathit{weakDerivative} : D(u(\\cdot,t))=D_xu(\\cdot,t)\\ \\text{weakly on }\\Omega\\quad\\text{for a.e. }t\\in I",
+          "typeTex": "D(u(\\cdot,t))=D_xu(\\cdot,t)\\ \\text{weakly on }\\Omega\\quad\\text{for a.e. }t\\in I"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c20830ca4fccfcd03a2e5a3695372dc58805c72a551d13f0d3680c20a0ae28fc"
+    },
+    {
+      "name": "CKNChallenge.IsCompactlyContained",
+      "kind": "definition",
+      "title": "Compact containment",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} → [TopologicalSpace X] → Set X → Set X → Prop",
+      "typeTex": "\\prod_{X : \\text{a set}} (X\\text{ is a topological space} \\to (\\mathcal P(X) \\to (\\mathcal P(X) \\to \\text{a proposition})))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "9d0dd06af53af2b8ddedafb8423e01a0bb596a3f6dd012fa8431127503da83f1"
+    },
+    {
+      "name": "CKNChallenge.HasEnergyRegularityOn",
+      "kind": "structure",
+      "title": "Energy regularity",
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} →\n  {I : Set ℝ} → CKNChallenge.NSEData Ω I → ℝ≥0 → Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → Prop",
+      "typeTex": "\\prod_{\\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3})} \\prod_{I : \\mathcal P(\\mathbb R)} (\\mathsf{Data}(\\Omega, I) \\to (\\mathbb R_{\\geq0} \\to (\\mathcal P(\\ensuremath{\\mathbb R^3}) \\to (\\mathcal P(\\mathbb R) \\to \\text{a proposition}))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "velocityTimeBound",
+          "nameTex": "\\mathit{velocityTimeBound}",
+          "bindingTex": "\\mathit{velocityTimeBound} : \\operatorname*{ess\\,sup}_{t\\in J} \\|u_{\\mathit{data}}(\\cdot,t)\\|_{L^{2}(U)} < \\infty",
+          "typeTex": "\\operatorname*{ess\\,sup}_{t\\in J} \\|u_{\\mathit{data}}(\\cdot,t)\\|_{L^{2}(U)} < \\infty"
+        },
+        {
+          "name": "velocityMemLp",
+          "nameTex": "\\mathit{velocityMemLp}",
+          "bindingTex": "\\mathit{velocityMemLp} : u_{\\mathit{data}}\\in L^{2}(U\\times J)",
+          "typeTex": "u_{\\mathit{data}}\\in L^{2}(U\\times J)"
+        },
+        {
+          "name": "gradientMemLp",
+          "nameTex": "\\mathit{gradientMemLp}",
+          "bindingTex": "\\mathit{gradientMemLp} : D_xu_{\\mathit{data}}\\in L^{2}(U\\times J)",
+          "typeTex": "D_xu_{\\mathit{data}}\\in L^{2}(U\\times J)"
+        },
+        {
+          "name": "pressureMemLp",
+          "nameTex": "\\mathit{pressureMemLp}",
+          "bindingTex": "\\mathit{pressureMemLp} : p_{\\mathit{data}}\\in L^{\\frac{3}{2}}(U\\times J)",
+          "typeTex": "p_{\\mathit{data}}\\in L^{\\frac{3}{2}}(U\\times J)"
+        },
+        {
+          "name": "forceMemLp",
+          "nameTex": "\\mathit{forceMemLp}",
+          "bindingTex": "\\mathit{forceMemLp} : f_{\\mathit{data}}\\in L^{q}(U\\times J)",
+          "typeTex": "f_{\\mathit{data}}\\in L^{q}(U\\times J)"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "3b63a660eb7c833ab4d5bf114cd2e801bc17fa2ec97b3235f9ead371232c75ca"
+    },
+    {
+      "name": "CKNChallenge.SolvesDistributionalNSE",
+      "kind": "structure",
+      "title": "Distributional equations",
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} → {I : Set ℝ} → CKNChallenge.NSEData Ω I → Prop",
+      "typeTex": "\\prod_{\\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3})} \\prod_{I : \\mathcal P(\\mathbb R)} (\\mathsf{Data}(\\Omega, I) \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "incompressible",
+          "nameTex": "\\mathit{incompressible}",
+          "bindingTex": "\\mathit{incompressible} : \\forall \\psi : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathbb R,\\ \\psi \\in C^\\infty_c((\\Omega\\times I);\\mathbb R) \\implies \\int_{\\Omega\\times I} u_{\\mathit{data}}(z)\\cdot \\ensuremath{\\nabla_x \\psi (z)}\\,\\mathrm dz = 0",
+          "typeTex": "\\forall \\psi : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathbb R,\\ \\psi \\in C^\\infty_c((\\Omega\\times I);\\mathbb R) \\implies \\int_{\\Omega\\times I} u_{\\mathit{data}}(z)\\cdot \\ensuremath{\\nabla_x \\psi (z)}\\,\\mathrm dz = 0"
+        },
+        {
+          "name": "momentum",
+          "nameTex": "\\mathit{momentum}",
+          "bindingTex": "\\mathit{momentum} : \\forall \\varphi : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3},\\ \\varphi \\in C^\\infty_c((\\Omega\\times I);\\ensuremath{\\mathbb R^3}) \\implies \\int_{\\Omega\\times I} \\bigl[u_{\\mathit{data}}(z)\\cdot \\ensuremath{\\partial_t \\varphi (z)} + \\ensuremath{\\langle \\ensuremath{u_{\\mathit{data}}(z) \\otimes u_{\\mathit{data}}(z)}, \\ensuremath{\\operatorname{D}_x \\varphi (z)}\\rangle_{\\mathrm{HS}}} - \\ensuremath{\\langle D_xu_{\\mathit{data}}(z), \\ensuremath{\\operatorname{D}_x \\varphi (z)}\\rangle_{\\mathrm{HS}}} + p_{\\mathit{data}}(z) \\cdot \\ensuremath{\\operatorname{div}_x \\varphi (z)} + f_{\\mathit{data}}(z)\\cdot \\varphi(z)\\bigr]\\,\\mathrm dz = 0",
+          "typeTex": "\\forall \\varphi : \\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3},\\ \\varphi \\in C^\\infty_c((\\Omega\\times I);\\ensuremath{\\mathbb R^3}) \\implies \\int_{\\Omega\\times I} \\bigl[u_{\\mathit{data}}(z)\\cdot \\ensuremath{\\partial_t \\varphi (z)} + \\ensuremath{\\langle \\ensuremath{u_{\\mathit{data}}(z) \\otimes u_{\\mathit{data}}(z)}, \\ensuremath{\\operatorname{D}_x \\varphi (z)}\\rangle_{\\mathrm{HS}}} - \\ensuremath{\\langle D_xu_{\\mathit{data}}(z), \\ensuremath{\\operatorname{D}_x \\varphi (z)}\\rangle_{\\mathrm{HS}}} + p_{\\mathit{data}}(z) \\cdot \\ensuremath{\\operatorname{div}_x \\varphi (z)} + f_{\\mathit{data}}(z)\\cdot \\varphi(z)\\bigr]\\,\\mathrm dz = 0"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "98efa5a2deb0a131cfc45e5552d157b024ddae67bb822b6f9fc17e1d618d92e9"
+    },
+    {
+      "name": "CKNChallenge.SatisfiesLocalEnergyInequality",
+      "kind": "definition",
+      "title": "Local energy inequality",
+      "hasSorry": false,
+      "leanType": "{Ω : Set (EuclideanSpace ℝ (Fin 3))} → {I : Set ℝ} → CKNChallenge.NSEData Ω I → Prop",
+      "typeTex": "\\prod_{\\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3})} \\prod_{I : \\mathcal P(\\mathbb R)} (\\mathsf{Data}(\\Omega, I) \\to \\text{a proposition})",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "245b5723eab871a89f9d81d8849b05744c3f6fbdc0f06eb42c3fcc4ddd831813"
+    },
+    {
+      "name": "CKNChallenge.LocalWeakNSESolution",
+      "kind": "structure",
+      "title": "Suitable weak solutions",
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) → Set ℝ → ℝ≥0 → Type",
+      "typeTex": "\\mathcal P(\\ensuremath{\\mathbb R^3}) \\to (\\mathcal P(\\mathbb R) \\to (\\mathbb R_{\\geq0} \\to \\text{a set}))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "toNSEData",
+          "nameTex": "\\mathit{toNSEData}",
+          "bindingTex": "\\mathit{toNSEData}\\in \\mathsf{Data}(\\Omega, I)",
+          "typeTex": "\\mathsf{Data}(\\Omega, I)"
+        },
+        {
+          "name": "energyRegularity",
+          "nameTex": "\\mathit{energyRegularity}",
+          "bindingTex": "\\mathit{energyRegularity} : \\forall U : \\mathcal P(\\ensuremath{\\mathbb R^3}),\\ \\forall J : \\mathcal P(\\mathbb R),\\ U\\text{ is open} \\wedge \\ensuremath{U \\Subset \\Omega} \\wedge J\\text{ is order-convex} \\wedge \\ensuremath{J \\Subset I} \\implies \\mathsf{Energy}_{q}(\\mathit{toNSEData};U\\times J)",
+          "typeTex": "\\forall U : \\mathcal P(\\ensuremath{\\mathbb R^3}),\\ \\forall J : \\mathcal P(\\mathbb R),\\ U\\text{ is open} \\wedge \\ensuremath{U \\Subset \\Omega} \\wedge J\\text{ is order-convex} \\wedge \\ensuremath{J \\Subset I} \\implies \\mathsf{Energy}_{q}(\\mathit{toNSEData};U\\times J)"
+        },
+        {
+          "name": "equations",
+          "nameTex": "\\mathit{equations}",
+          "bindingTex": "\\mathit{equations} : \\mathsf{NSE}_{\\mathrm{dist}}(\\mathit{toNSEData})",
+          "typeTex": "\\mathsf{NSE}_{\\mathrm{dist}}(\\mathit{toNSEData})"
+        },
+        {
+          "name": "energyInequality",
+          "nameTex": "\\mathit{energyInequality}",
+          "bindingTex": "\\mathit{energyInequality} : \\mathsf{LEI}(\\mathit{toNSEData})",
+          "typeTex": "\\mathsf{LEI}(\\mathit{toNSEData})"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "820f7ed3d52905e1a593b5b714698287ea64fd792ef6bd40a2ca3b77c706b4d1"
+    },
+    {
+      "name": "CKNChallenge.parabolicHausdorffMeasure",
+      "kind": "definition",
+      "title": "Parabolic Hausdorff measure",
+      "hasSorry": false,
+      "leanType": "ℝ → Measure (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": "\\mathbb R \\to \\operatorname{Measures}(\\ensuremath{\\mathbb R^3} \\times \\mathbb R)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "d0c02fca5bef28557a45786f86eebeb02b9c63785aa33a1f65f96952a038bf82"
+    },
+    {
+      "name": "CKNChallenge.Q",
+      "kind": "definition",
+      "title": "Backward cylinders",
+      "hasSorry": false,
+      "leanType": "ℝ → optParam (EuclideanSpace ℝ (Fin 3) × ℝ) 0 → Set (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": "\\mathbb R \\to (\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathcal P(\\ensuremath{\\mathbb R^3} \\times \\mathbb R))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "3999a442e084464eecbb2d3a0cd2f936f8a3398aaf593c6ef1889faa42cc29d0"
+    },
+    {
+      "name": "CKNChallenge.aeHolderNormOn",
+      "kind": "definition",
+      "title": "Almost-everywhere Hölder norm",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} → [PseudoEMetricSpace X] → [MeasureSpace X] → [SeminormedAddCommGroup Y] → Set X → (X → Y) → ℝ≥0 → ℝ≥0∞",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{Y : \\text{a set}} (X\\text{ is a pseudo-extended metric space} \\to (X\\text{ has a measure }\\mu_{X} \\to (Y\\text{ is a seminormed additive group} \\to (\\mathcal P(X) \\to ((X \\to Y) \\to (\\mathbb R_{\\geq0} \\to [0,\\infty]))))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "cd6bd600d59ede35ed6b8c478e10f21799f7f028b5b2cfb6674fde513d6122cf"
+    },
+    {
+      "name": "CKNChallenge.IsHolderRegularPoint",
+      "kind": "definition",
+      "title": "Regular points",
+      "hasSorry": false,
+      "leanType": "{X : Type u_1} →\n  {Y : Type u_2} → [PseudoEMetricSpace X] → [MeasureSpace X] → [SeminormedAddCommGroup Y] → (X → Y) → X → Prop",
+      "typeTex": "\\prod_{X : \\text{a set}} \\prod_{Y : \\text{a set}} (X\\text{ is a pseudo-extended metric space} \\to (X\\text{ has a measure }\\mu_{X} \\to (Y\\text{ is a seminormed additive group} \\to ((X \\to Y) \\to (X \\to \\text{a proposition})))))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "eef503b3ce2db5553add969c777859e8c23fdf20cc65d3c881809609baea956e"
+    },
+    {
+      "name": "CKNChallenge.singularSet",
+      "kind": "definition",
+      "title": "The singular set",
+      "hasSorry": false,
+      "leanType": "Set (EuclideanSpace ℝ (Fin 3)) →\n  Set ℝ → (EuclideanSpace ℝ (Fin 3) × ℝ → EuclideanSpace ℝ (Fin 3)) → Set (EuclideanSpace ℝ (Fin 3) × ℝ)",
+      "typeTex": "\\mathcal P(\\ensuremath{\\mathbb R^3}) \\to (\\mathcal P(\\mathbb R) \\to ((\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\ensuremath{\\mathbb R^3}) \\to \\mathcal P(\\ensuremath{\\mathbb R^3} \\times \\mathbb R)))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "7a966b96ef868466c3ba9dbc64d63c96fb1bf814d0ec9b10855b084cfb14146e"
+    },
+    {
+      "name": "CKNChallenge.epsilonRegularityL3",
+      "kind": "theorem",
+      "title": "Theorem A · Smallness of the velocity, pressure and force",
+      "hasSorry": true,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∃ ε₀ γ₀ C₄,\n      0 < ε₀ ∧\n        0 < γ₀ ∧\n          γ₀ ≤ 2 / 3 ∧\n            ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n              match sol.toNSEData with\n              |\n              { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u,\n                  Dxu := Dₓu, p := p, f := f, weakDerivative := weakDerivative } =>\n                closure (CKNChallenge.Q 1) ⊆ Ω ×ˢ I →\n                  ∫⁻ (z : EuclideanSpace ℝ (Fin 3) × ℝ) in CKNChallenge.Q 1,\n                        ‖u z‖ₑ ^ 3 + ‖p z‖ₑ ^ (3 / 2) + ‖f z‖ₑ ^ ↑q ≤\n                      ↑ε₀ →\n                    CKNChallenge.aeHolderNormOn (closure (CKNChallenge.Q (1 / 2))) u γ₀ ≤ ↑C₄",
+      "typeTex": "\\forall q : \\mathbb R_{\\geq0},\\ \\frac{5}{2} < q \\implies \\exists \\varepsilon_0 : \\mathbb R_{\\geq0},\\ \\exists \\gamma_0 : \\mathbb R_{\\geq0},\\ \\exists C_4 : \\mathbb R_{\\geq0},\\ 0 < \\varepsilon_0 \\wedge 0 < \\gamma_0 \\wedge \\gamma_0 \\leq \\frac{2}{3} \\wedge \\forall \\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3}),\\ \\forall I : \\mathcal P(\\mathbb R),\\ \\forall \\mathit{sol} : \\mathsf{Suitable}_{q}(\\Omega,I),\\ \\text{let }u:=u_{\\mathit{sol}},\\;D_{x}u:=D_xu_{\\mathit{sol}},\\;p:=p_{\\mathit{sol}},\\;f:=f_{\\mathit{sol}}\\text{ in }\\overline{Q_{1}(0)} \\subseteq \\Omega\\times I \\implies \\left(\\int_{Q_{1}(0)} \\bigl[\\lvert u(z)\\rvert^{3} + \\lvert p(z)\\rvert^{3 / 2} + \\lvert f(z)\\rvert^{q}\\bigr]\\,\\mathrm dz \\leq \\varepsilon_0 \\implies \\|u\\|_{C^{\\gamma_0}_{\\mathrm{ae}}(\\overline{Q_{\\left(\\frac{1}{2}\\right)}(0)})} \\leq C_4\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "60ae22fba9bf6db8cc65f2eed9ff5ce341da381a272c1ac4428a47ed83f50fc3"
+    },
+    {
+      "name": "CKNChallenge.betaSq",
+      "kind": "definition",
+      "title": "Scaled gradient energy",
+      "hasSorry": false,
+      "leanType": "(EuclideanSpace ℝ (Fin 3) × ℝ → EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) →\n  EuclideanSpace ℝ (Fin 3) × ℝ → ℝ → ℝ≥0∞",
+      "typeTex": "(\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to \\mathcal L(\\ensuremath{\\mathbb R^3},\\ensuremath{\\mathbb R^3})) \\to (\\ensuremath{\\mathbb R^3} \\times \\mathbb R \\to (\\mathbb R \\to [0,\\infty]))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c94685ba7fec2def536eea3fdb623a736c42d6a1eeed613ab0db053f075faa8d"
+    },
+    {
+      "name": "CKNChallenge.epsilonRegularityGradient",
+      "kind": "theorem",
+      "title": "Theorem B · Smallness of the scaled gradient energy",
+      "hasSorry": true,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∃ ε₁,\n      0 < ε₁ ∧\n        ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n          match sol.toNSEData with\n          |\n          { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u,\n              Dxu := Dₓu, p := p, f := f, weakDerivative := weakDerivative } =>\n            ∀ z₀ ∈ Ω ×ˢ I, limsup (CKNChallenge.betaSq Dₓu z₀) (𝓝[>] 0) < ↑ε₁ ^ 2 → z₀ ∉ CKNChallenge.singularSet Ω I u",
+      "typeTex": "\\forall q : \\mathbb R_{\\geq0},\\ \\frac{5}{2} < q \\implies \\exists \\varepsilon_1 : \\mathbb R_{\\geq0},\\ 0 < \\varepsilon_1 \\wedge \\forall \\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3}),\\ \\forall I : \\mathcal P(\\mathbb R),\\ \\forall \\mathit{sol} : \\mathsf{Suitable}_{q}(\\Omega,I),\\ \\text{let }u:=u_{\\mathit{sol}},\\;D_{x}u:=D_xu_{\\mathit{sol}},\\;p:=p_{\\mathit{sol}},\\;f:=f_{\\mathit{sol}}\\text{ in }\\forall z_0 : \\ensuremath{\\mathbb R^3} \\times \\mathbb R,\\ z_0 \\in \\Omega\\times I \\implies \\left(\\limsup_{r\\downarrow 0} \\beta_{D_{x}u}^{2}(z_0,r) < \\varepsilon_1^{2} \\implies z_0 \\notin \\Sigma(u;\\Omega\\times I)\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "39b72fdc8f2134f06414ed22cadc048bbeb017b96ffc1430616bfe54c8d341a8"
+    },
+    {
+      "name": "CKNChallenge.caffarelliKohnNirenberg",
+      "kind": "theorem",
+      "title": "Theorem C · Partial regularity",
+      "hasSorry": true,
+      "leanType": "∀ (q : ℝ≥0),\n  5 / 2 < q →\n    ∀ (Ω : Set (EuclideanSpace ℝ (Fin 3))) (I : Set ℝ) (sol : CKNChallenge.LocalWeakNSESolution Ω I q),\n      match sol.toNSEData with\n      |\n      { isOpenSpace := isOpenSpace, isOpenTime := isOpenTime, ordConnectedTime := ordConnectedTime, u := u, Dxu := Dₓu,\n          p := p, f := f, weakDerivative := weakDerivative } =>\n        (CKNChallenge.parabolicHausdorffMeasure 1) (CKNChallenge.singularSet Ω I u) = 0",
+      "typeTex": "\\forall q : \\mathbb R_{\\geq0},\\ \\frac{5}{2} < q \\implies \\forall \\Omega : \\mathcal P(\\ensuremath{\\mathbb R^3}),\\ \\forall I : \\mathcal P(\\mathbb R),\\ \\forall \\mathit{sol} : \\mathsf{Suitable}_{q}(\\Omega,I),\\ \\text{let }u:=u_{\\mathit{sol}},\\;D_{x}u:=D_xu_{\\mathit{sol}},\\;p:=p_{\\mathit{sol}},\\;f:=f_{\\mathit{sol}}\\text{ in }\\mathcal H^{1}_{\\mathrm{par}}(\\Sigma(u;\\Omega\\times I)) = 0",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c0d96ac62fee611421d9801d0122d0c547267f46ab099ec7d3262f276011a567"
+    }
+  ]
+}

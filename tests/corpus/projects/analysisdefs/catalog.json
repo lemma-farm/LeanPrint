@@ -1,0 +1,1093 @@
+{
+  "survey_date": "2026-10-09",
+  "lean_toolchain": "leanprover/lean4:v4.35.0-rc2",
+  "scope": "Source references from the retired statement collection. Entries are historical comparator groups, not installed Lean modules or admitted public definitions. Earlier Flows sources remain in the research reports and repository history.",
+  "archive_snapshot": {
+    "repository": "https://github.com/jaumededios/AnalysisDefs",
+    "commit": "83ae761546d38ee15dbbbe701925364a42c8a7c7",
+    "removed_on": "2026-10-11"
+  },
+  "entries": [
+    {
+      "repository": "https://github.com/Alektronnik/M4TH",
+      "commit": "591b26c45c4469a1192494bf092d5bf4028658e0",
+      "sources": [
+        {
+          "path": "BurgersBlowUp/BurgersBlowUp/Characteristics.lean",
+          "url": "https://github.com/Alektronnik/M4TH/blob/591b26c45c4469a1192494bf092d5bf4028658e0/BurgersBlowUp/BurgersBlowUp/Characteristics.lean"
+        },
+        {
+          "path": "BurgersBlowUp/BurgersBlowUp/BlowUp.lean",
+          "url": "https://github.com/Alektronnik/M4TH/blob/591b26c45c4469a1192494bf092d5bf4028658e0/BurgersBlowUp/BurgersBlowUp/BlowUp.lean"
+        }
+      ],
+      "source_sha256": {
+        "BurgersBlowUp/BurgersBlowUp/Characteristics.lean": "c24f804a485b00dd125257965ee298d01ff3497747e3ceed06bf457d631b3527",
+        "BurgersBlowUp/BurgersBlowUp/BlowUp.lean": "9155bf6e1815a18c72a6f7feecdedb3326f39d325b61d659ae55019200b76720"
+      },
+      "theorem_names": [
+        "Burgers.not_isRegularSolution_initialRamp"
+      ],
+      "automation_provenance": "unconfirmed",
+      "archived_file": "AnalysisDefs/Discovery/BurgersRamp.lean",
+      "archived_module": "AnalysisDefs.Discovery.BurgersRamp",
+      "archived_sha256": "e8513fa3e038db43dedf6f8c27d4ad485ba069669ad87fafe592ae1838f2a149",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/BurgersRamp.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/CoolRmal/FluidSingularSets",
+      "commit": "dd3ae61ce421a634818f52a6e11a8b78dd1bfc97",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/CoolRmal/FluidSingularSets/blob/dd3ae61ce421a634818f52a6e11a8b78dd1bfc97/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "f02f4080a144071e7ee6225f442fe588a4d824093b3d231f58da54aa1a203cb1"
+      },
+      "theorem_names": [
+        "FluidSingularSets.singularSet_iteratedLogHausdorffMeasure_zero",
+        "FluidSingularSets.singularSet_logSquaredHausdorffMeasure_zero",
+        "FluidSingularSets.singularSet_upperBoxDimension_le"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/FluidSingularSets.lean",
+      "archived_module": "AnalysisDefs.Discovery.FluidSingularSets",
+      "archived_sha256": "53f0231a1ee30bf6d30af55803f63681d1c0dda81fe9b00a62d2b31fdffa52e7",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/FluidSingularSets.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/Alektronnik/M4TH",
+      "commit": "591b26c45c4469a1192494bf092d5bf4028658e0",
+      "sources": [
+        {
+          "path": "KdV/KdV/Hyperbolic.lean",
+          "url": "https://github.com/Alektronnik/M4TH/blob/591b26c45c4469a1192494bf092d5bf4028658e0/KdV/KdV/Hyperbolic.lean"
+        },
+        {
+          "path": "KdV/KdV/Soliton.lean",
+          "url": "https://github.com/Alektronnik/M4TH/blob/591b26c45c4469a1192494bf092d5bf4028658e0/KdV/KdV/Soliton.lean"
+        }
+      ],
+      "source_sha256": {
+        "KdV/KdV/Hyperbolic.lean": "855d4f90c7229f4260f656f7feab366710efe90c75c906a86526eb57db6cec3d",
+        "KdV/KdV/Soliton.lean": "fef4d38bf99e222e99e95ea2812bfca2ff2a16d689032dbf65c0bf8d47d2f30e"
+      },
+      "theorem_names": [
+        "KdV.soliton_satisfies_kdv"
+      ],
+      "automation_provenance": "unconfirmed",
+      "archived_file": "AnalysisDefs/Discovery/KdVSoliton.lean",
+      "archived_module": "AnalysisDefs.Discovery.KdVSoliton",
+      "archived_sha256": "1049a9aa1cdc5ed19cc6cea54dd1f360e0d76814880a2dbd58081e070c7588ba",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/KdVSoliton.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/leanprover/lean-eval",
+      "commit": "38361be884302c7edce1908c4aef8296eb2cb27e",
+      "sources": [
+        {
+          "path": "LeanEval/Analysis/ODE/HeatKernel.lean",
+          "url": "https://github.com/leanprover/lean-eval/blob/38361be884302c7edce1908c4aef8296eb2cb27e/LeanEval/Analysis/ODE/HeatKernel.lean"
+        }
+      ],
+      "source_sha256": {
+        "LeanEval/Analysis/ODE/HeatKernel.lean": "e7fa9e8ef9011d23b821cf1317711415022b65244e1e3455013517ec64247827"
+      },
+      "theorem_names": [
+        "LeanEval.Analysis.ODE.heat_kernel_solves_heat_equation"
+      ],
+      "automation_provenance": "unconfirmed",
+      "archived_file": "AnalysisDefs/Discovery/LeanEvalHeat.lean",
+      "archived_module": "AnalysisDefs.Discovery.LeanEvalHeat",
+      "archived_sha256": "f83885085f750cd75222a0d8cd8077b4ce5a1c2ecf016ee946971b7de92dfd85",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/LeanEvalHeat.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/langlerangle/NashEmbedding",
+      "commit": "515a8245c51c952db59d81ef840a146ed853e4ea",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/langlerangle/NashEmbedding/blob/515a8245c51c952db59d81ef840a146ed853e4ea/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "fcba1333b94906fa024c679964f3f8570b44e99f7e687063fea3db4f9eee89cd"
+      },
+      "theorem_names": [
+        "NashEmbeddingTheorem.nash_isometric_embedding"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/NashEmbedding.lean",
+      "archived_module": "AnalysisDefs.Discovery.NashEmbedding",
+      "archived_sha256": "d0a1d135f6fdbde3dc1ae2405e58323b7733b99edcd4fd8c34c8ae88a1ce1d10",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/NashEmbedding.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/QuanyuTang/polya-dirichlet-simply-connected-formalization-Palomar-version",
+      "commit": "ba3690bfd48618cf48da07fa4555382bd9852ff3",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/QuanyuTang/polya-dirichlet-simply-connected-formalization-Palomar-version/blob/ba3690bfd48618cf48da07fa4555382bd9852ff3/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "6fc9c9897f48440f04ef219709f27a102aa54bf2ca3424725261b857ce6d3eb3"
+      },
+      "theorem_names": [
+        "PalomarDirichlet.main_result"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/PolyaDirichlet.lean",
+      "archived_module": "AnalysisDefs.Discovery.PolyaDirichlet",
+      "archived_sha256": "32548381748b8a39cca594f25b80784372d2f2fd4ee582096a3300cb5401d50e",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/PolyaDirichlet.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/QuanyuTang/polya-neumann-simply-connected-formalization-Palomar-version-v2",
+      "commit": "f07f1c7051862ba146429db6eda5dc4e8b020f74",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/QuanyuTang/polya-neumann-simply-connected-formalization-Palomar-version-v2/blob/f07f1c7051862ba146429db6eda5dc4e8b020f74/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "4d546bbfcab6b4b6c8fb3a920b60763377f81795fea8c930eb8b5bee55ac266a"
+      },
+      "theorem_names": [
+        "PalomarPolyaNeumann.strict_neumann_polya",
+        "PalomarPolyaNeumann.strict_neumann_polya_count"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/PolyaNeumann.lean",
+      "archived_module": "AnalysisDefs.Discovery.PolyaNeumann",
+      "archived_sha256": "8c0ea2ced4914b2fab29401cbef2f324e92875bec4d1bf263285c4a03f210ab5",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/PolyaNeumann.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/yuhaolei-ctrl/Sharp-W2-to-W2-Propagation-of-Chaos",
+      "commit": "84dbe881384ad2f0358857b025ef6fd824ebc9a1",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/yuhaolei-ctrl/Sharp-W2-to-W2-Propagation-of-Chaos/blob/84dbe881384ad2f0358857b025ef6fd824ebc9a1/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "78864a3bd43fadcc52e709319569b64ee5dbb5196f51647f04bc8c134e87a45e"
+      },
+      "theorem_names": [
+        "SharpChaos.sharp_propagation_of_chaos"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/PropagationOfChaos.lean",
+      "archived_module": "AnalysisDefs.Discovery.PropagationOfChaos",
+      "archived_sha256": "cebe233003d2988934c7c106b9ea3d2478720a9ddf4dd625ea5eb35fca7749f0",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/PropagationOfChaos.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/stalex444/radial-harmonic-classification",
+      "commit": "74e9b3ea7f204fba2e84e546c80457bcca5c6268",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/stalex444/radial-harmonic-classification/blob/74e9b3ea7f204fba2e84e546c80457bcca5c6268/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "8c5f1fd9c1389bdc5d9d2fe02dbd2c53386eee1fe7c3adfb2ac33eaa16110a43"
+      },
+      "theorem_names": [
+        "EhrenfestArgument.harmonicOnNhd_radial_iff",
+        "EhrenfestArgument.harmonicOnNhd_radial_iff_two",
+        "EhrenfestArgument.laplacian_comp_norm",
+        "EhrenfestArgument.laplacian_comp_normSq",
+        "EhrenfestArgument.laplacian_normPow",
+        "EhrenfestArgument.laplacian_log_norm",
+        "EhrenfestArgument.harmonicOnNhd_normPow",
+        "EhrenfestArgument.harmonicOnNhd_log_norm",
+        "EhrenfestArgument.radial_ode_iff",
+        "EhrenfestArgument.radial_ode_iff_two",
+        "EhrenfestArgument.critical_iff",
+        "EhrenfestArgument.deriv_deriv_of_critical",
+        "EhrenfestArgument.isLocalMin_of_lt_two",
+        "EhrenfestArgument.isLocalMax_of_gt_two",
+        "EhrenfestArgument.not_isLocalMin_of_gt_two",
+        "EhrenfestArgument.freq_ratio_sq",
+        "EhrenfestArgument.stable_iff_three",
+        "EhrenfestArgument.not_isLocalMin_of_ge_five",
+        "EhrenfestArgument.isLocalMin_log",
+        "EhrenfestArgument.freq_ratio_sq_dim",
+        "EhrenfestArgument.freq_ratio_sq_log",
+        "EhrenfestArgument.freq_ratio_log_irrational",
+        "EhrenfestArgument.harmonicOnNhd_euclidean"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/RadialHarmonic.lean",
+      "archived_module": "AnalysisDefs.Discovery.RadialHarmonic",
+      "archived_sha256": "d0e932e679e80b2c83d4d2ea9616b0049a1a704cfdccd1866648df84951dc6d9",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/RadialHarmonic.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/weiran-sun/pde",
+      "commit": "0ab5d79a0d7ad10deeb48b033c0025311214dc5c",
+      "sources": [
+        {
+          "path": "PDE/Basics/Heat/HeatKernel.lean",
+          "url": "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatKernel.lean"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolution.lean",
+          "url": "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolution.lean"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolutionProperty.lean",
+          "url": "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolutionProperty.lean"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatMaximumPrinciple.lean",
+          "url": "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatMaximumPrinciple.lean"
+        }
+      ],
+      "source_sha256": {
+        "PDE/Basics/Heat/HeatKernel.lean": "716ce2741718f55d13c551233101e755212f3706b5d4e00d039f62fc6bb8ea87",
+        "PDE/Basics/Heat/HeatSolution.lean": "fde255fb6ed0a81d8230f04d5c053f508927f47b4178752526f711abd82b7ee1",
+        "PDE/Basics/Heat/HeatSolutionProperty.lean": "9f9a66e48bac98e5462f9d9aabc507d66ccae925d8b2fb97a9a5c11f10f6bb4a",
+        "PDE/Basics/Heat/HeatMaximumPrinciple.lean": "d7ee52bf0fa3651841cc47671370c9b3cc2a539b63d7aed9b802599c06574a30"
+      },
+      "theorem_names": [
+        "Heat.heatKernel_solves_heat_eq",
+        "Heat.heat_from_convolution_heatKernel",
+        "Heat.heatKernel_IVP_limit_textbook",
+        "Heat.heat_equation_max_principle"
+      ],
+      "automation_provenance": "unconfirmed",
+      "archived_file": "AnalysisDefs/Discovery/SunHeat.lean",
+      "archived_module": "AnalysisDefs.Discovery.SunHeat",
+      "archived_sha256": "693df0226448726c4154b5db5f0b9fcf62c87af9890f4cfe6f09d3d43a1e8b71",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/SunHeat.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/philipp-svinger/Math_Lean_Palomar_Vanishing-Horizon-Boundary-Reg",
+      "commit": "b90e5cc8ac0d36dfedd84cbfe517acc58cbc1a4a",
+      "sources": [
+        {
+          "path": "Challenge.lean",
+          "url": "https://github.com/philipp-svinger/Math_Lean_Palomar_Vanishing-Horizon-Boundary-Reg/blob/b90e5cc8ac0d36dfedd84cbfe517acc58cbc1a4a/Challenge.lean"
+        }
+      ],
+      "source_sha256": {
+        "Challenge.lean": "f4f5c6da1801fdec925a2d1cc2504e4753b5b8eae5c1bbbd655ec586ea975efb"
+      },
+      "theorem_names": [
+        "MathLeanVanishingHorizonBoundaryReg.holderBoundaryRegularity",
+        "MathLeanVanishingHorizonBoundaryReg.higherBoundaryRegularity"
+      ],
+      "automation_provenance": "confirmed in pinned formalization.yaml",
+      "archived_file": "AnalysisDefs/Discovery/VanishingHorizon.lean",
+      "archived_module": "AnalysisDefs.Discovery.VanishingHorizon",
+      "archived_sha256": "e5cc2213851b63d96603e752db23dbc422c8dc7d4c802b41d12a696c5337ac5b",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Discovery/VanishingHorizon.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-discovery.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/Harnack.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/Harnack.lean"
+        }
+      ],
+      "source_sha256": "bf81b51f65595fa72da92a28a94abd59d409c32c7ca1bab2d450055e002322f0",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.Harnack.harnack"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/Harnack.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.Harnack",
+      "archived_sha256": "8d79472cb411606eb0abe0c4b8ddc9fd8ec9280faf521a4b27729691b37ed811",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/Harnack.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/HarnackBesov.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/HarnackBesov.lean"
+        }
+      ],
+      "source_sha256": "607aa513c15d6991c7d9fc1bf4f049164b194022f4b3d17945cd61cb506ef689",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.HarnackBesov.harnackBesov"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackBesov.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.HarnackBesov",
+      "archived_sha256": "a41b67d98db744429a8abd5c76be02a53a91ee57e2b0eb0a20f5bf19c970f133",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackBesov.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/HarnackLpLq.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/HarnackLpLq.lean"
+        }
+      ],
+      "source_sha256": "40966993e1fade9b0f9e866acd2349692b42e7fc2bc2c0e6ea4b0066c558c7a0",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.HarnackLpLq.harnackLpLq"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackLpLq.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.HarnackLpLq",
+      "archived_sha256": "637822cf8a52a947bbe1f6215388a669de346004fcc0726466577e42a64094fa",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackLpLq.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/HarnackSobolev.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/HarnackSobolev.lean"
+        }
+      ],
+      "source_sha256": "ab53ad291d483ee649a30773384b3ec910ad7dd9fa9fa35c85c92a39874bdf87",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.HarnackSobolev.harnackSobolev"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackSobolev.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.HarnackSobolev",
+      "archived_sha256": "d667227f72d61654ddab479d1d4e389858acd46c32d99dcf9d44e4976abf5083",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackSobolev.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/HarnackUniform.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/HarnackUniform.lean"
+        }
+      ],
+      "source_sha256": "83e7c73ff989684d678303e04b61a66453f8bf0a8f3de83fd5073cc42d707b36",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.HarnackUniform.harnackUniform"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackUniform.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.HarnackUniform",
+      "archived_sha256": "f2505d03b857313486a421bf201696015529fb094e059f4110f31bd2ce1ae634",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/HarnackUniform.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/LocalBoundednessBesov.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/LocalBoundednessBesov.lean"
+        }
+      ],
+      "source_sha256": "4ab0b2b4e8adfac26b6196acccdab3646b9f677b958e34afed6327cb7899b08f",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.LocalBoundednessBesov.localBoundednessBesov"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessBesov.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.LocalBoundednessBesov",
+      "archived_sha256": "f0d3f1536bc35a201d8bc10a353f079092b8e65190a10491dd0fe1cc868074ed",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessBesov.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/LocalBoundednessLpLq.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/LocalBoundednessLpLq.lean"
+        }
+      ],
+      "source_sha256": "f76923881fcdf93fcafa84c9acefe28eced2f276921137cb110b760f0b13f135",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.LocalBoundednessLpLq.localBoundednessLpLq"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessLpLq.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.LocalBoundednessLpLq",
+      "archived_sha256": "b37c52b088a2982294211101d91552455e6db70e2e5a66d624bf20e754cc23f5",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessLpLq.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/LocalBoundednessSobolev.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/LocalBoundednessSobolev.lean"
+        }
+      ],
+      "source_sha256": "9673a0a7557ddac8c8a2e112ce7111fa04a74e5e13831524dc3aaa2357718a52",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.LocalBoundednessSobolev.localBoundednessSobolev"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessSobolev.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.LocalBoundednessSobolev",
+      "archived_sha256": "e8abe23441ea39a66a41d3023546975c17526afe0a33589ec0c0e3ceb325aad3",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessSobolev.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/LocalBoundednessUniform.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/LocalBoundednessUniform.lean"
+        }
+      ],
+      "source_sha256": "7dbb2f651886cdcf2cf5addd00f38be12650f3e2f0b5286e0d161a54bf5d7745",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.LocalBoundednessUniform.localBoundednessUniform"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessUniform.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.LocalBoundednessUniform",
+      "archived_sha256": "fa44a70e29f4c518114e55f9300923678125543146baae87d319026282f2d9a4",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/LocalBoundednessUniform.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/ResponseQuadraticForms.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/ResponseQuadraticForms.lean"
+        }
+      ],
+      "source_sha256": "9c76b7f831b548abdd88cad48e0dd0027aac2ac4bb0a6610b251d80567053d06",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.ResponseQuadraticForms.responseQuadraticForms"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/ResponseQuadraticForms.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.ResponseQuadraticForms",
+      "archived_sha256": "19789565393480acfcbc15fcbc42f63cf0d5c069681b414b7855adc24f6c483e",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/ResponseQuadraticForms.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/Sharpness.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/Sharpness.lean"
+        }
+      ],
+      "source_sha256": "8d883c1b75f54ae75ddcf192de245c4e01791bf30917e13d4f9ee76fea6631e2",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.Sharpness.sharpness"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/Sharpness.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.Sharpness",
+      "archived_sha256": "b820a8a7343a7e290a9c7f665bb93fe185b9e2bdb0e4e76dfee960e08d1a8e62",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/Sharpness.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/SharpnessPolynomial.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/SharpnessPolynomial.lean"
+        }
+      ],
+      "source_sha256": "cf0eb2e8458c0039423fc5566b6672daa7fbb439e97dce4427a232ccc39da511",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.SharpnessPolynomial.sharpnessPolynomial"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/SharpnessPolynomial.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.SharpnessPolynomial",
+      "archived_sha256": "025f9eb7b49c87ecb331d32a9b3b638124c11ef11a311c7c65497633bacaa24f",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/SharpnessPolynomial.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/SharpnessWeakHarnack.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/SharpnessWeakHarnack.lean"
+        }
+      ],
+      "source_sha256": "220befa60e9ff3231e904e0335f85e0dacb479f96d8ba75daa4d5a7ca71357b8",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.SharpnessWeakHarnack.sharpnessWeakHarnack"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/SharpnessWeakHarnack.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.SharpnessWeakHarnack",
+      "archived_sha256": "7d9cb0c9be935e9e07ec6b71914ecbe8b966d67cf3a8a12911eda8e561071f1a",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/SharpnessWeakHarnack.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/WeakHarnack.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/WeakHarnack.lean"
+        }
+      ],
+      "source_sha256": "1099b4928ff141f866132ee92f796f7b0c2fa18805be0448e0d2d9c9a7b26f43",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.WeakHarnack.weakHarnack"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnack.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.WeakHarnack",
+      "archived_sha256": "3715ae7d7ad8e16de6d7a084734acc43124ab75bebe8cda1d9594ed585fbf84b",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnack.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/WeakHarnackBesov.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/WeakHarnackBesov.lean"
+        }
+      ],
+      "source_sha256": "7be3dff5c4e66f49139e2c376407ed552a29ab53cdc2b72c4ec2e95cdcb678ce",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.WeakHarnackBesov.weakHarnackBesov"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackBesov.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.WeakHarnackBesov",
+      "archived_sha256": "1d84e8820adb524109da4d4cbd897ab7130a70ef587f5cbbd92b7626f8028b96",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackBesov.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/WeakHarnackLpLq.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/WeakHarnackLpLq.lean"
+        }
+      ],
+      "source_sha256": "5ce4949840b7e0db0227a8463256ae6f6675859c3402eb0a9f72cda33e9ea12c",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.WeakHarnackLpLq.weakHarnackLpLq"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackLpLq.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.WeakHarnackLpLq",
+      "archived_sha256": "1bdcdb829552270309abcc446989b88ac157e00601282a3b94b771da8129cde3",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackLpLq.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseDeGiorgi",
+      "commit": "200c40c9c55a5e19188739d27466ddffcb2660c4",
+      "sources": [
+        {
+          "path": "CoarseDeGiorgiAudit/Challenge/WeakHarnackUniform.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseDeGiorgi/blob/200c40c9c55a5e19188739d27466ddffcb2660c4/CoarseDeGiorgiAudit/Challenge/WeakHarnackUniform.lean"
+        }
+      ],
+      "source_sha256": "c8d93da6da057f32d193e79b992a9254a9f2d5cf7c1034bb2f0de05ff8b32e71",
+      "theorem_names": [
+        "CoarseDeGiorgiAudit.WeakHarnackUniform.weakHarnackUniform"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackUniform.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseDeGiorgi.WeakHarnackUniform",
+      "archived_sha256": "dfbd7149ffa622dbcc85a298e3ea6fae9f16f5470e6a1f67fe83dcffb4759cde",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseDeGiorgi/WeakHarnackUniform.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseGraining",
+      "commit": "310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be",
+      "sources": [
+        {
+          "path": "Audit/PeriodicConcrete/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseGraining/blob/310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be/Audit/PeriodicConcrete/Challenge.lean"
+        }
+      ],
+      "source_sha256": "c6c4b1e271a20d8c52b80a09b7a01deebd8ff9d213cca531d1ad515ad37bb001",
+      "theorem_names": [
+        "Homogenization.StatementAudit.PeriodicConcrete.periodicConcrete_comparison"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseGraining/PeriodicConcrete.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseGraining.PeriodicConcrete",
+      "archived_sha256": "cb3c55c999e5cbf05bc761eb647f5e9d46e25a8933766524cf60aa39689ceee0",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseGraining/PeriodicConcrete.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseGraining",
+      "commit": "310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be",
+      "sources": [
+        {
+          "path": "Audit/PeriodicGeneral/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseGraining/blob/310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be/Audit/PeriodicGeneral/Challenge.lean"
+        }
+      ],
+      "source_sha256": "973c4572f7e7d7ad971ee4f49f8492ea7dadf1c301a7dd61361182074d0802c8",
+      "theorem_names": [
+        "Homogenization.StatementAudit.PeriodicGeneral.periodicGeneral_comparison"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseGraining/PeriodicGeneral.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseGraining.PeriodicGeneral",
+      "archived_sha256": "df16ee3ce6442ae8015b2af38ddd56b80c925e49d5dd79757a037394aa306bba",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseGraining/PeriodicGeneral.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseGraining",
+      "commit": "310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be",
+      "sources": [
+        {
+          "path": "Audit/PeriodicSmooth/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseGraining/blob/310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be/Audit/PeriodicSmooth/Challenge.lean"
+        }
+      ],
+      "source_sha256": "36e02192749a58bb9b58b622efd1f766a32479fe1c0f838809aaa84b61295a41",
+      "theorem_names": [
+        "Homogenization.StatementAudit.PeriodicSmooth.periodicSmooth_comparison"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseGraining/PeriodicSmooth.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseGraining.PeriodicSmooth",
+      "archived_sha256": "928300c6ee255ae2abc9e4d27932f4f8554a6cd3fefed4b37c0920587f24903f",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseGraining/PeriodicSmooth.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseGraining",
+      "commit": "310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be",
+      "sources": [
+        {
+          "path": "Audit/QuenchedComparison/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseGraining/blob/310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be/Audit/QuenchedComparison/Challenge.lean"
+        }
+      ],
+      "source_sha256": "55bc310eec91125384e24d91b8ebab4729a3830add43c2b284ea5486a3440f83",
+      "theorem_names": [
+        "Homogenization.StatementAudit.homogenizationComparison_uniformEllipticity"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseGraining/QuenchedComparison.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseGraining.QuenchedComparison",
+      "archived_sha256": "73ae7bc84882c54b31d37f775841707c675fadd4e807d7a6a0426721be6e9766",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseGraining/QuenchedComparison.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/CoarseGraining",
+      "commit": "310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be",
+      "sources": [
+        {
+          "path": "Audit/RandomCheckerboard/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/CoarseGraining/blob/310d1a6bab3ba2d398cdaffec32f3c9d4b5a24be/Audit/RandomCheckerboard/Challenge.lean"
+        }
+      ],
+      "source_sha256": "6d406c1f94a213b9d8cc1ec7221e7cfffcee8aa9e610f9dc465007058a4d1655",
+      "theorem_names": [
+        "Homogenization.StatementAudit.RandomCheckerboard.randomCheckerboard_quenchedComparison"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/CoarseGraining/RandomCheckerboard.lean",
+      "archived_module": "AnalysisDefs.Elliptic.CoarseGraining.RandomCheckerboard",
+      "archived_sha256": "874c0c8a4b083a5c7bb0ef038232cceadeb4ab235cde3ba8e532d08c7b985e54",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/CoarseGraining/RandomCheckerboard.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/HighContrastHomogenization",
+      "commit": "7a13dbcd8d6609264a713373f5c69ceeac870472",
+      "sources": [
+        {
+          "path": "HCPolyAudit/AlgebraicConvergence/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/HighContrastHomogenization/blob/7a13dbcd8d6609264a713373f5c69ceeac870472/HCPolyAudit/AlgebraicConvergence/Challenge.lean"
+        }
+      ],
+      "source_sha256": "9a529e6e736c4e5d2a671aa3dcfa3cc56bf6a88889690c38c7e6e16440e1bdf8",
+      "theorem_names": [
+        "HCPoly.StatementAudit.AlgebraicConvergence.algebraic_convergence"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/HighContrastHomogenization/AlgebraicConvergence.lean",
+      "archived_module": "AnalysisDefs.Elliptic.HighContrastHomogenization.AlgebraicConvergence",
+      "archived_sha256": "9ce049fc405506c256e080cf7c1f90adb46d6f37650fce21061e5f61afcca590",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/HighContrastHomogenization/AlgebraicConvergence.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/HighContrastHomogenization",
+      "commit": "7a13dbcd8d6609264a713373f5c69ceeac870472",
+      "sources": [
+        {
+          "path": "HCPolyAudit/PolynomialEntry/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/HighContrastHomogenization/blob/7a13dbcd8d6609264a713373f5c69ceeac870472/HCPolyAudit/PolynomialEntry/Challenge.lean"
+        }
+      ],
+      "source_sha256": "fd0ee321b4ba1cec5ef5a9323689616bc154802b8493a766203375256b33eec4",
+      "theorem_names": [
+        "HCPoly.StatementAudit.PolynomialEntry.polynomial_entry"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/HighContrastHomogenization/PolynomialEntry.lean",
+      "archived_module": "AnalysisDefs.Elliptic.HighContrastHomogenization.PolynomialEntry",
+      "archived_sha256": "6b3fc84a42d87972a932297b9d258a5d09f236f0e26edc76a48082b23fa14116",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/HighContrastHomogenization/PolynomialEntry.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/HighContrastHomogenization",
+      "commit": "7a13dbcd8d6609264a713373f5c69ceeac870472",
+      "sources": [
+        {
+          "path": "HCPolyAudit/PolynomialHomogenization/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/HighContrastHomogenization/blob/7a13dbcd8d6609264a713373f5c69ceeac870472/HCPolyAudit/PolynomialHomogenization/Challenge.lean"
+        }
+      ],
+      "source_sha256": "f4f125c282bb79409f1fb624492ed17cc41231fec821aa68a90b74a642a93a36",
+      "theorem_names": [
+        "HCPoly.StatementAudit.PolynomialHomogenization.polynomial_homogenization"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/HighContrastHomogenization/PolynomialHomogenization.lean",
+      "archived_module": "AnalysisDefs.Elliptic.HighContrastHomogenization.PolynomialHomogenization",
+      "archived_sha256": "373d26fbf421503a9ff9304391f7e7e04078dcad183c605055871674497aeced",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/HighContrastHomogenization/PolynomialHomogenization.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/scottnarmstrong/HighContrastHomogenization",
+      "commit": "7a13dbcd8d6609264a713373f5c69ceeac870472",
+      "sources": [
+        {
+          "path": "HCPolyAudit/UniformHomogenization/Challenge.lean",
+          "url": "https://github.com/scottnarmstrong/HighContrastHomogenization/blob/7a13dbcd8d6609264a713373f5c69ceeac870472/HCPolyAudit/UniformHomogenization/Challenge.lean"
+        }
+      ],
+      "source_sha256": "ea9f356914b946703a005c9cad601729a2d5db46e9e0141d8ed57efbf69b385a",
+      "theorem_names": [
+        "HCPoly.StatementAudit.UniformHomogenization.uniform_homogenization"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Elliptic/HighContrastHomogenization/UniformHomogenization.lean",
+      "archived_module": "AnalysisDefs.Elliptic.HighContrastHomogenization.UniformHomogenization",
+      "archived_sha256": "0e3251e105c75b9148bf6c47a479458f098775cb8a00e13dc6423d820fd331b3",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Elliptic/HighContrastHomogenization/UniformHomogenization.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-elliptic.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/alejandro-soto-franco/EllipticPDE",
+      "commit": "ae5e3390b889404f64f1a308f4934c72c60556d9",
+      "sources": [
+        {
+          "path": "lean/Challenge.lean",
+          "url": "https://github.com/alejandro-soto-franco/EllipticPDE/blob/ae5e3390b889404f64f1a308f4934c72c60556d9/lean/Challenge.lean"
+        }
+      ],
+      "source_sha256": "c17985b8de2f9a0323f764f57dc8e041c1476f48bd16af7bbf53facfde30b136",
+      "theorem_names": [
+        "Palomar.garding",
+        "Palomar.weak_solution_of_nonneg_zeroth",
+        "Palomar.fredholm_alternative",
+        "Palomar.solvable_iff_orthogonal_transpose",
+        "Palomar.existence_three",
+        "Palomar.resolvent_bound"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Other/EllipticPDE.lean",
+      "archived_module": "AnalysisDefs.Other.EllipticPDE",
+      "archived_sha256": "99e1cfa17d358686fa78f86ea1290d33664c9bfcb50033525eb0724c4088382d",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Other/EllipticPDE.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-other.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/amelieloher/hoermander-rothschild-stein",
+      "commit": "d1462014b4ca69cf04b250582ea45021aa07b546",
+      "sources": [
+        {
+          "path": "comparators/Hormander/Challenge.lean",
+          "url": "https://github.com/amelieloher/hoermander-rothschild-stein/blob/d1462014b4ca69cf04b250582ea45021aa07b546/comparators/Hormander/Challenge.lean"
+        }
+      ],
+      "source_sha256": "385f20e3d213c2384853a2b75336734e01185d29ff69760f4e00908207707925",
+      "theorem_names": [
+        "HormanderChallenge.hormander_hypoellipticity",
+        "HormanderChallenge.memSobolev_neg_of_integrable",
+        "HormanderChallenge.exists_contDiff_of_forall_memSobolev",
+        "HormanderChallenge.subelliptic_estimate",
+        "HormanderChallenge.forall_memSobolev_of_localized",
+        "HormanderChallenge.bch_lie_series",
+        "HormanderChallenge.chow_rashevskii",
+        "HormanderChallenge.ball_box",
+        "HormanderChallenge.ball_volume_doubling",
+        "HormanderChallenge.distance_comparison",
+        "HormanderChallenge.lifting_approximation",
+        "HormanderChallenge.lifting_approximation_drift"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Other/HoermanderHypoellipticity.lean",
+      "archived_module": "AnalysisDefs.Other.HoermanderHypoellipticity",
+      "archived_sha256": "eef8e059f5409564169cf1cb8d9f519446bd1772fb0a14f94f8b6e73fdb7a0a6",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Other/HoermanderHypoellipticity.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-hoermander.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/amelieloher/hoermander-rothschild-stein",
+      "commit": "d1462014b4ca69cf04b250582ea45021aa07b546",
+      "sources": [
+        {
+          "path": "comparators/RothschildStein/Challenge.lean",
+          "url": "https://github.com/amelieloher/hoermander-rothschild-stein/blob/d1462014b4ca69cf04b250582ea45021aa07b546/comparators/RothschildStein/Challenge.lean"
+        }
+      ],
+      "source_sha256": "e62dcf874e54c4d05a4873f7d574247834b105ee7e4021b21774fb7bc1c672ee",
+      "theorem_names": [
+        "RothschildSteinChallenge.rothschildStein_sobolev",
+        "RothschildSteinChallenge.rothschildStein_holder",
+        "RothschildSteinChallenge.rothschildStein_sobolev_drift",
+        "RothschildSteinChallenge.rothschildStein_holder_drift",
+        "RothschildSteinChallenge.fundamental_solution",
+        "RothschildSteinChallenge.fundamental_solution_drift",
+        "RothschildSteinChallenge.global_estimates",
+        "RothschildSteinChallenge.global_estimates_drift",
+        "RothschildSteinChallenge.HomogeneousGroup.horizontalFields_contDiff",
+        "RothschildSteinChallenge.HomogeneousGroup.driftFields_contDiff",
+        "RothschildSteinChallenge.testMultiplierOn_spec"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Other/HoermanderRothschildStein.lean",
+      "archived_module": "AnalysisDefs.Other.HoermanderRothschildStein",
+      "archived_sha256": "32f9424d08b585e3a3710c9ed2dc67cf5d151fb6f223ad076ae5cc1326158d3c",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Other/HoermanderRothschildStein.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-hoermander.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/openai/NavierStokesAndEuler",
+      "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "sources": [
+        {
+          "path": "ComparatorChallenges/Euler.lean",
+          "url": "https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/ComparatorChallenges/Euler.lean"
+        }
+      ],
+      "source_sha256": "b11e9bafc220c8126142a9c9281cfeab4872d8f74a7d4899fed206f7f6e1d4f7",
+      "theorem_names": [
+        "Euler.euler_breakdown_R3",
+        "Euler.exists_compact_smooth_euler_singularity"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Other/OpenAIEuler.lean",
+      "archived_module": "AnalysisDefs.Other.OpenAIEuler",
+      "archived_sha256": "f1584cfc168812ac4bd72ea5665334711a78933ab1f1ca0c898bd8a19004838b",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Other/OpenAIEuler.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-other.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    },
+    {
+      "repository": "https://github.com/openai/NavierStokesAndEuler",
+      "commit": "f9e8bc5b38b6e212696e8a30e3e91517af887bbd",
+      "sources": [
+        {
+          "path": "ComparatorChallenges/NavierStokes.lean",
+          "url": "https://github.com/openai/NavierStokesAndEuler/blob/f9e8bc5b38b6e212696e8a30e3e91517af887bbd/ComparatorChallenges/NavierStokes.lean"
+        }
+      ],
+      "source_sha256": "0cd193b8d5cbd0266e6e2f72e68dd5abcdcf2430ebd435dd9289737e9aa7da61",
+      "theorem_names": [
+        "NavierStokes.Comparator.navier_stokes_breakdown_R3",
+        "NavierStokes.Comparator.navier_stokes_breakdown_periodic"
+      ],
+      "automation_provenance": "AI-assisted; see linked research report and source disclosure",
+      "archived_file": "AnalysisDefs/Other/OpenAINavierStokes.lean",
+      "archived_module": "AnalysisDefs.Other.OpenAINavierStokes",
+      "archived_sha256": "4cd877b49b746d93066d27d0efbe1a8309bd332667e1e1e0c506c66a29131cfa",
+      "archived_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/AnalysisDefs/Other/OpenAINavierStokes.lean",
+      "research_catalogue_url": "https://github.com/jaumededios/AnalysisDefs/blob/83ae761546d38ee15dbbbe701925364a42c8a7c7/catalog-other.json",
+      "proof_status_at_snapshot": "statements only; intentional sorry placeholders"
+    }
+  ],
+  "unported_projects": [
+    {
+      "id": "LerayHopf",
+      "repository": "https://github.com/uda-lab/leray-hopf",
+      "commit": "e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc",
+      "status": "source-inspected-unported",
+      "reason": "No standalone challenge; substantial concrete function-space and PDE-form definition closure required. Exact target signatures and contract definitions recorded in research-pde.md.",
+      "import_cones": {
+        "LerayHopf/Torus/GlobalCapstone.lean": {
+          "project_modules": 43,
+          "project_source_lines": 13645
+        },
+        "LerayHopf/R3/GlobalCapstone.lean": {
+          "project_modules": 66,
+          "project_source_lines": 31786
+        },
+        "LerayHopf/Torus/GalerkinODECapstone.lean": {
+          "project_modules": 38,
+          "project_source_lines": 12750
+        },
+        "LerayHopf/R3/GalerkinODECapstone.lean": {
+          "project_modules": 61,
+          "project_source_lines": 30758
+        }
+      },
+      "targets": [
+        {
+          "name": "exists_global_lerayHopf_torus3",
+          "signature": "theorem exists_global_lerayHopf_torus3 (u₀ : L2Sigma) (ν : ℝ) (hν : 0 < ν) :\n    ∃ F : Torus3NSForms, ∃ u : Time → L2Sigma, ∀ T : ℝ, 0 < T →\n      Galerkin.IsLerayHopfOn torusDomain F.core ν T u₀ u",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/Torus/GlobalCapstone.lean#L71"
+        },
+        {
+          "name": "exists_globalLerayHopfSolutionFull_torus3",
+          "signature": "theorem exists_globalLerayHopfSolutionFull_torus3 (u₀ : L2Sigma) (ν : ℝ) (hν : 0 < ν) :\n    ∃ F : Torus3NSForms, Nonempty (GlobalLerayHopfSolutionFull F ν u₀)",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/Torus/GlobalCapstone.lean#L110"
+        },
+        {
+          "name": "exists_global_lerayHopf_r3",
+          "signature": "theorem exists_global_lerayHopf_r3 (u₀ : L2Sigma_R3) (ν : ℝ) (hν : 0 < ν) :\n    ∃ (𝔊 : R3GalerkinScheme) (F : R3NSForms 𝔊), ∃ u : Time → L2Sigma_R3,\n      ∀ T : ℝ, 0 < T → Galerkin.IsLerayHopfOn (r3Domain 𝔊) F.core ν T u₀ u",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/R3/GlobalCapstone.lean#L90"
+        },
+        {
+          "name": "exists_globalLerayHopfSolutionFull_r3",
+          "signature": "theorem exists_globalLerayHopfSolutionFull_r3 (u₀ : L2Sigma_R3) (ν : ℝ) (hν : 0 < ν) :\n    ∃ (𝔊 : R3GalerkinScheme) (F : R3NSForms 𝔊),\n      Nonempty (GlobalLerayHopfSolutionFull_R3 𝔊 F ν u₀)",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/R3/GlobalCapstone.lean#L132"
+        },
+        {
+          "name": "exists_lerayHopf_torus3",
+          "signature": "theorem exists_lerayHopf_torus3 (u₀ : L2Sigma) (ν : ℝ) (hν : 0 < ν)\n    (T : ℝ) (hT : 0 < T) :\n    ∃ F : Torus3NSForms, Nonempty (LerayHopfSolutionFull F ν T u₀)",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/Torus/GalerkinODECapstone.lean#L133"
+        },
+        {
+          "name": "exists_lerayHopf_r3",
+          "signature": "theorem exists_lerayHopf_r3 (u₀ : L2Sigma_R3) (ν : ℝ) (hν : 0 < ν)\n    (T : ℝ) (hT : 0 < T) :\n    ∃ (𝔊 : R3GalerkinScheme) (F : R3NSForms 𝔊),\n    Nonempty (LerayHopfSolutionFull_R3 𝔊 F ν T u₀)",
+          "source_url": "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/LerayHopf/R3/GalerkinODECapstone.lean#L109"
+        }
+      ],
+      "automation_evidence": [
+        "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/docs/agent-roles.md",
+        "https://github.com/uda-lab/leray-hopf/blob/e704400f2fb2f26b2ee7f4372c3e1ecbbc82f3dc/docs/archive/REPORT.md"
+      ]
+    },
+    {
+      "id": "FluidGalerkinLean",
+      "repository": "https://github.com/wwang-math/FluidGalerkinLean",
+      "commit": "4d023ac47aea65a4a5dbbc20004f5fda0ee18755",
+      "status": "source-inspected-unported",
+      "reason": "No standalone challenge; substantial concrete function-space and PDE-form definition closure required. Exact target signatures and contract definitions recorded in research-pde.md.",
+      "import_cones": {
+        "PDEIdeas/OpenDomainGlobalBoundedEnclosure.lean": {
+          "project_modules": 99,
+          "project_source_lines": 27986
+        },
+        "PDEIdeas/OpenDomainGlobalLerayHopf.lean": {
+          "project_modules": 97,
+          "project_source_lines": 27901
+        }
+      },
+      "targets": [
+        {
+          "name": "exists_global_solution",
+          "signature": "theorem exists_global_solution (U : Set (Fin 2 → ℝ))\n    (hOpen : IsOpen U) (hBound : Bornology.IsBounded U) :\n    ∃ (Q : BoxIntegral.Box (Fin 2)) (Ω : OpenDomainInBox Q),\n      Ω.carrier = U ∧\n      ∀ u₀ : OpenDomainL2Sigma Ω,\n        Nonempty (OpenDomainGlobalLerayHopf.GlobalSolution Ω\n          (boxLadyzhenskayaRealization Q) u₀)",
+          "source_url": "https://github.com/wwang-math/FluidGalerkinLean/blob/4d023ac47aea65a4a5dbbc20004f5fda0ee18755/PDEIdeas/OpenDomainGlobalBoundedEnclosure.lean#L11"
+        },
+        {
+          "name": "exists_globalSolution",
+          "signature": "theorem exists_globalSolution\n    (S : OpenDomainCompactSpectralRepresentation Ω) :\n    Nonempty (GlobalSolution Ω L u₀)",
+          "source_url": "https://github.com/wwang-math/FluidGalerkinLean/blob/4d023ac47aea65a4a5dbbc20004f5fda0ee18755/PDEIdeas/OpenDomainGlobalLerayHopf.lean#L55"
+        }
+      ],
+      "automation_evidence": [
+        "https://arxiv.org/html/2609.33033#S10"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+# Independent Sol architecture and consumer review
+
+Review date: 14 October 2026. This is an independent review of the working tree during active implementation. I inspected the core model, planner and validator; the schema-2 bridge and exporter; Python/TypeScript consumers; live gate; CLI packaging; and Verso Generic, Manual, Slides and Blog adapters. I ran consumer probes and, after coordinating the shared build window, compiled a held-out Lean fixture. This review cannot attest to corpus, PDF, browser, or genre runtime acceptance. Line references describe the inspected revision and may move as concurrent repairs land. Several fixes landed while I reviewed; each finding states whether the inspected defect remains visible or needs regression verification.
+
+The direction is sound: `LeanPrint/Core` imports only Lean; schema-2 logical interpretation occurs in Lean before the shared schema-3 artifact; Python and TypeScript consume planned logical nodes without inspecting expression applications; the `#render` path captures several scoped registries; source spans are distinct from generated Lean; and the live client rechecks a request after asynchronous compilation. Those are architectural strengths, not completion evidence. The following defects and unverified requirements are still material.
+
+## Release blocking findings
+
+### SOL-01 [P1, code repaired; verification pending] Long set-definition scope introduced an unbound variable
+
+The initial `LeanPrint/Export.lean` definition-scope branch ran `definitionScope` for long `Set.ofPred` definitions and opened a fresh binder `x`, but emitted `{kind: "scope"}` without its `id`. `LeanPrint/Bridge/LegacyDocument.lean:77-81` then supplied `null`, and `Core/Validate.lean:24-39` could not put `x` in scope. A body referring to that fresh `x` failed validation as a free presentation reference. During this review, the implementation added `("id", str x.fvarId!.name.toString)` at `Export.lean:344`, matching the earlier predicate-scope path. This removes the identified omission in source code; an actual exporter → bridge regression remains necessary.
+
+The hook is real, at `packages/mathlib/LeanPrint/Mathematics.lean:704-710`; its length threshold makes this path easy to miss in small fixtures. Test a long set builder whose predicate uses the bound variable through compact export and validation. The shared Lean build was reserved by another task, so I did not run that fixture.
+
+### SOL-02 [P1, repaired and source-derived verification passed] Two selections of one declaration collided as document occurrences
+
+The initial consumers derived TeX labels and HTML IDs only from declaration ID. The planner later added `occurrenceKey` from each block path, and both consumers now use it for targets. I independently passed a Python/Node/KaTeX probe with two entries sharing `id` and distinct occurrence keys: it produced distinct TeX labels and HTML IDs, with equal traversal traces. This verifies the consumer repair; `tests/HeldOut.lean` now proves two real `#render` selections receive distinct keys in a source-derived plan. `Compile.planJson` now calls `Core.validatePlannedDocument`, which checks occurrence uniqueness and coverage.
+
+The original collision was reproduced before the consumer repair by duplicating a valid `test_render.specimen()` declaration; the same TeX label and HTML ID appeared twice. The held-out fixture now supplies the source-level regression with distinct titles and source references.
+
+### SOL-03 [P1, code repaired; genre output pending] Verso genre adapters lost generated Lean fallback
+
+The actual exporter at `LeanPrint/Export.lean:129-132` sets **both** nonempty placeholder TeX (`\\LeanCode{...}`) and `leanSource` for unsupported expressions; the bridge turns the latter into `leanFallback`. An interim adapter repair checked only whether TeX was empty. During this review, `Generic.formulaView` was changed to select fallback by `leanFallback.isSome`, and Manual, Slides and Blog now use the shared view. This repairs the visible code path, including mixed equations, but I did not run the native genre outputs. Verify both empty-TeX and nonempty-placeholder cases in actual Manual, Slides, generic/basic and Blog outputs; no genre may silently omit the fallback.
+
+## Material contract and integration findings
+
+### SOL-04 [P2, repaired and source-derived verification passed] Definition fallback was assembled from TeX and labeled as Lean
+
+The initial `Core/Plan.lean` constructed `leanFallback` for a definition equation as `lhs.tex ++ " := " ++ rhs.leanFallback`, causing TeX to be mislabeled as generated Lean. During this review, the model gained a structured equation with separate `lhs` and `rhs` values, and both Python and TypeScript acquired equation-specific projection. I independently probed a mathematical `\\mathcal{F}` left side and generated-Lean `mystery` right side: the TeX and actual Node/KaTeX HTML outputs showed the code fallback distinctly, did not send it as math, and emitted matching traces. A21 now also verifies an actual source-derived definition equation with unsupported RHS through both renderers. Host adapters still need native output tests (SOL-03).
+
+### SOL-05 [P2] The schema-2 ingress still guesses semantic flags
+
+The initial `Bridge/Legacy.lean` defaulted missing `isProp`, `instance` and field `parent` to `false`. During this review, these are now `requiredBool` checks at lines 131-132 and 192. This repairs the specific silent guesses. Malformed-input tests must still prove all three absent flags are rejected, and the rest of the bridge should receive the same semantic-field audit.
+
+### SOL-06 [P2, contract implemented; fresh-source evidence pending] Provenance, coverage and diagnostics must describe the actual selection
+
+During this review, `Core/Model.lean` gained `SourceOwner`, `SourceAbsence`, `Selection`, and `Diagnostic`; `Core/Plan.lean` gained versioned selected/rendered/fallback/unavailable/omitted coverage and `validatePlannedDocument`; `Compile.planJson` now requires complete accounting. The held-out verifier checks all five selected occurrences, four rendered and one fallback, its linked warning, and four literal reference entries. A separate source-derived `#render Nat.add_comm` export retains owner module `Init.Data.Nat.Basic` without inventing a source span. Its availability is recorded as `unknown` with the generic reason “Source availability was not recorded”; that is honest but does not explain the import-specific absence. The contract is only as complete as the exporter selection evidence: an omitted declaration unknown to that evidence cannot be detected by a consumer. Imported owner/range/absence still need wider corpus validation.
+
+### SOL-07 [P2, code and unit repair verified] Live gate needed bounded work and compiler-result identity
+
+The initial `web/live.ts` aborted old work but started every request immediately, so a compiler ignoring abort could accumulate unbounded jobs. During this review it gained one active plus one replaceable pending slot, a source SHA-256 check and a result envelope covering URI/session/version/source/selection/profile/dependency/generation. I independently ran `node --test web/test_live.ts`: all seven cases passed, including a cancellation-ignoring compiler and stale response handling. `web/lean-compiler.ts` now passes unsaved source through Lean `--stdin` and verifies configured dependency identity before and after compilation. A separate agent reports a passing actual integration test, which I did not rerun while shared compilation was active. Full A18 still needs recorded integrated evidence and a clear mapping from stdin source ranges to the editor URI for navigation.
+
+### SOL-08 [P2] Navigation fragments are reconstructed from TeX markers
+
+The model now has `MathFragment` and a target ID, and the HTML consumer can insert KaTeX `\\htmlData` wrappers from these structured fragments. However `LeanPrint/Bridge/Navigation.lean` obtains those fragments by parsing hidden `\\htmlData{lean-ref=...}{...}` strings from LeanTeX output, invoked in `Bridge/Legacy.lean:92-95`. This is limited to printer-owned markers and stays inside Lean, so it is not a Python/TypeScript semantic engine; nevertheless it makes rendered TeX the identity transport. `SPECIFICATION.md` §4 explicitly requires hover/reference facts to belong to semantic occurrences rather than hidden TeX strings stripped by a second consumer. Treat this as transitional and still unmet until the printer exports ownership structure directly, or document a justified scope change. Native Manual, Slides and Blog preserve serialized whole-formula payloads in attributes but currently show `f.tex` in `<code>` for HTML; actual per-atom hover and typeset host output remain unverified A15/A16/A17 capabilities.
+
+### SOL-09 [P2, code repaired; verification pending] Generic Verso projection changed planned binder and group display
+
+The initial Generic adapter prefixed `b.originalBinding.name ++ ": "` before a complete planned `bindingTex`, yielding `x: x : X` and a bare `: ` for nameless grouped binders. It also discarded `GroupRole`. During this review, `Generic.lean:68-98` switched to the planned binding alone and added explicit alternatives/equivalence projection. These source-level repairs need visible Manual, Slides, Blog and generic output assertions for a grouped binder, alternatives and equivalence; a Lean build was not available to this reviewer.
+
+### SOL-10 [P2, installation unverified] Wheel includes HTML script but has no automatic KaTeX resolution
+
+`pyproject.toml` now installs `web/*.ts` under `share/leanprint/web`, and the Python CLI searches that location. That repairs the missing-script portion of the initial independent packaging finding. The installed script still calls `require.resolve('katex')` relative to itself (`web/render-cli.ts:10-12`), while a Python wheel does not install the npm dependency declared in `web/package.json`. It may run with a separately configured `KATEX_MODULE`, but no clean installed-wheel test or documented standard setup establishes that path. Install into an isolated temporary environment, change outside the checkout, and invoke HTML without injected checkout paths; either make dependency resolution work through documented setup or report the missing runtime with a precise actionable diagnostic.
+
+### SOL-11 [P1, repaired and source-derived verification passed] Default unknown mathematical vocabulary could not reach either renderer
+
+The held-out Lean fixture `tests/HeldOut.lean` exposed a real source → plan failure: its `unfamiliarLabel : String := "x_<&>"` RHS initially exported `\\operatorname{Lean}` TeX with `leanFallback = null`; both consumers rejected the unresolved marker. The printer now records fallback as a typed `Tex.fallback`, and Export maps that provenance to generated Lean source without parsing the TeX string. After rebuild, the RHS has `leanFallback = "\"x_<&>\""`; the plan classifies exactly that occurrence as fallback and emits an occurrence-linked warning. The Python TeX and actual Node/KaTeX HTML consumers both rendered the escaped Lean text, with identical traversal traces. The default behavior is now safe for this case; broader unsupported-vocabulary and strict-policy tests remain needed for A08.
+
+## Checks and pass conditions
+
+The original duplicate-occurrence probes reproduced the defect under Python and Node. After repair, a second independent probe passed with two distinct occurrence keys and a mixed TeX/Lean equation through Python and the actual Node/KaTeX CLI; TeX/HTML traces matched. `python3 scripts/build.py tests/HeldOut.lean tests/HeldOutImported.lean` and `python3 tests/test_heldout.py` both passed. The latter checks five source-selected entries, two sections, repeated occurrence targets, a dependent field reference, four literal reference entries, exact source bytes and proof body, imported ownership/source absence, typed fallback coverage/diagnostic, TeX escaping, actual Node/KaTeX HTML and equal traces. I did not run an independent TeX compile, browser screenshot, wheel install or Verso build. Other required gates still need observed status and artifacts under `docs/ACCEPTANCE.md` before release claims.
+
+The schema-3 consumer separation is promising enough to keep. To close the remaining review conditions, verify SOL-01 and SOL-03 through actual exporter/host outputs; preserve honest fallback origin across every adapter; exercise malformed semantic bridge omissions; and publish measured evidence for broad provenance, host rendering and live behavior. Record any unsupported host feature explicitly rather than letting its content disappear.

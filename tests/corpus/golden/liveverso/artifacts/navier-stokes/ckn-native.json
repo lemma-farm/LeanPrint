@@ -1,0 +1,24 @@
+{
+  "names": [
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.IsSuitableWeakSolution",
+    "Targets.CKN.SuitableWeakSolution",
+    "Targets.CKN.singularSet",
+    "Targets.CKN.epsilonRegularityL3",
+    "Targets.CKN.betaSq",
+    "Targets.CKN.epsilonRegularityGradient",
+    "Targets.CKN.caffarelliKohnNirenberg"
+  ],
+  "counts": [
+    13,
+    16,
+    8,
+    4,
+    15,
+    4,
+    11,
+    7
+  ],
+  "total": 78,
+  "unsavedStatementChange": true
+}

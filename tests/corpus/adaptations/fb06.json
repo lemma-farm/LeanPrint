@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "policy": "FB-06: source-authored explicit annotations or coercions receive a visible type indication; inferred types do not",
+  "feedback": "docs/FEEDBACK.md#fb-06--explicit-type-annotations-require-source-provenance",
+  "status": "provisional named differences from the frozen fixtures; each new expectation requires a fresh compiler check",
+  "cases": [
+    {
+      "fixture": "tests/AnalysisPresentationRepairs.lean",
+      "line": 101,
+      "sourceExpression": "Set.Ioo (0 : ℝ) 1",
+      "oldExpectedFragment": "t \\in (0,1)",
+      "newExpectedFragment": "t \\in (0_{(\\mathbb R)},1)",
+      "justification": "The lower bound has the authored annotation (0 : ℝ); the upper bound 1 is inferred."
+    },
+    {
+      "fixture": "tests/AnalysisRelations.lean",
+      "line": 59,
+      "sourceExpression": "𝓝[<] (1 : ℝ)",
+      "oldExpectedFragment": "(-\\infty,1)",
+      "newExpectedFragment": "(-\\infty,1_{(\\mathbb R)})",
+      "justification": "The neighborhood endpoint is explicitly annotated (1 : ℝ)."
+    },
+    {
+      "fixture": "tests/ClassicalAnalysis.lean",
+      "line": 28,
+      "sourceExpression": "∫ x in (2 : ℝ)..1, x + 1",
+      "oldExpectedFragment": "\\int_{2}^{1}",
+      "newExpectedFragment": "\\int_{2_{(\\mathbb R)}}^{1}",
+      "justification": "The lower integration endpoint is annotated (2 : ℝ); the upper endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/ClassicalAnalysis.lean",
+      "line": 42,
+      "sourceExpression": "Set.uIcc (2 : ℝ) 1",
+      "oldExpectedFragment": "[\\min(2,1),\\max(2,1)]",
+      "newExpectedFragment": "[\\min(2_{(\\mathbb R)},1),\\max(2_{(\\mathbb R)},1)]",
+      "justification": "The first interval endpoint is annotated (2 : ℝ); the second endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/ExplicitTypes.lean",
+      "line": 22,
+      "sourceExpression": "fun (x : ℝ) => (x + 1 : ℝ)",
+      "oldExpectedFragment": "\\mapsto x + 1",
+      "newExpectedFragment": "\\mapsto (x + 1)_{(\\mathbb R)}",
+      "justification": "The complete sum is explicitly annotated (x + 1 : ℝ)."
+    },
+    {
+      "fixture": "tests/FormulaGrouping.lean",
+      "line": 43,
+      "sourceExpression": "Set.Ico (0 : ℝ) 1",
+      "oldExpectedFragment": "[0,1)",
+      "newExpectedFragment": "[0_{(\\mathbb R)},1)",
+      "justification": "The first endpoint is annotated (0 : ℝ); the second endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/FormulaGrouping.lean",
+      "line": 44,
+      "sourceExpression": "Set.Icc (0 : ℝ) 1",
+      "oldExpectedFragment": "[0,1]",
+      "newExpectedFragment": "[0_{(\\mathbb R)},1]",
+      "justification": "The first endpoint is annotated (0 : ℝ); the second endpoint 1 is inferred."
+    }
+  ]
+}

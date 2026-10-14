@@ -1,0 +1,42 @@
+{
+  "version": "0.2.10",
+  "nativeTestsPassed": 4,
+  "project": "AnalysisDefs",
+  "ckn": {
+    "names": [
+      "Targets.CKN.HasEnergyRegularityOn",
+      "Targets.CKN.IsSuitableWeakSolution",
+      "Targets.CKN.SuitableWeakSolution",
+      "Targets.CKN.singularSet",
+      "Targets.CKN.epsilonRegularityL3",
+      "Targets.CKN.betaSq",
+      "Targets.CKN.epsilonRegularityGradient",
+      "Targets.CKN.caffarelliKohnNirenberg"
+    ],
+    "counts": [
+      13,
+      16,
+      8,
+      4,
+      15,
+      4,
+      11,
+      7
+    ],
+    "total": 78,
+    "unsavedStatementChange": true
+  },
+  "productSections": {
+    "firstCoordinate": "f(\\cdot,n)",
+    "secondCoordinate": "f(n,\\cdot)",
+    "dependentCoordinate": "(s : \\mathbb R) \\mapsto f((s + 1, s))",
+    "diagonal": "(s : \\mathbb R) \\mapsto f((s, s))",
+    "dependentFunction": "(s : \\mathbb R) \\mapsto F(s, (x, s))",
+    "nestedSection": "(x : \\mathbb R) \\mapsto \\operatorname{evaluateReal}\\enspace f(x,\\cdot)"
+  },
+  "sourceHashes": {
+    "integrations/leanprint/Math.lean": "74536b9affb1dfb69574d42272046204a4975d08a9c3a5f7fc09ac0125a73c43",
+    "integrations/AnalysisDefs.lean": "660c2f2b7f546bafa7b419bd4d7b7d4f1c19a1e382993ab9a8fa7e5f8ff030fd",
+    "tests/leanprint.test.ts": "7359a56abd9d87cedd14c9526ea657836730c7f765e3aa843ade689389796664"
+  }
+}

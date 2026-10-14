@@ -1,0 +1,129 @@
+{
+  "declarations": [
+    {
+      "name": "AnalysisDefsTargets.KdV.KdVData",
+      "elapsedMs": 2225.1625919999988,
+      "formulas": [
+        "\\mathsf{KdVData}",
+        "u : \\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R",
+        "\\mathit{Dxu} : \\mathbb R^{1}\\times\\mathbb R \\to \\mathcal L(\\mathbb R^{1},\\mathbb R)",
+        "t\\in \\mathbb R",
+        "\\mathit{Dxu}(\\cdot,t)\\text{ is the weak derivative of }u(\\cdot,t)\\text{ in }\\mathbb R^{1}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.HasH1Regularity",
+      "elapsedMs": 335.7312099999999,
+      "formulas": [
+        "\\mathsf{H^1Regularity}(\\mathit{data})",
+        "\\mathit{data}\\in \\mathsf{KdVData}",
+        "u_{\\mathit{data}}\\text{ is a.e. strongly measurable}",
+        "t\\in \\mathbb R",
+        "u_{\\mathit{data}}(\\cdot,t)\\in L^{2}(\\mathbb R^{1})",
+        "t\\in \\mathbb R",
+        "D_xu_{\\mathit{data}}(\\cdot,t)\\in L^{2}(\\mathbb R^{1})",
+        "u := u_{\\mathit{data}}",
+        "D_{x}u := D_xu_{\\mathit{data}}",
+        "t\\in \\mathbb R",
+        "\\lim_{s\\to t} (\\|u(\\cdot,s) - u(\\cdot,t)\\|_{L^{2}(\\mathbb R^{1})}^{2} + \\|D_{x}u(\\cdot,s) - D_{x}u(\\cdot,t)\\|_{L^{2}(\\mathbb R^{1})}^{2})^{1 / 2}=0"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+      "elapsedMs": 52.566052000001946,
+      "formulas": [
+        "\\mathsf{KdV}_{\\mathrm{dist}}(u)",
+        "u : \\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R",
+        "\\varphi \\in C^{\\infty}_{c}(\\mathbb R^{1}\\times\\mathbb R;\\mathbb R)",
+        "\\int \\bigl[u(z) \\cdot \\partial_t \\varphi(z) + u(z) \\cdot \\partial_{xxx} \\varphi(z) + u(z)^{2} \\cdot \\partial_{x} \\varphi(z)\\bigr]\\,\\mathrm dz = 0"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.H1Solution",
+      "elapsedMs": 5.5440380000000005,
+      "formulas": [
+        "\\mathcal S_{\\mathrm{KdV}}^{1}",
+        "\\mathit{toKdVData}\\in \\mathsf{KdVData}",
+        "\\mathsf{H^1Regularity}(\\mathit{toKdVData})",
+        "\\mathsf{KdV}_{\\mathrm{dist}}(u_{\\mathit{toKdVData}})"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonProfile",
+      "elapsedMs": 21.159803999998985,
+      "formulas": [
+        "c\\in \\mathbb R",
+        "x\\in \\mathbb R^{1}",
+        "Q(c, x) := \\frac{\\tfrac{3 \\cdot c}{2}}{\\cosh\\left(\\tfrac{\\sqrt{c}}{2} \\cdot x_{x}\\right)^{2}}"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.solitonSum",
+      "elapsedMs": 40.18119899999874,
+      "formulas": [
+        "N\\in \\mathbb{N}",
+        "c : [N] \\to \\mathbb R",
+        "a : [N] \\to \\mathbb R",
+        "z\\in \\mathbb R^{1}\\times\\mathbb R",
+        "R(c, a, z) := \\sum_{i\\in [N]} \\Bigl[Q(c(i), x_{z} - (c(i) \\cdot t_{z} + a(i)) \\cdot e_{x})\\Bigr]"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+      "elapsedMs": 151.4342969999998,
+      "formulas": [
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, l)",
+        "\\mathit{sol}\\in \\mathcal S_{\\mathrm{KdV}}^{1}",
+        "l\\in \\operatorname{Filter}(\\mathbb R)",
+        "u := u_{\\mathit{sol}}",
+        "D_{x}u := D_xu_{\\mathit{sol}}",
+        "N\\in \\mathbb{N}",
+        "0 < N",
+        "c : [N] \\to \\mathbb R",
+        "a : [N] \\to \\mathbb R",
+        "v := R(c, a)",
+        "i\\in [N]",
+        "0 < c(i)",
+        "c\\text{ is strictly increasing}",
+        "\\lim_{t\\to l} (\\|u(\\cdot,t) - v(\\cdot,t)\\|_{L^{2}(\\mathbb R^{1})}^{2} + \\|D_{x}u(\\cdot,t) - D_x v(\\cdot,t)\\|_{L^{2}(\\mathbb R^{1})}^{2})^{1 / 2}=0"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.leftTailNonDispersion",
+      "elapsedMs": 88.68591200000083,
+      "formulas": [
+        "\\mathsf{NonDispersive}(u)",
+        "u : \\mathbb R^{1}\\times\\mathbb R \\to \\mathbb R",
+        "\\rho\\in \\mathbb R",
+        "0 < \\rho",
+        "\\varepsilon\\in \\mathbb R",
+        "0 < \\varepsilon",
+        "R\\in \\mathbb R",
+        "0 < R",
+        "t\\in \\mathbb R",
+        "0 \\leq t",
+        "\\int_{\\bigl\\{x':\\mathbb R^{1}\\mid x'_{x} < \\rho \\cdot t - R\\bigr\\}} u(x,t)^{2}\\,\\mathrm dx \\leq \\varepsilon"
+      ]
+    },
+    {
+      "name": "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+      "elapsedMs": 45.21170600000187,
+      "formulas": [
+        "\\mathsf{Theorem}_{1.8}",
+        "u_0\\in \\mathcal S(\\mathbb R^{1};\\mathbb R)",
+        "\\mathit{sol}\\in \\mathcal S_{\\mathrm{KdV}}^{1}",
+        "u_0 \\neq 0",
+        "u_{\\mathit{sol}}(x,0) = u_0(x)\\quad\\text{for a.e. }x\\in \\mathbb R^{1}",
+        "\\mathsf{NonDispersive}(u_{\\mathit{sol}})",
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, +\\infty)",
+        "\\mathsf{MultiSoliton}(\\mathit{sol}, -\\infty)"
+      ]
+    }
+  ],
+  "fixtures": {
+    "mixed": "\\LeanCode{s.length} + 1",
+    "literal": "\\LeanCode{\"a\\_b\\%\\$\\&\\#\\{\\}\\textasciitilde{}\\textasciicircum{}\\textbackslash{}\\textbackslash{}evil <img src=x>\"}",
+    "annotated": "\\operatorname{len}(s) + 1",
+    "restored": "\\LeanCode{s.length} + 1"
+  }
+}

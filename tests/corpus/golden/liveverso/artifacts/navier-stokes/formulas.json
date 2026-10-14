@@ -1,0 +1,16 @@
+{
+  "name": "AnalysisDefs.Fluids.NavierStokes.SolvesDistributionalNSE",
+  "formulas": [
+    "\\mathsf{NSE}_{\\mathrm{dist}}(\\nu, \\Omega, I, \\mathit{data})",
+    "d\\in \\mathbb{N}",
+    "\\nu\\in \\mathbb R",
+    "\\Omega\\subseteq \\mathbb R^{d}",
+    "I\\subseteq \\mathbb R",
+    "\\mathit{data}\\in \\mathsf{NSEData}(\\Omega,I)",
+    "\\psi \\in \\operatorname{TestFunctions}\\enspace (\\Omega\\times I)\\enspace \\mathbb R",
+    "\\int_{\\Omega\\times I} u_{\\mathit{data}}(z)\\cdot \\nabla_x \\psi(z)\\,\\mathrm d\\mu_{\\mathbb R^{d} \\times \\mathbb R}(z) = 0",
+    "\\varphi \\in \\operatorname{TestFunctions}\\enspace (\\Omega\\times I)\\enspace \\mathbb R^{d}",
+    "\\int_{\\Omega\\times I} (u_{\\mathit{data}}(z)\\cdot \\partial_t \\varphi(z) + \\langle (u_{\\mathit{data}}(z)\\otimes u_{\\mathit{data}}(z)),D_x \\varphi(z)\\rangle_{\\mathrm{HS}} - \\nu \\cdot \\langle (D_xu_{\\mathit{data}}(z)),D_x \\varphi(z)\\rangle_{\\mathrm{HS}} + p_{\\mathit{data}}(z) \\cdot \\operatorname{div}_x \\varphi(z) + f_{\\mathit{data}}(z)\\cdot \\varphi(z))\\,\\mathrm d\\mu_{\\mathbb R^{d} \\times \\mathbb R}(z) = 0"
+  ],
+  "unsavedStatementChangeValidatedIn": "0.2.6"
+}

@@ -1,0 +1,301 @@
+{
+  "version": "0.1.0",
+  "library_modules": [
+    "AnalysisDefs",
+    "AnalysisDefs.Analysis.Conservation",
+    "AnalysisDefs.Analysis.CoordinateDerivative",
+    "AnalysisDefs.Analysis.Differential",
+    "AnalysisDefs.Analysis.Holder",
+    "AnalysisDefs.Analysis.HolderDifferentiability",
+    "AnalysisDefs.Analysis.Interaction",
+    "AnalysisDefs.Analysis.Local",
+    "AnalysisDefs.Analysis.MixedNorm",
+    "AnalysisDefs.Analysis.Representative",
+    "AnalysisDefs.Analysis.SchwartzFunctions",
+    "AnalysisDefs.Analysis.Sobolev",
+    "AnalysisDefs.Analysis.SpaceTime",
+    "AnalysisDefs.Analysis.TestFunctions",
+    "AnalysisDefs.Analysis.Variational",
+    "AnalysisDefs.Analysis.WeakDerivative",
+    "AnalysisDefs.Fluids.Defs",
+    "AnalysisDefs.Fluids.NavierStokes",
+    "AnalysisDefs.Geometry.Domain",
+    "AnalysisDefs.Geometry.Euclidean",
+    "AnalysisDefs.Geometry.Parabolic"
+  ],
+  "target_modules": [
+    "AnalysisDefsTargets",
+    "AnalysisDefsTargets.CKN",
+    "AnalysisDefsTargets.CoarseDeGiorgi",
+    "AnalysisDefsTargets.Heat",
+    "AnalysisDefsTargets.KdV",
+    "AnalysisDefsTargets.upstream"
+  ],
+  "client_modules": [
+    "AnalysisDefsTests",
+    "AnalysisDefsTests.Constructions",
+    "AnalysisDefsTests.Evolution",
+    "AnalysisDefsTests.Local",
+    "AnalysisDefsTests.Nonlocal",
+    "AnalysisDefsTests.Parabolic",
+    "AnalysisDefsTests.Regularity",
+    "AnalysisDefsTests.Representative",
+    "AnalysisDefsTests.Transfer",
+    "AnalysisDefsTests.Variational"
+  ],
+  "source_translations": [
+    {
+      "declaration": "Targets.CKN.epsilonRegularityL3",
+      "module": "AnalysisDefsTargets.CKN",
+      "source_declaration": "CKNChallenge.epsilonRegularityL3",
+      "source_commit": "c26903f8e38b7b5a4594c80892e51b0599e8fd82",
+      "source_urls": [
+        "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg/blob/c26903f8e38b7b5a4594c80892e51b0599e8fd82/comparators/Challenge.lean"
+      ],
+      "status": "complete_proposition_translation",
+      "review": "Source binders/constants/formulas reviewed. SpaceTime is the ordinary space \u00d7 time product under a named type synonym. The weak equation is a structure with the source integral identities; the local energy predicate states the source inequality. Domain and weak-derivative certificates belong to NSEData as in the comparator; the CKN class adds energy bounds and equations. No Lean equivalence proof.",
+      "source_kind": "upstream",
+      "source_repository": "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg",
+      "source_files": [
+        {
+          "path": "comparators/Challenge.lean",
+          "sha256": "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a"
+        }
+      ]
+    },
+    {
+      "declaration": "Targets.CKN.epsilonRegularityGradient",
+      "module": "AnalysisDefsTargets.CKN",
+      "source_declaration": "CKNChallenge.epsilonRegularityGradient",
+      "source_commit": "c26903f8e38b7b5a4594c80892e51b0599e8fd82",
+      "source_urls": [
+        "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg/blob/c26903f8e38b7b5a4594c80892e51b0599e8fd82/comparators/Challenge.lean"
+      ],
+      "status": "complete_proposition_translation",
+      "review": "Source binders/constants/formulas reviewed. SpaceTime is the ordinary space \u00d7 time product under a named type synonym. The weak equation is a structure with the source integral identities; the local energy predicate states the source inequality. Domain and weak-derivative certificates belong to NSEData as in the comparator; the CKN class adds energy bounds and equations. No Lean equivalence proof.",
+      "source_kind": "upstream",
+      "source_repository": "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg",
+      "source_files": [
+        {
+          "path": "comparators/Challenge.lean",
+          "sha256": "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a"
+        }
+      ]
+    },
+    {
+      "declaration": "Targets.CKN.caffarelliKohnNirenberg",
+      "module": "AnalysisDefsTargets.CKN",
+      "source_declaration": "CKNChallenge.caffarelliKohnNirenberg",
+      "source_commit": "c26903f8e38b7b5a4594c80892e51b0599e8fd82",
+      "source_urls": [
+        "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg/blob/c26903f8e38b7b5a4594c80892e51b0599e8fd82/comparators/Challenge.lean"
+      ],
+      "status": "complete_proposition_translation",
+      "review": "Source binders/constants/formulas reviewed. SpaceTime is the ordinary space \u00d7 time product under a named type synonym. The weak equation is a structure with the source integral identities; the local energy predicate states the source inequality. Domain and weak-derivative certificates belong to NSEData as in the comparator; the CKN class adds energy bounds and equations. No Lean equivalence proof.",
+      "source_kind": "upstream",
+      "source_repository": "https://github.com/scottnarmstrong/CaffarelliKohnNirenberg",
+      "source_files": [
+        {
+          "path": "comparators/Challenge.lean",
+          "sha256": "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a"
+        }
+      ]
+    },
+    {
+      "declaration": "AnalysisDefsTargets.Heat.heat_from_convolution_heatKernel",
+      "module": "AnalysisDefsTargets.Heat",
+      "source_declaration": "Heat.heat_from_convolution_heatKernel",
+      "source_commit": "0ab5d79a0d7ad10deeb48b033c0025311214dc5c",
+      "source_urls": [
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatKernel.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolution.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolutionProperty.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatMaximumPrinciple.lean"
+      ],
+      "status": "complete_proposition_translation",
+      "review": "Source binders/formulas reviewed; no analytic equivalence proof. CKN uses the standard product structures through the SpaceTime synonym.",
+      "source_kind": "upstream",
+      "source_repository": "https://github.com/weiran-sun/pde",
+      "source_files": [
+        {
+          "path": "PDE/Basics/Heat/HeatKernel.lean",
+          "sha256": "716ce2741718f55d13c551233101e755212f3706b5d4e00d039f62fc6bb8ea87"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolution.lean",
+          "sha256": "fde255fb6ed0a81d8230f04d5c053f508927f47b4178752526f711abd82b7ee1"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolutionProperty.lean",
+          "sha256": "9f9a66e48bac98e5462f9d9aabc507d66ccae925d8b2fb97a9a5c11f10f6bb4a"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatMaximumPrinciple.lean",
+          "sha256": "d7ee52bf0fa3651841cc47671370c9b3cc2a539b63d7aed9b802599c06574a30"
+        }
+      ]
+    },
+    {
+      "declaration": "AnalysisDefsTargets.Heat.heatKernel_IVP_limit_textbook",
+      "module": "AnalysisDefsTargets.Heat",
+      "source_declaration": "Heat.heatKernel_IVP_limit_textbook",
+      "source_commit": "0ab5d79a0d7ad10deeb48b033c0025311214dc5c",
+      "source_urls": [
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatKernel.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolution.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatSolutionProperty.lean",
+        "https://github.com/weiran-sun/pde/blob/0ab5d79a0d7ad10deeb48b033c0025311214dc5c/PDE/Basics/Heat/HeatMaximumPrinciple.lean"
+      ],
+      "status": "complete_proposition_translation",
+      "review": "Source binders/formulas reviewed; no analytic equivalence proof. CKN uses the standard product structures through the SpaceTime synonym.",
+      "source_kind": "upstream",
+      "source_repository": "https://github.com/weiran-sun/pde",
+      "source_files": [
+        {
+          "path": "PDE/Basics/Heat/HeatKernel.lean",
+          "sha256": "716ce2741718f55d13c551233101e755212f3706b5d4e00d039f62fc6bb8ea87"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolution.lean",
+          "sha256": "fde255fb6ed0a81d8230f04d5c053f508927f47b4178752526f711abd82b7ee1"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatSolutionProperty.lean",
+          "sha256": "9f9a66e48bac98e5462f9d9aabc507d66ccae925d8b2fb97a9a5c11f10f6bb4a"
+        },
+        {
+          "path": "PDE/Basics/Heat/HeatMaximumPrinciple.lean",
+          "sha256": "d7ee52bf0fa3651841cc47671370c9b3cc2a539b63d7aed9b802599c06574a30"
+        }
+      ]
+    },
+    {
+      "declaration": "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+      "module": "AnalysisDefsTargets.KdV",
+      "source_kind": "paper",
+      "source_declaration": "Theorem 1.8",
+      "source_title": "Non dispersive solutions of the generalized Korteweg-de Vries equations are typically multi-solitons",
+      "source_authors": [
+        "Xavier Friederich"
+      ],
+      "source_year": 2021,
+      "source_arxiv_id": "2007.01577v1",
+      "source_urls": [
+        "https://arxiv.org/pdf/2007.01577v1"
+      ],
+      "source_sha256": "f16b43e7870f9a95f3f1ebff0b42ccffcb24c837b2040ea9684c9b057fc0ef78",
+      "statement_locator": "Theorem 1.8 (printed p.4); equation (gKdV) with p=2, equation (1.6), Definition 1.2 and profile (1.1).",
+      "status": "complete_proposition_translation",
+      "review": "Paper-based comparator with a global H1-continuous distributional solution, certified weak spatial differential, nonzero Schwartz initial datum, uniform left-tail localization and H1 soliton resolution at both time infinities. Coordinate and weak-solution representation bridges are mathematical conventions, not Lean equivalence proofs."
+    }
+  ],
+  "audit_declarations": [
+    "AnalysisDefs.Analysis.TestFunctions",
+    "Targets.CKN.epsilonRegularityL3",
+    "Targets.CKN.epsilonRegularityGradient",
+    "Targets.CKN.caffarelliKohnNirenberg",
+    "AnalysisDefsTargets.Heat.heat_from_convolution_heatKernel",
+    "AnalysisDefsTargets.Heat.heatKernel_IVP_limit_textbook",
+    "AnalysisDefsTargets.KdV.KdVData.weakDerivative",
+    "AnalysisDefsTargets.KdV.HasH1Regularity.timeContinuous",
+    "AnalysisDefs.Analysis.h1Norm",
+    "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+    "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+    "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+    "AnalysisDefs.Analysis.W1p",
+    "AnalysisDefs.Analysis.W1pZero",
+    "AnalysisDefs.SpaceTime.homeomorphProd",
+    "AnalysisDefsTests.Transfer.complexWeakDifferential",
+    "AnalysisDefsTests.Transfer.roughScreenedPoisson",
+    "AnalysisDefsTests.Transfer.weakContinuity",
+    "AnalysisDefs.Analysis.Near",
+    "AnalysisDefsTests.Local.holderNear",
+    "AnalysisDefsTests.Local.holderNearWithin",
+    "AnalysisDefsTests.Local.injectiveNear",
+    "AnalysisDefs.Analysis.AEHolderOnWith",
+    "AnalysisDefsTests.Local.aeHolderNear",
+    "AnalysisDefsTests.Evolution.classicalWaveOn",
+    "AnalysisDefsTests.Evolution.classicalReactionDiffusionOn",
+    "AnalysisDefs.Analysis.HasWeakSpatialDerivativeOn",
+    "AnalysisDefs.Analysis.aeHolderNormOn",
+    "AnalysisDefs.Fluids.NavierStokes.SolvesDistributionalNSE",
+    "AnalysisDefs.Fluids.NavierStokes.SatisfiesLocalEnergyInequality",
+    "AnalysisDefsTests.Parabolic.roughParabolicProblem",
+    "AnalysisDefsTests.Parabolic.layeredProblem",
+    "AnalysisDefs.Analysis.mixedELpNorm",
+    "AnalysisDefs.Analysis.MemMixedLp",
+    "AnalysisDefs.Analysis.SolvesConservationLawOn",
+    "AnalysisDefs.Analysis.ConservationRegularityOn",
+    "AnalysisDefs.Analysis.IsSobolevApproximation",
+    "AnalysisDefs.Analysis.MemMixedLp.slicesMemLp",
+    "AnalysisDefsTests.Parabolic.roughParabolicProblem.energy",
+    "AnalysisDefs.Fluids.NavierStokes.NSEData.weakDerivative",
+    "AnalysisDefs.Fluids.NavierStokes.SolvesDistributionalNSE.momentum",
+    "Targets.CKN.IsSuitableWeakSolution.energyRegularity",
+    "AnalysisDefs.Analysis.aeClosure",
+    "AnalysisDefs.Analysis.SchwartzFunctions",
+    "AnalysisDefs.Analysis.Variational.solutions",
+    "AnalysisDefs.Analysis.interactionEnergy",
+    "AnalysisDefsTests.Local.locallyHolderFixed",
+    "AnalysisDefsTests.Local.locallyHolderVariable",
+    "AnalysisDefsTests.Local.commonRepresentativeAndNeighborhood",
+    "AnalysisDefsTests.Local.aeOfLocal",
+    "AnalysisDefsTests.Local.localOfAE",
+    "AnalysisDefsTests.Variational.dirichlet",
+    "AnalysisDefsTests.Variational.neumann",
+    "AnalysisDefsTests.Variational.robin",
+    "AnalysisDefsTests.Variational.obstacle",
+    "AnalysisDefsTests.Variational.elasticContact",
+    "AnalysisDefsTests.Nonlocal.exteriorAdmissible",
+    "AnalysisDefsTests.Nonlocal.finiteRangeEnergy",
+    "AnalysisDefsTests.Constructions.zeroBoundaryGraphClosure",
+    "AnalysisDefsTests.Constructions.displacementTimeProjection",
+    "AnalysisDefsTests.Constructions.displacementPath",
+    "AnalysisDefs.Analysis.HasAERepOn",
+    "AnalysisDefs.Analysis.LocallyOn",
+    "AnalysisDefs.Analysis.OnCompacts",
+    "AnalysisDefs.Analysis.CkAlphaOn",
+    "AnalysisDefsTests.Regularity.holderDifferentiableRepresentativeNear",
+    "AnalysisDefsTests.Regularity.differentiableLipschitzRepresentativeNear",
+    "AnalysisDefsTests.Transfer.complexDistributionDerivative",
+    "AnalysisDefs.Space.coordinates_two",
+    "AnalysisDefs.Space.coordinates_three",
+    "AnalysisDefsTargets.CoarseDeGiorgi.contrast_ne_top",
+    "AnalysisDefsTargets.CoarseDeGiorgi.responseQuadraticForms",
+    "AnalysisDefsTargets.CoarseDeGiorgi.harnack",
+    "AnalysisDefsTargets.CoarseDeGiorgi.weakHarnack",
+    "AnalysisDefsTargets.CoarseDeGiorgi.localBoundednessLpLq",
+    "AnalysisDefsTargets.CoarseDeGiorgi.harnackLpLq",
+    "AnalysisDefsTargets.CoarseDeGiorgi.weakHarnackLpLq",
+    "AnalysisDefsTargets.CoarseDeGiorgi.localBoundednessBesov",
+    "AnalysisDefsTargets.CoarseDeGiorgi.harnackBesov",
+    "AnalysisDefsTargets.CoarseDeGiorgi.weakHarnackBesov",
+    "AnalysisDefsTargets.CoarseDeGiorgi.localBoundednessSobolev",
+    "AnalysisDefsTargets.CoarseDeGiorgi.harnackSobolev",
+    "AnalysisDefsTargets.CoarseDeGiorgi.weakHarnackUniform",
+    "AnalysisDefsTargets.CoarseDeGiorgi.sharpness",
+    "AnalysisDefsTargets.CoarseDeGiorgi.PolynomialSharpnessFamily",
+    "AnalysisDefsTargets.CoarseDeGiorgi.sharpnessPolynomial",
+    "AnalysisDefsTargets.CoarseDeGiorgi.sharpnessWeakHarnack"
+  ],
+  "checked_helpers": [
+    {
+      "module": "AnalysisDefs.Geometry.Euclidean",
+      "source_name": "Space.coordinates_two",
+      "declaration": "AnalysisDefs.Space.coordinates_two",
+      "reason": "Computational coordinate identity, proved by rfl."
+    },
+    {
+      "module": "AnalysisDefs.Geometry.Euclidean",
+      "source_name": "Space.coordinates_three",
+      "declaration": "AnalysisDefs.Space.coordinates_three",
+      "reason": "Computational coordinate identity, proved by rfl."
+    },
+    {
+      "module": "AnalysisDefsTargets.CoarseDeGiorgi",
+      "source_name": "contrast_ne_top",
+      "declaration": "AnalysisDefsTargets.CoarseDeGiorgi.contrast_ne_top",
+      "reason": "Composes ENNReal.div_ne_top with the stated hypotheses; supports certified rendering."
+    }
+  ]
+}

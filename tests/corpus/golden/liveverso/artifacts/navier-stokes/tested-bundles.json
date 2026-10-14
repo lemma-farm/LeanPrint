@@ -1,0 +1,8 @@
+{
+  "dist/extension.js": "1e74575484aaba5eef44ae192b15a788edebf898946d1e66e281869addd0a2c7",
+  "dist/webview.js": "2c5ca450f10a5357092daf5e6d2ee1c999df640157deba10dee077c66ff82a96",
+  "media/preview.css": "4f2ca7e7c3a4b5f8f7f33dd52d5784b76028693af7a78a5487b29eca3963fa87",
+  "integrations/AnalysisDefs.lean": "ae267333d80b47cad3e316b6b313195f932327942531542749f360eb87800007",
+  "integrations/leanprint/Math.lean": "7137e5f7f0d1794da9cdb4b4f87b8f54d9e98d60315ead9d366e3bf8fe3854be",
+  "integrations/leanprint/LeanPrint/Notation.lean": "ef4636107be4fd58c660f903de0d18107d8e8fdcd15a137f5b70680d1b41d27f"
+}

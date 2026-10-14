@@ -1,0 +1,181 @@
+{
+  "schema": 1,
+  "source": "/home/jaume/Projects/AnalysisDefs/output/pdf/ckn-targets.json",
+  "sourceSha256": "10d610a39f1214086c204af2430ff0058897fcc4ba0065e53634a74e518fcca8",
+  "declarations": 9,
+  "structureFields": 10,
+  "proofPlaceholders": 0,
+  "entries": [
+    {
+      "name": "Targets.CKN.HasEnergyRegularityOn",
+      "kind": "structure",
+      "title": "Local energy regularity",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  {Ω : Set (AnalysisDefs.Space d)} →\n    {I : Set ℝ} → NNReal → Set (AnalysisDefs.Space d) → Set ℝ → AnalysisDefs.Fluids.NavierStokes.NSEData Ω I → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} \\prod_{\\Omega : \\mathcal P(\\mathbb R^{d})} \\prod_{I : \\mathcal P(\\mathbb R)} (\\mathbb R_{\\geq0} \\to (\\mathcal P(\\mathbb R^{d}) \\to (\\mathcal P(\\mathbb R) \\to (\\mathsf{Data}(\\Omega, I) \\to \\text{a proposition}))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "velocityTimeBound",
+          "nameTex": "\\mathit{velocityTimeBound}",
+          "bindingTex": "\\mathit{velocityTimeBound} : \\operatorname*{ess\\,sup}_{t\\in J} \\|u_{\\mathit{data}}(\\cdot,t)\\|_{L^{2}(U)} < \\infty",
+          "typeTex": "\\operatorname*{ess\\,sup}_{t\\in J} \\|u_{\\mathit{data}}(\\cdot,t)\\|_{L^{2}(U)} < \\infty"
+        },
+        {
+          "name": "velocityMemLp",
+          "nameTex": "\\mathit{velocityMemLp}",
+          "bindingTex": "\\mathit{velocityMemLp} : u_{\\mathit{data}}\\in L^{2}(U\\times J)",
+          "typeTex": "u_{\\mathit{data}}\\in L^{2}(U\\times J)"
+        },
+        {
+          "name": "gradientMemLp",
+          "nameTex": "\\mathit{gradientMemLp}",
+          "bindingTex": "\\mathit{gradientMemLp} : D_xu_{\\mathit{data}}\\in L^{2}(U\\times J)",
+          "typeTex": "D_xu_{\\mathit{data}}\\in L^{2}(U\\times J)"
+        },
+        {
+          "name": "pressureMemLp",
+          "nameTex": "\\mathit{pressureMemLp}",
+          "bindingTex": "\\mathit{pressureMemLp} : p_{\\mathit{data}}\\in L^{\\frac{3}{2}}(U\\times J)",
+          "typeTex": "p_{\\mathit{data}}\\in L^{\\frac{3}{2}}(U\\times J)"
+        },
+        {
+          "name": "forceMemLp",
+          "nameTex": "\\mathit{forceMemLp}",
+          "bindingTex": "\\mathit{forceMemLp} : f_{\\mathit{data}}\\in L^{q}(U\\times J)",
+          "typeTex": "f_{\\mathit{data}}\\in L^{q}(U\\times J)"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "c23a3932549923fce937cd6d8fc05f7af5c6b55374d3a13ef1f088ca686e5c87"
+    },
+    {
+      "name": "Targets.CKN.IsSuitableWeakSolution",
+      "kind": "structure",
+      "title": "The suitable solution conditions",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} →\n  ℝ → NNReal → (Ω : Set (AnalysisDefs.Space d)) → (I : Set ℝ) → AnalysisDefs.Fluids.NavierStokes.NSEData Ω I → Prop",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathbb R \\to (\\mathbb R_{\\geq0} \\to \\prod_{\\Omega : \\mathcal P(\\mathbb R^{d})} \\prod_{I : \\mathcal P(\\mathbb R)} (\\mathsf{Data}(\\Omega, I) \\to \\text{a proposition})))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "energyRegularity",
+          "nameTex": "\\mathit{energyRegularity}",
+          "bindingTex": "\\mathit{energyRegularity} : \\forall U : \\mathcal P(\\mathbb R^{d}),\\ \\forall J : \\mathcal P(\\mathbb R),\\ U\\text{ is open} \\implies (U\\Subset \\Omega \\implies (J\\text{ is order-convex} \\implies (J\\Subset I \\implies \\mathit{data}\\text{ satisfies the energy bounds}\\allowbreak\\text{ on }U\\times J\\allowbreak\\text{ with force exponent }q)))",
+          "typeTex": "\\forall U : \\mathcal P(\\mathbb R^{d}),\\ \\forall J : \\mathcal P(\\mathbb R),\\ U\\text{ is open} \\implies (U\\Subset \\Omega \\implies (J\\text{ is order-convex} \\implies (J\\Subset I \\implies \\mathit{data}\\text{ satisfies the energy bounds}\\allowbreak\\text{ on }U\\times J\\allowbreak\\text{ with force exponent }q)))"
+        },
+        {
+          "name": "equations",
+          "nameTex": "\\mathit{equations}",
+          "bindingTex": "\\mathit{equations} : \\mathit{data}\\text{ solves NSE distributionally}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ at viscosity }\\nu",
+          "typeTex": "\\mathit{data}\\text{ solves NSE distributionally}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ at viscosity }\\nu"
+        },
+        {
+          "name": "localEnergy",
+          "nameTex": "\\mathit{localEnergy}",
+          "bindingTex": "\\mathit{localEnergy} : \\mathit{data}\\text{ satisfies the local energy inequality}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ at viscosity }\\nu",
+          "typeTex": "\\mathit{data}\\text{ satisfies the local energy inequality}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ at viscosity }\\nu"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "576fca22340965628525662dd7f405603e0031924bde372ca87d308d5ac6cb48"
+    },
+    {
+      "name": "Targets.CKN.SuitableWeakSolution",
+      "kind": "structure",
+      "title": "Suitable weak solutions",
+      "hasSorry": false,
+      "leanType": "{d : ℕ} → ℝ → NNReal → Set (AnalysisDefs.Space d) → Set ℝ → Type",
+      "typeTex": "\\prod_{d : \\mathbb{N}} (\\mathbb R \\to (\\mathbb R_{\\geq0} \\to (\\mathcal P(\\mathbb R^{d}) \\to (\\mathcal P(\\mathbb R) \\to \\text{a set}))))",
+      "definitionTex": null,
+      "fields": [
+        {
+          "name": "toNSEData",
+          "nameTex": "data",
+          "bindingTex": "data\\in \\mathsf{Data}(\\Omega, I)",
+          "typeTex": "\\mathsf{Data}(\\Omega, I)"
+        },
+        {
+          "name": "suitable",
+          "nameTex": "\\mathit{suitable}",
+          "bindingTex": "\\mathit{suitable} : data\\text{ is a suitable weak solution}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ with viscosity }\\nu\\allowbreak\\text{ and force exponent }q",
+          "typeTex": "data\\text{ is a suitable weak solution}\\allowbreak\\text{ on }\\Omega\\times I\\allowbreak\\text{ with viscosity }\\nu\\allowbreak\\text{ and force exponent }q"
+        }
+      ],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "8594a7c3114aef9d159875a0b111aa0e6364388bc90fd739f30f71d2ab43ff94"
+    },
+    {
+      "name": "_private.AnalysisDefsTargets.CKN.0.Targets.CKN.Q",
+      "kind": "definition",
+      "title": "Backward cylinders",
+      "hasSorry": false,
+      "leanType": "ℝ → optParam (AnalysisDefs.SpaceTime 3) (AnalysisDefs.SpaceTime.origin 3) → Set (AnalysisDefs.SpaceTime 3)",
+      "typeTex": "\\mathbb R \\to (\\mathbb R^{3}\\times\\mathbb R \\to \\mathcal P(\\mathbb R^{3}\\times\\mathbb R))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "6861c815a1400f1f8c0b8451e9728d5ea55e05768fd80baf3ba82839d5ab302e"
+    },
+    {
+      "name": "Targets.CKN.singularSet",
+      "kind": "definition",
+      "title": "The singular set",
+      "hasSorry": false,
+      "leanType": "Set (AnalysisDefs.Space 3) → Set ℝ → (AnalysisDefs.SpaceTime 3 → AnalysisDefs.Space 3) → Set (AnalysisDefs.SpaceTime 3)",
+      "typeTex": "\\mathcal P(\\mathbb R^{3}) \\to (\\mathcal P(\\mathbb R) \\to ((\\mathbb R^{3}\\times\\mathbb R \\to \\mathbb R^{3}) \\to \\mathcal P(\\mathbb R^{3}\\times\\mathbb R)))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "82b9a063dd40f41ed17d142c41e77bf0a24e43e5a8eab0fd72fea233f78d0f6a"
+    },
+    {
+      "name": "Targets.CKN.epsilonRegularityL3",
+      "kind": "definition",
+      "title": "Theorem A · Smallness of velocity, pressure and force",
+      "hasSorry": false,
+      "leanType": "(q : NNReal) → 5 / 2 < q → Prop",
+      "typeTex": "\\prod_{q : \\mathbb R_{\\geq0}} \\left(\\frac{5}{2} < q \\to \\text{a proposition}\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "1b4645209d1f142ccdf4edb12bb91723d925edc07f9a36aed09b8119ca8941e1"
+    },
+    {
+      "name": "Targets.CKN.betaSq",
+      "kind": "definition",
+      "title": "Scaled gradient energy",
+      "hasSorry": false,
+      "leanType": "(AnalysisDefs.SpaceTime 3 → AnalysisDefs.Space 3 →L[ℝ] AnalysisDefs.Space 3) → AnalysisDefs.SpaceTime 3 → ℝ → ENNReal",
+      "typeTex": "(\\mathbb R^{3}\\times\\mathbb R \\to \\mathcal L(\\mathbb R^{3},\\mathbb R^{3})) \\to (\\mathbb R^{3}\\times\\mathbb R \\to (\\mathbb R \\to [0,\\infty]))",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "984bf39c9c9905f16975276e3a7f3f059f4aeb36b5074b477976e044009bba57"
+    },
+    {
+      "name": "Targets.CKN.epsilonRegularityGradient",
+      "kind": "definition",
+      "title": "Theorem B · Smallness of the scaled gradient energy",
+      "hasSorry": false,
+      "leanType": "(q : NNReal) → 5 / 2 < q → Prop",
+      "typeTex": "\\prod_{q : \\mathbb R_{\\geq0}} \\left(\\frac{5}{2} < q \\to \\text{a proposition}\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "80664e176ebc7232d51d1181e2c8cd5c2595b6a8cae24dac3b386cb896c20520"
+    },
+    {
+      "name": "Targets.CKN.caffarelliKohnNirenberg",
+      "kind": "definition",
+      "title": "Theorem C · Partial regularity",
+      "hasSorry": false,
+      "leanType": "(q : NNReal) → 5 / 2 < q → Prop",
+      "typeTex": "\\prod_{q : \\mathbb R_{\\geq0}} \\left(\\frac{5}{2} < q \\to \\text{a proposition}\\right)",
+      "definitionTex": null,
+      "fields": [],
+      "logicalPresentationSha256": null,
+      "visiblePresentationSha256": "2790b0ff53403a5d5068e33676a09a81e1537575a774caaf7728a4b65a34ed12"
+    }
+  ]
+}

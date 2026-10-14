@@ -1,0 +1,24 @@
+name = "AnalysisDefs"
+version = "0.1.0"
+defaultTargets = ["AnalysisDefs", "AnalysisDefsTargets", "AnalysisDefsTests"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0-rc2"
+
+[[require]]
+name = "leanprint-mathlib"
+path = "../../../../packages/mathlib"
+
+[[lean_lib]]
+name = "AnalysisDefs"
+globs = ["AnalysisDefs", "AnalysisDefs.+"]
+
+[[lean_lib]]
+name = "AnalysisDefsTargets"
+globs = ["AnalysisDefsTargets", "AnalysisDefsTargets.+"]
+
+[[lean_lib]]
+name = "AnalysisDefsTests"
+globs = ["AnalysisDefsTests", "AnalysisDefsTests.+"]

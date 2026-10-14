@@ -1,0 +1,8 @@
+{
+  "paragraphs": 600,
+  "samples": 20,
+  "bytes": 47702,
+  "parseAndBrowserP50Ms": 104.79532299999983,
+  "parseAndBrowserP95Ms": 122.69885999999997,
+  "domPatchP95Ms": 2.9000000953674316
+}

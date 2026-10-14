@@ -1,0 +1,18 @@
+{
+  "name": "AnalysisDefs.Fluids.NavierStokes.SatisfiesLocalEnergyInequality",
+  "formulas": [
+    "\\mathsf{LEI}(\\nu, \\Omega, I, \\mathit{data})",
+    "d\\in \\mathbb{N}",
+    "\\nu\\in \\mathbb R",
+    "\\Omega\\subseteq \\mathbb R^{d}",
+    "I\\subseteq \\mathbb R",
+    "\\mathit{data}\\in \\mathsf{NSEData}(\\Omega,I)",
+    "\\psi \\in \\operatorname{TestFunctions}\\enspace (\\Omega\\times I)\\enspace \\mathbb R",
+    "\\forall z : \\mathbb R^{d} \\times \\mathbb R,\\ 0 \\leq \\psi(z)",
+    "2 \\cdot \\nu \\cdot (\\int_{\\Omega\\times I} \\langle (D_xu_{\\mathit{data}}(z)),(D_xu_{\\mathit{data}}(z))\\rangle_{\\mathrm{HS}} \\cdot \\psi(z)\\,\\mathrm d\\mu_{\\mathbb R^{d} \\times \\mathbb R}(z)) \\leq \\int_{\\Omega\\times I} (\\lvert u_{\\mathit{data}}(z)\\rvert^{2} \\cdot (\\partial_t \\psi(z) + \\nu \\cdot \\Delta_x \\psi(z)) + (\\lvert u_{\\mathit{data}}(z)\\rvert^{2} + 2 \\cdot p_{\\mathit{data}}(z)) \\cdot (u_{\\mathit{data}}(z)\\cdot \\nabla_x \\psi(z)) + 2 \\cdot (f_{\\mathit{data}}(z)\\cdot u_{\\mathit{data}}(z)) \\cdot \\psi(z))\\,\\mathrm d\\mu_{\\mathbb R^{d} \\times \\mathbb R}(z)"
+  ],
+  "renderMs": 476.17565900000045,
+  "unsavedEditMs": 296.07596999999987,
+  "maxHeartbeats": 200000,
+  "unsavedStatementChange": true
+}
