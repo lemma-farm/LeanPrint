@@ -11,9 +11,16 @@ Source project: https://github.com/kmill/LeanTeX
 The retained license is vendor/LICENSE. The upstream revision and local
 modifications are described in vendor/UPSTREAM.md.
 
-The Python TeX consumer adapts AnalysisDefs document.py/layouts.py typography
-and layout machinery. The web consumer adapts LiveVerso leanprintLayout.ts
-and preview.css presentation conventions.
+The Python TeX consumer and the native Lean/Verso TeX consumer in
+packages/verso/LeanPrintVerso/RenderTeX.lean adapt AnalysisDefs
+tools/leanprint/document.py and tools/leanprint/layouts.py typography and
+layout machinery, including measured rows and nested scope/page splitting.
+The retained AnalysisDefs license and notice are at
+tests/corpus/licenses/analysisdefs/LICENSE and
+tests/corpus/licenses/analysisdefs/NOTICE.md; detailed source hashes and
+transformations are recorded in docs/ATTRIBUTION.md. The web
+consumer adapts LiveVerso leanprintLayout.ts and preview.css presentation
+conventions.
 
 Legacy fixtures and renderer behavior also derive from LiveVerso, Copyright
 2026 LiveVerso contributors, under the Apache License, Version 2.0. The

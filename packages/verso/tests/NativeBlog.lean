@@ -1,0 +1,68 @@
+import LeanPrintVerso.Blog
+import VersoBlog.Template
+import VersoBlog.Traverse
+
+open Lean Verso Doc
+open Verso.Genre Blog
+open LeanPrint.Core
+
+private def span : LeanPrint.Core.SourceSpan :=
+  { file := "Blog.lean", startByte := 10, endByte := 13, text := "u+v" }
+
+private def math : Formula :=
+  { tex := "u+v", display := true, source := some span,
+    provenance := .literal span, references := #["Math.add"] }
+
+private def fallback : Formula :=
+  { tex := "\\LeanCode{unknown_x}", leanFallback := some "unknown_x" }
+
+private def mixedEquation : Formula :=
+  { tex := "u := ", display := true,
+    equation := some (EquationParts.mk { tex := "u" }
+      { tex := "\\LeanCode{unknown_rhs}", leanFallback := some "unknown_rhs" }) }
+
+private def page : Part Page := .mk
+  #[.text "Blog adapter"] "Blog adapter" none
+  #[LeanPrintVerso.Blog.formulaBlock math,
+    LeanPrintVerso.Blog.formulaBlock fallback,
+    LeanPrintVerso.Blog.formulaBlock mixedEquation] #[]
+
+private def postNode : Block Post := LeanPrintVerso.Blog.formulaBlock math
+
+private def post : Part Post := .mk
+  #[.text "Blog post"] "Blog post" none #[postNode] #[]
+
+private def projectedPageWorks : Bool :=
+  let input : Document := { title := "Projected Blog", blocks := #[
+    .section "math" "Math" 1 #[.formula math] ] }
+  match LeanPrintVerso.Blog.projectDocument (g := Page) (LeanPrint.Core.plan input) with
+  | .ok p => p.document.subParts.size == 1
+  | .error _ => false
+
+#guard projectedPageWorks
+
+def main : IO UInt32 := do
+  let components := LeanPrintVerso.Blog.components
+  let ctxt : Blog.TraverseContext := { config := {}, components }
+  let state : Blog.TraverseState := { remoteContent := {} }
+  Verso.withLogger fun logger => do
+    let (_traversed, state) ←
+      ((Page.traverse page : Blog.TraverseM (Part Page)) ctxt state) |>.run logger
+    unless state.cssFiles.any (·.1 == "leanprint-math.css") do
+      throw <| IO.userError "Blog traversal did not collect component CSS"
+    let (((html, _hover), _componentState)) ←
+      (Page.toHtml (m := ComponentM) {} ctxt state {} {} {} page .empty
+        |>.run components |>.run {}) |>.run logger
+    let rendered := html.asString
+    let has (needle : String) := (rendered.splitOn needle).length > 1
+    if !(has "data-source=\"u+v\"" && has "Math.add" && has "math display" &&
+         has "leanprint-fallback\">unknown_x</code>" &&
+         has "leanprint-equation" &&
+         has "leanprint-fallback\">unknown_rhs</code>") then
+      throw <| IO.userError "missing native Blog Page component output"
+    let (((postHtml, _hover), _componentState)) ←
+      (Post.toHtml (m := ComponentM) {} ctxt state {} {} {} post .empty
+        |>.run components |>.run {}) |>.run logger
+    unless (postHtml.asString.splitOn "data-source=\"u+v\"").length > 1 do
+      throw <| IO.userError "missing native Blog Post component output"
+    IO.println "Blog Page/Post HTML and CSS traversal checks passed"

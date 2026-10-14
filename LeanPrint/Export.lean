@@ -1,0 +1,837 @@
+import LeanPrint.Bridge.LegacyDocument
+import LeanPrint.Core.Model
+import LeanPrint.Notation
+import LeanPrint.Sections
+import LeanPrint.Unpack
+import LeanTeX.Builtins
+
+/-! Generic declaration export. No domain library or mathematical constant is
+imported or matched here. Connective layouts are supplied by a presentation file.
+Doc comments are exported as text, never evaluated as commands or mathematics. -/
+open Lean Meta Elab Command LeanTeX
+/-- Presentation consumers need logical structure and exact printed leaves, not
+all internal implicit arguments. Full expression export remains available. -/
+register_option LeanPrint.compact : Bool := {
+  defValue := false
+  descr := "Export presentation structure without unused internal expression trees"
+}
+
+-- Generated Lean fallbacks are a compiler-owned presentation construct. The
+-- macro is needed even when only a nested fragment falls back.
+print_html_macro "\\LeanCode" := "\\texttt{#1}"
+
+namespace LeanPrint
+
+def obj (xs : List (String × Json)) : Json := Json.mkObj xs
+def str (s : String) : Json := toJson s
+
+/-- The author-written byte range is independent of generated pretty Lean. -/
+def sourceSpanJson (entry : SourceEntry) : Json := obj [
+  ("file", str entry.file), ("startByte", toJson entry.offset),
+  ("endByte", toJson entry.endOffset), ("text", str entry.source)]
+
+def sourceOwnerJson (entry : SourceEntry) : Json := obj [
+  ("module", str entry.module),
+  ("declaration", if entry.name.isAnonymous then Json.null else str entry.name.toString),
+  ("file", str entry.file)]
+
+/-- Lean's declaration table knows imported module ownership even when no
+authored source span was captured by this package. A path is never guessed. -/
+def declarationOwnerJson (env : Environment) (name : Name) : Option Json := do
+  let moduleName ← if let some idx := env.getModuleIdxFor? name then
+      env.allImportedModuleNames[idx.toNat]?
+    else if env.mainModule.isAnonymous then none else some env.mainModule
+  some <| obj [
+    ("module", str moduleName.toString),
+    ("declaration", str name.toString), ("file", Json.null)]
+
+/-- A record field binder has no record receiver. Application templates belong
+on projections, not on the independent fields of a record schema. -/
+private def schemaFieldAlias (n : Name) : CoreM (Option View) := do
+  if let some tex := (schemaFieldNames.getState (← getEnv)).find? n then
+    return some {kind := "symbol", tex}
+  return (← lookup n).filter fun view =>
+    view.kind == "symbol" || (view.kind == "template" && view.arity == 0)
+
+/-- Validate every finalized mathematical string, including schema labels that
+are not produced by expression printing. Source text and documentation are untouched. -/
+private partial def validatePresentationTeX (j : Json) : CoreM Unit := do
+  match j with
+  | .obj fields =>
+    for (key, value) in fields.toList do
+      if ["tex", "nameTex", "bindingTex", "componentsTex", "lhs"].contains key then
+        if let .str value := value then
+          if hasUnresolvedTemplateSlot value then
+            throwError "Unresolved notation template in {key}: {value}"
+      validatePresentationTeX value
+  | .arr values => values.forM validatePresentationTeX
+  | _ => pure ()
+
+partial def texFragments : Tex → Array Core.MathFragment
+  | .text value => if value.isEmpty then #[] else #[.text value]
+  | .fallback source presentation => #[.fallback presentation source]
+  | .append left right => texFragments left ++ texFragments right
+  | .reference target body =>
+    let children := texFragments body
+    match target.identity with
+    | .constant name => #[.reference { id := referenceId name, declaration := some name.toString } children]
+    | .local id => #[.reference { id := referenceId id.name, bindingId := some id.name.toString } children]
+    | .literal _ | .expression _ => #[.group children]
+
+def texFragmentsJson (value : Tex) : Json := toJson (texFragments value)
+
+def renderTex (e : Expr) : LatexPrinterM Tex :=
+  return (← latexPP e).render.1
+
+def render (e : Expr) : LatexPrinterM String := return (← renderTex e).plain
+
+def doc (n : Name) : CoreM String := do
+  return (← findDocString? (← getEnv) n).getD ""
+
+/-- Reuse an exported application argument in the same local context. We never
+cross binders or expanded presentations: their expressions can have different
+local names. This is deliberately not a global expression/pretty-print cache. -/
+private partial def exportedArgument? (e : Expr) (j : Json) (target : Expr) : Option Json := do
+  let e := e.consumeMData
+  guard (e.isApp && (j.getObjValAs? String "kind").toOption == some "app")
+  guard (j.getObjVal? "expandedFrom").toOption.isNone
+  let fn ← (j.getObjVal? "fn").toOption
+  guard ((fn.getObjValAs? String "name").toOption == e.getAppFn.constName?.map Name.toString)
+  let args ← (j.getObjValAs? (Array Json) "args").toOption
+  for arg in args do
+    let index ← (arg.getObjValAs? Nat "index").toOption
+    let value ← (arg.getObjVal? "expr").toOption
+    let source ← e.getAppArgs[index]?
+    if source == target then return value
+    if let some found := exportedArgument? source value target then return found
+  none
+
+/-- Explicit structure unpacks are checked in each field, but displayed once at
+its parameter. Unlike inferred patterns, unused named components are intentional. -/
+partial def withExplicitUnpacks (body : Expr) (k : LatexPrinterM α) : LatexPrinterM α := do
+  let .mdata md inner := body | return ← k
+  unless md.getBool `LeanPrint.unpack false do return ← k
+  let some m ← recordMatch? inner | return ← k
+  let some printer ← binderPatternPrinter.get | return ← k
+  unless m.value.isFVar do return ← k
+  withRecordFields m (freshNames := false) fun fields rest => do
+    let all := fields.map (·.1)
+    let tex ← printer m.shape all
+    let id := m.value.fvarId!
+    let env := binderPatterns.modifyState (← getEnv)
+      (fun patterns => patterns.insert id.name (m.shape, all))
+    let env := views.addEntry env (`localName ++ id.name, {kind := "symbol", tex := tex.plain})
+    let env := localPresentation.modifyState env
+      (·.insert (`localName ++ id.name) tex)
+    withEnv env <| withExplicitUnpacks rest k
+
+/-- A checked record pattern introduces its component FVars alongside the
+receiver. Record their actual identities so the typed scope can validate uses
+of components in the rewritten body. -/
+partial def patternSourceEntries (x : Expr) (seen : Array Name := #[]) :
+    LatexPrinterM (Array Json) := do
+  unless x.isFVar do return #[]
+  if seen.contains x.fvarId!.name then return #[]
+  let some (_, components) := (binderPatterns.getState (← getEnv)).find? x.fvarId!.name
+    | return #[]
+  let seen := seen.push x.fvarId!.name
+  let mut entries := #[]
+  for component in components do
+    let decl ← component.fvarId!.getDecl
+    entries := entries.push <| obj [("id", str component.fvarId!.name.toString),
+      ("name", str decl.userName.toString)]
+    entries := entries ++ (← patternSourceEntries component seen)
+  return entries
+
+mutual
+partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json := do
+  if let .mdata md inner := e then
+    if md.getBool `LeanPrint.unpack false then
+      if let some m ← recordMatch? inner then
+        if m.value.isFVar then
+          if let some (_, fields) := (binderPatterns.getState (← getEnv)).find? m.value.fvarId!.name then
+            return ← expression (m.alternative.beta fields) needsTex
+        return ← withRecordFields m (freshNames := false) fun _ body => expression body needsTex
+  let mut j ← expressionCore e
+  -- Keep free-variable identity even when compact mode omits ordinary
+  -- application arguments. A renderer must never guess dependencies from TeX.
+  let references := (Lean.collectFVars {} e).fvarIds.map (·.name.toString)
+  j := j.setObjVal! "references" (toJson references)
+  if let some identify ← restrictionBinder.get then
+    if let some id ← identify e then
+      j := j.setObjVal! "restrictsBinder" (str id.name.toString)
+  if let some group ← sequencePresentation.get then
+    if let some groups ← group e then
+      let items ← groups.mapM fun item => do
+        if item.sources.size == 1 then
+          if let some value := exportedArgument? e j item.sources[0]! then return value
+          return ← expression item.sources[0]! false
+        let sources ← item.sources.mapM fun source => do
+          if let some value := exportedArgument? e j source then
+            if !((value.getObjValAs? String "tex").toOption.getD "").isEmpty then return value
+          expression source
+        let (itemTex, itemSize) := item.printed.render
+        return obj [("kind", str "presentation"), ("tex", str itemTex.plain),
+          ("fragments", texFragmentsJson itemTex),
+          ("display", toJson (decide (itemSize > 1))), ("sources", toJson sources)]
+      j := j.setObjVal! "sequenceItems" (toJson items)
+  let structural := ["forall", "lambda", "scope", "let", "destructure"].contains ((j.getObjValAs? String "kind").toOption.getD "") ||
+    ["binder", "sequence", "alternatives", "equivalence"].contains ((j.getObjValAs? String "layout").toOption.getD "")
+  if LeanPrint.compact.get (← getOptions) && !needsTex && structural then
+    return j.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
+  let printed ← latexPP e
+  let (printedTex, printedSize) := printed.render
+  j := j.setObjVal! "tex" (str printedTex.plain)
+    |>.setObjVal! "fragments" (texFragmentsJson printedTex)
+    |>.setObjVal! "display" (toJson (decide (printedSize > 1)))
+  j := if (match e with | .mdata md _ => md.getBool `LeanPrint.explicitType false | _ => false) then
+    j.setObjVal! "typedTex" (str printedTex.plain) else j
+  if printedTex.hasFallback then
+    let source := (← PrettyPrinter.ppExpr e).pretty
+    j := j.setObjVal! "leanSource" (str source)
+      |>.setObjVal! "fallbackSources" (toJson printedTex.fallbackSources)
+  return j
+
+partial def expressionCore (e : Expr) : LatexPrinterM Json := do
+  -- An explicit expansion affects logical layout as well as the printed leaf:
+  -- binders and conjunctions inside a named predicate remain document structure.
+  if let some expanded ← presentationExpansion? e then
+    return (← expressionCore expanded).setObjVal! "expandedFrom"
+      (str (e.getAppFn.constName?.getD .anonymous).toString)
+  if let some expand ← structuralExpansion.get then
+    if let some expanded ← expand e then
+      return (← expressionCore expanded).setObjVal! "expandedFrom"
+        (str (e.getAppFn.constName?.getD .anonymous).toString)
+  if let some describe ← predicateScope.get then
+    if let some scope ← describe e then
+      let ty ← inferType scope.predicate
+      let .forallE name type _ _ := ty | throwError "Predicate scope expects a function"
+      let name := if scope.predicate.isLambda then scope.predicate.bindingName! else name
+      return ← withLocalDeclD name type fun x => do
+        let binderTex := (← renderTex x) ++ " " ++ scope.binderSuffix
+        return obj [("kind", str "scope"), ("label", str scope.label),
+          ("id", str x.fvarId!.name.toString),
+          ("bindingTex", str binderTex.plain),
+          ("bindingFragments", texFragmentsJson binderTex),
+          ("body", ← expression (scope.predicate.beta #[x]) false)]
+  match e with
+  | .mdata _ e => expressionCore e
+  | .lit (.natVal n) => return obj [("kind", str "nat"), ("value", toJson n)]
+  | .lit (.strVal s) => return obj [("kind", str "string"), ("value", str s)]
+  | .const n _ => return obj [("kind", str "const"), ("name", str n.toString)]
+  | .fvar id =>
+    let d ← id.getDecl
+    return obj [("kind", str "var"), ("name", str d.userName.toString), ("id", str id.name.toString)]
+  | .sort l => return obj [("kind", str "sort"), ("name", str (if l.isZero then "Prop" else "Type"))]
+  | .app .. =>
+    if let some m ← recordMatch? e then
+      return ← withRecordFields m fun bound body => do
+        let bindings ← bound.mapM fun (x, value, field) => do
+          let d ← x.fvarId!.getDecl
+          return obj [("name", str d.userName.toString), ("nameTex", str (← render x)),
+            ("id", str x.fvarId!.name.toString),
+            ("field", str field.toString), ("isProp", toJson (← isProp d.type)),
+            ("value", ← expression value), ("type", ← expression d.type)]
+        return obj [("kind", str "destructure"), ("value", ← expression m.value),
+          ("bindings", toJson bindings), ("body", ← expression body false)]
+    let f := e.getAppFn
+    let args := e.getAppArgs
+    let view ← lookup (`layout ++ (f.constName?.getD .anonymous))
+    let compact := LeanPrint.compact.get (← getOptions)
+    let relation := [``Membership.mem, ``LT.lt, ``LE.le, ``GT.gt, ``GE.ge, ``Eq].contains (f.constName?.getD .anonymous)
+    if compact && view.isNone && !relation then
+      let info ← getFunInfoNArgs f args.size
+      let mut instanceArgs := #[]
+      for i in [:args.size] do
+        if info.paramInfo[i]?.any (·.binderInfo.isInstImplicit) then
+          let a := args[i]!
+          let references := (Lean.collectFVars {} a).fvarIds.map (·.name.toString)
+          let instanceEvidence := obj [("kind", str "instance"),
+            ("leanSource", str (← PrettyPrinter.ppExpr a).pretty),
+            ("constant", str (a.getAppFn.constName?.getD .anonymous).toString),
+            ("references", toJson references)]
+          instanceArgs := instanceArgs.push <| obj [("index", toJson i),
+            ("explicit", toJson false), ("instance", toJson true),
+            ("expr", instanceEvidence)]
+      return obj [("kind", str "app"), ("fn", obj [("kind", str "const"), ("name", str (f.constName?.getD .anonymous).toString)]),
+        ("args", toJson instanceArgs), ("layout", str ""), ("label", str "")]
+    let info ← getFunInfoNArgs f args.size
+    let mut out := #[]
+    for i in [:args.size] do
+      let a := args[i]!
+      let pi := info.paramInfo[i]?
+      if pi.any (·.binderInfo.isInstImplicit) then
+        -- Instances can change mathematical meaning (for example two norms on
+        -- one carrier). Keep their exact elaborated identity as evidence even
+        -- though they are not ordinary visible application arguments.
+        let pretty := (← PrettyPrinter.ppExpr a).pretty
+        let references := (Lean.collectFVars {} a).fvarIds.map (·.name.toString)
+        let instanceEvidence := obj [("kind", str "instance"), ("leanSource", str pretty),
+          ("constant", str (a.getAppFn.constName?.getD .anonymous).toString),
+          ("references", toJson references)]
+        out := out.push <| obj [("index", toJson i), ("explicit", toJson false),
+          ("instance", toJson true), ("expr", instanceEvidence)]
+        continue
+      if ← isProof a then continue
+      if compact && pi.any (fun p => !p.binderInfo.isExplicit) then continue
+      -- Relations need operand identity/explicit-type metadata for restricted
+      -- binders. Their full formula is printed once below, not per operand too.
+      let value ← if compact && relation && view.isNone then do
+          let value ← match a.consumeMData with
+            | .fvar id => pure (obj [("kind", str "var"), ("id", str id.name.toString)])
+            | _ => pure (obj [("kind", str "operand")])
+          let typed := match a with
+            | .mdata md _ => md.getBool `LeanPrint.explicitType false
+            | _ => false
+          if typed then
+            pure (value.setObjVal! "typedTex" (str (← render a)))
+          else pure value
+        else expression a false
+      out := out.push <| obj [("index", toJson i),
+        ("explicit", toJson (pi.all (·.binderInfo.isExplicit))), ("expr", value)]
+    let fn ← if compact then pure (obj [("kind", str "const"), ("name", str (f.constName?.getD .anonymous).toString)]) else expression f
+    return obj [("kind", str "app"), ("fn", fn), ("args", toJson out),
+      ("layout", str (view.map (·.kind) |>.getD "")),
+      ("label", str (view.map (·.tex) |>.getD ""))]
+  | .forallE .. | .lam .. => binderExpression e e.isLambda #[]
+  | .letE n t v b _ =>
+    let value ← expression v
+    let ty ← expression t
+    let n ← getUnusedName n b
+    -- Presentation retains the defining value even for nondependent source lets.
+    withLetDecl n t v fun x => do
+      return obj [("kind", str "let"), ("name", str n.toString),
+        ("id", str x.fvarId!.name.toString),
+        ("nameTex", str (← render x)), ("type", ty), ("value", value),
+        ("isProp", toJson (← isProp t)), ("body", ← expression (b.instantiate1 x) false)]
+  | .proj n i e =>
+    return obj [("kind", str "projection"), ("structure", str n.toString),
+      ("index", toJson i), ("expr", ← expression e)]
+  | _ => throwError "Unsupported expression in declaration export: {e}"
+/-- Open a consecutive binder block before choosing its presentation, so a
+pattern may name any parameter in the block, not only the last one. -/
+partial def binderExpression (e : Expr) (isLambda : Bool)
+    (bound : Array (Expr × Bool)) : LatexPrinterM Json := do
+  if e.isLambda == isLambda then
+    match e with
+    | .forallE n t b bi | .lam n t b bi =>
+      -- Unprinted implication witnesses must not reserve mathematical names.
+      let n ← getUnusedName (if (← isProp t) && !b.hasLooseBVar 0 then `_hyp else n) b
+      return ← withLocalDecl n bi t fun x =>
+        binderExpression (b.instantiate1 x) isLambda (bound.push (x, b.hasLooseBVar 0))
+    | _ => pure ()
+  withInitialBinderPatterns e (bound.map (·.1)) fun body => do
+    let groups ← if isLambda then pure #[] else
+      match ← binderGroupPresentation.get with
+      | some present => present bound
+      | none => pure #[]
+    let mut result ← expression body false
+    for i in (List.range bound.size).reverse do
+      let (x, dependent) := bound[i]!
+      let d ← x.fvarId!.getDecl
+      let prop ← isProp d.type
+      -- Implication scopes display the proposition itself, never `h : P`.
+      -- Keep witness bindings for lambdas (e.g. existential proof witnesses).
+      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !isLambda then
+          pure (Tex.text "")
+        else renderBinding x
+      result := obj [("kind", str (if isLambda then "lambda" else "forall")),
+        ("name", str d.userName.toString), ("id", str x.fvarId!.name.toString),
+        ("type", ← expression d.type), ("isProp", toJson prop),
+        ("implicit", toJson (!d.binderInfo.isExplicit)), ("nameTex", str (← render x)),
+        ("instance", toJson d.binderInfo.isInstImplicit), ("dependent", toJson dependent),
+        ("bindingTex", str binding.plain),
+        ("bindingFragments", texFragmentsJson binding),
+        ("sources", toJson (← patternSourceEntries x)), ("body", result)]
+      if let some group := groups.find? (·.start == i) then
+        result := result.setObjVal! "binderGroup" (obj [
+          ("count", toJson group.count), ("tex", str group.tex.plain),
+          ("fragments", texFragmentsJson group.tex)])
+    return result
+
+end
+
+def parameter (x : Expr) (field : Bool := false) : LatexPrinterM Json := do
+  let d ← x.fvarId!.getDecl
+  let prop ← isProp d.type
+  let compact := LeanPrint.compact.get (← getOptions)
+  let binding ← if compact && prop then pure (Tex.text "") else renderBinding x
+  return obj [("name", str d.userName.toString), ("id", str x.fvarId!.name.toString),
+    ("nameTex", str (← render x)), ("bindingTex", str binding.plain),
+    ("bindingFragments", texFragmentsJson binding),
+    ("sources", toJson (← patternSourceEntries x)),
+    ("type", ← expression d.type (!field || !prop)),
+    ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit)]
+
+/-- Presentation-only stable grouping. A parameter may cross a proof binder
+only if its type does not depend on that proof (including local definitions). -/
+def contextParameters (xs : Array Expr) : LatexPrinterM (Array Json) := do
+  let mut ordered : Array Expr := #[]
+  for x in xs do
+    ordered := ordered.push x
+    unless ← isProof x do
+      let type ← inferType x
+      let mut i := ordered.size - 1
+      while i > 0 do
+        let previous := ordered[i - 1]!
+        if !(← isProof previous) || (← dependsOn type previous.fvarId!) then break
+        ordered := (ordered.set! i previous).set! (i - 1) x
+        i := i - 1
+  let parameters ← ordered.mapM (parameter ·)
+  let some present ← binderGroupPresentation.get | return parameters
+  -- Context parameters can occur in the defining expression, so conservatively
+  -- mark every binder dependent. Space hierarchy groups remain valid, while
+  -- proof restrictions cannot be silently folded away here.
+  let groups ← present (ordered.map (·, true))
+  let mut displayed := #[]
+  let mut i := 0
+  while i < parameters.size do
+    if let some group := groups.find? (fun g => g.start == i && g.count > 0) then
+      displayed := displayed.push (obj [
+        ("name", str ""), ("nameTex", str ""), ("bindingTex", str group.tex.plain),
+        ("bindingFragments", texFragmentsJson group.tex),
+        ("type", obj [("kind", str "presentation"), ("tex", str "")]),
+        ("isProp", toJson false), ("instance", toJson false),
+        ("sources", toJson (parameters.extract i (i + group.count)))])
+      i := i + group.count
+    else
+      displayed := displayed.push parameters[i]!
+      i := i + 1
+  return displayed
+
+/-- Use the declaration's actual telescope to form its displayed signature. -/
+partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
+    (aliasTargets : List Name := []) : LatexPrinterM Json := do
+  if let .lam n t b bi := value then
+    let n ← getUnusedName n b
+    withLocalDecl n bi t fun x => do
+      definitionBody (mkApp fn x) (b.instantiate1 x) (params.push x) aliasTargets
+  else
+    withParameterNames fn.getAppFn.constName! params do
+    withInitialBinderPatterns value params fun value => do
+    let lhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
+    -- Namespace shortening can make an alias equation look like `f := f`.
+    -- Expand only this collision, not arbitrary named concepts on a RHS.
+    if let .const target _ := value.getAppFn then
+      if target != fn.getAppFn.constName! then
+        let collision ← withOptions (fun o => o.setBool `LeanTeX.navigation false) do
+          let left ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
+          return left == (← render value)
+        if collision && !aliasTargets.contains target then
+          if (← lookup target).isNone then
+            if let some expanded ← unfoldDefinition? value (ignoreTransparency := true) then
+              if expanded != value then
+                return ← definitionBody fn (← Core.betaReduce expanded) params (target :: aliasTargets)
+          -- An explicit notation or an opaque constant is a deliberate boundary.
+          -- Qualify its identity instead of replacing it by its implementation.
+          let env := presentationOverrides.modifyState (← getEnv) fun state =>
+            state.insert target {kind := "symbol", tex := "\\mathrm{" ++ target.toString.toLatex ++ "}"}
+          return ← withEnv env <| definitionBody fn value params (target :: aliasTargets)
+    let mut presentation := Json.null
+    if let some describe ← definitionScope.get then
+      if let some scope ← describe value then
+        let lam ← ensureLam scope.predicate none
+        let n ← getUnusedName lam.bindingName! lam.bindingBody!
+        presentation ← withLocalDecl n lam.binderInfo lam.bindingDomain! fun x =>
+          withInitialBinderPatterns (lam.bindingBody!.instantiate1 x) #[x] fun body => do
+            let binderTex := (← renderBinding x) ++ scope.binderSuffix
+            return obj [("kind", str "scope"), ("label", str scope.label),
+              ("id", str x.fvarId!.name.toString),
+              ("bindingTex", str binderTex.plain),
+              ("bindingFragments", texFragmentsJson binderTex),
+              ("body", ← expression body false)]
+    return obj [("presentation", presentation), ("parameters", toJson (← contextParameters params)), ("lhs", str lhs),
+      ("body", ← expression value (!(← isProp value))), ("isProp", toJson (← isProp value)),
+      ("resultType", ← expression (← inferType value))]
+
+/-- A preview is only offered for an explicit annotation. Literal reference
+export never calls the mathematical declaration renderer. -/
+def annotationPreview (n : Name) : MetaM String := do
+  let some v ← lookup n | return ""
+  if v.kind == "symbol" then return v.tex
+  if v.kind != "template" then return ""
+  forallTelescope (← getConstInfo n).type fun xs _ => do
+    let mut text := v.tex
+    let mut i := 0
+    let names ← declarationParameterNames n
+    for x in xs do
+      let d ← x.fvarId!.getDecl
+      if d.binderInfo.isExplicit && !(← isProp d.type) then
+        let index := (xs.toList.idxOf x)
+        let name := names.find? (fun (j, _) => j == index)
+        text := text.replace s!"@{i}@" (name.map (·.2) |>.getD (← previewName d.userName))
+        i := i + 1
+    return text
+
+/-- Open a renamed declaration's telescope once for both its structural export
+and its displayed type. All occurrences retain the same free-variable identity. -/
+def namedDeclarationType (n : Name) (type : Expr) : LatexPrinterM Json := do
+  if (← declarationParameterNames n).isEmpty then return ← expression type false
+  forallTelescope type fun xs body => withParameterNames n xs do
+    let mut result ← expression body
+    let mut tail := body
+    for x in xs.reverse do
+      let d ← x.fvarId!.getDecl
+      let dependent := tail.containsFVar x.fvarId!
+      let prop ← isProp d.type
+      let binding ← renderBinding x
+      let domain ← expression d.type
+      let .ok rest := result.getObjValAs? String "tex" | throwError "Missing rendered binder body"
+      let domainTex ← render d.type
+      let proposition ← isProp tail
+      let tex := if proposition then
+          if prop && !dependent then
+            "\\left(" ++ domainTex ++ "\\right)\\implies\\left(" ++ rest ++ "\\right)"
+          else "\\forall " ++ binding.plain ++ ",\\;" ++ rest
+        else if dependent then
+          "\\prod_{" ++ binding.plain ++ "}\\left(" ++ rest ++ "\\right)"
+        else "\\left(" ++ domainTex ++ "\\right)\\to\\left(" ++ rest ++ "\\right)"
+      result := obj [("kind", str "forall"), ("name", str d.userName.toString),
+        ("id", str x.fvarId!.name.toString), ("type", domain), ("isProp", toJson prop),
+        ("implicit", toJson (!d.binderInfo.isExplicit)), ("nameTex", str (← render x)),
+        ("instance", toJson d.binderInfo.isInstImplicit), ("dependent", toJson dependent),
+        ("bindingTex", str binding.plain),
+        ("bindingFragments", texFragmentsJson binding),
+        ("body", result), ("tex", str tex), ("display", toJson false)]
+      tail ← mkForallFVars #[x] tail
+    return result
+
+/-- Flatten inherited parent records, retaining their actual projected expressions. -/
+partial def inheritedComponents (value : Expr) (fuel : Nat := 64) : MetaM (Array (Name × Name × Expr)) := do
+  if fuel == 0 then throwError "Structure inheritance exceeds the presentation limit"
+  let type ← inferType value
+  let name := type.getAppFn.constName!
+  let env ← getEnv
+  let mut result := #[]
+  for field in getStructureFields env name do
+    let projected ← mkProjection value field
+    if (isSubobjectField? env name field).isSome then
+      result := result ++ (← inheritedComponents projected (fuel - 1))
+    else
+      result := result.push (name, field, projected)
+  return result
+
+def declaration (n : Name) : LatexPrinterM Json := do
+  let ci ← getConstInfo n
+  let env ← getEnv
+  let hasPlaceholder := match ci with
+    | .thmInfo info => info.value.hasSorry
+    | .defnInfo info => info.value.hasSorry
+    | _ => false
+  let annotatedName ← annotationPreview n
+  let headingName ← if annotatedName.isEmpty then render (mkConst n (ci.levelParams.map Level.param))
+    else pure annotatedName
+  let leanType := (← ppExpr ci.type).pretty
+  -- Definitions and structures display their parameter/field presentation below.
+  -- Compact clients retain the exact Lean signature for inspection without
+  -- printing a second mathematical telescope that no document consumer uses.
+  let type ← if LeanPrint.compact.get (← getOptions) && !(ci matches .thmInfo _) then
+      pure (obj [("kind", str "signature"), ("leanSource", str leanType),
+        ("tex", str ("\\LeanCode{" ++ escapeLeanText leanType ++ "}"))])
+    else namedDeclarationType n ci.type
+  let mut result := [("name", str n.toString), ("nameTex", str headingName),
+    ("hasNotation", toJson (!annotatedName.isEmpty)),
+    ("type", type),
+    ("doc", str (← doc n)), ("hasSorry", toJson hasPlaceholder), ("leanType", str leanType)]
+  if let some si := getStructureInfo? env n then
+    let .inductInfo ii := ci | throwError "Expected structure {n}"
+    let ctor ← getConstInfoCtor ii.ctors.head!
+    let content ← forallTelescope ctor.type fun xs _ => do
+      let mut localEnv := env
+      for i in [ctor.numParams:xs.size] do
+        if let some alias ← schemaFieldAlias (n ++ si.fieldNames[i - ctor.numParams]!) then
+          localEnv := views.addEntry localEnv (`localName ++ xs[i]!.fvarId!.name, alias)
+      let parentVars := ((xs.extract ctor.numParams xs.size).zipIdx.filter fun (_, i) =>
+        (isSubobjectField? env n si.fieldNames[i]!).isSome).map (·.1)
+      let mut parents : Array (Expr × Name × Array (Name × Name × Expr)) := #[]
+      for x in parentVars do
+        let parentType ← inferType x
+        let parentName := parentType.getAppFn.constName!
+        let mut components := #[]
+        let mut visible := #[]
+        for (owner, field, value) in (← inheritedComponents x) do
+          components := components.push (owner, field, value)
+          if !(← isProof value) then
+            let alias ← schemaFieldAlias (owner ++ field)
+            let base := alias.map (·.tex) |>.getD (field.toString false).toLatex
+            let tex := if parentVars.size > 1 || si.fieldNames.contains field then
+              base ++ "_{\\mathsf{" ++ parentName.getString!.toLatex ++ "}}" else base
+            localEnv := inheritedNames.modifyState localEnv (·.insert value tex)
+            visible := visible.push tex
+        if !visible.isEmpty then
+          localEnv := views.addEntry localEnv (`localName ++ x.fvarId!.name,
+            {kind := "symbol", tex := "(" ++ String.intercalate "," visible.toList ++ ")"})
+        parents := parents.push (x, parentName, components)
+      let mut unpackType := Expr.sort .zero
+      for x in xs.extract ctor.numParams xs.size do
+        let type ← inferType x
+        if let .mdata md _ := type then
+          if md.getBool `LeanPrint.unpack false then
+            unpackType := type
+            break
+      withEnv localEnv <| withParameterNames n (xs.extract 0 ctor.numParams) <|
+        withExplicitUnpacks unpackType do
+        let parentData ← parents.mapM fun (x, parentName, components) => do
+          let inherited ← components.mapM fun (owner, field, value) => do
+            let type ← inferType value
+            return obj [("name", str field.toString), ("declarationName", str (owner ++ field).toString), ("nameTex", str (← render value)),
+              ("type", ← expression type (!(← isProp type))), ("isProp", toJson (← isProp type)),
+              ("parent", toJson false),
+              ("doc", str (← doc (owner ++ field)))]
+          let hasData ← components.anyM fun (_, _, value) => return !(← isProof value)
+          let componentsTex ← if hasData then render x else pure ""
+          return obj [("name", str parentName.toString), ("type", ← expression (← inferType x)),
+            ("componentsTex", str componentsTex), ("fields", toJson inherited)]
+        let params ← contextParameters (xs.extract 0 ctor.numParams)
+        let fields ← (xs.extract ctor.numParams xs.size).mapIdxM fun i x => do
+          let field := si.fieldNames[i]!
+          let fi := getFieldInfo? env n field
+          let j ← parameter x true
+          return (j.setObjVal! "name" (str field.toString))
+            |>.setObjVal! "nameTex" (str (← render x))
+            |>.setObjVal! "doc" (str (← doc (fi.map (·.projFn) |>.getD (n ++ field))))
+            |>.setObjVal! "parent" (toJson ((isSubobjectField? env n field).isSome))
+        let mut presented := #[]
+        let fieldVars := xs.extract ctor.numParams xs.size
+        let mut i := 0
+        let mut grouped := false
+        while i < fields.size do
+          let mut propositions := #[]
+          let commonDoc := (fields[i]!.getObjValAs? String "doc").toOption.getD ""
+          for j in [i:fields.size] do
+            let x := fieldVars[j]!
+            let p ← inferType x
+            unless (← isProp p) &&
+                (fields[j]!.getObjValAs? Bool "parent").toOption == some false &&
+                (fields[j]!.getObjValAs? String "doc").toOption.getD "" == commonDoc do break
+            let mut dependent := false
+            for y in fieldVars[j+1:] do
+              if (← inferType y).containsFVar x.fvarId! then dependent := true
+            if dependent then break
+            propositions := propositions.push p
+          let chain ← match ← quantifiedChainPresentation.get with
+            | some present => present propositions
+            | none => pure none
+          if let some chain := chain then
+            let sources := fields.extract i (i + chain.count)
+            let names := sources.map fun f => (f.getObjValAs? String "name").toOption.getD ""
+            let labels := sources.map fun f => (f.getObjValAs? String "nameTex").toOption.getD ""
+            let display := fields[i]!
+              |>.setObjVal! "name" (str (String.intercalate ", " names.toList))
+              |>.setObjVal! "nameTex" (str (String.intercalate ",\\;" labels.toList))
+              |>.setObjVal! "sources" (toJson sources)
+              |>.setObjVal! "type" (← expression chain.merged)
+            presented := presented.push display
+            grouped := true
+            i := i + chain.count
+          else
+            presented := presented.push fields[i]!
+            i := i + 1
+        let presentation := if grouped then [("fieldPresentation", toJson presented)] else []
+        return presentation ++ [("parameters", toJson params), ("fields", toJson fields), ("parents", toJson parentData),
+          ("lhs", str (← render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
+    result := result ++ [("kind", str "structure"), ("isProp", toJson (← forallTelescope ci.type fun _ t => pure t.isProp))] ++ content
+  else if let .defnInfo di := ci then
+    result := result ++ [("kind", str "definition"),
+      ("definition", ← definitionBody (mkConst n (ci.levelParams.map Level.param)) di.value)]
+  else if ci matches .thmInfo _ then
+    result := result ++ [("kind", str "theorem")]
+  else
+    throwError "Expected definition, structure, or theorem: {n}"
+  let htmlMacros := (views.getState (← getEnv)).toList.filterMap fun (n, v) =>
+    if v.kind == "htmlMacro" then some (n.getString!, str v.tex) else none
+  let output := Document.decorate (obj (("htmlMacros", obj htmlMacros) :: result))
+  validatePresentationTeX output
+  return output
+
+structure Entry where
+  name : Name
+  title : String
+  sectionTitle : String
+  newPage : Bool := false
+  notations : Array NotationRule := #[]
+  overrides : NameMap View := {}
+  fieldNames : NameMap String := {}
+  viewsState : NameMap View := {}
+  profileSnapshot : ProfileSnapshot := {}
+  printerSnapshot : PrinterSnapshot := {}
+  deriving Inhabited
+initialize entries : SimplePersistentEnvExtension Entry (Array Entry) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.entries
+    addEntryFn := Array.push
+    addImportedFn := fun arrays => arrays.foldl (· ++ ·) #[]
+  }
+/-- Entries explicitly placed in this module, excluding imported selections. -/
+initialize localEntries : SimplePersistentEnvExtension Entry (Array Entry) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.localEntries
+    addEntryFn := Array.push
+    addImportedFn := fun _ => #[]
+  }
+initialize curatedDocument : SimplePersistentEnvExtension Bool Bool ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.curatedDocument
+    addEntryFn := fun _ b => b
+    addImportedFn := fun _ => false
+  }
+
+initialize heading : SimplePersistentEnvExtension (String × Bool) (String × Bool) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.heading
+    addEntryFn := fun _ s => s
+    addImportedFn := fun _ => ("", false)
+  }
+
+elab "tex_section " title:str page:(" newpage")? : command =>
+  modifyEnv fun env => heading.addEntry env (title.getString, page.isSome)
+
+syntax (name := tex) "tex" (ppSpace str)? : attr
+
+initialize texDecl : ParametricAttribute Entry ← registerParametricAttribute {
+  name := `tex
+  descr := "Include this declaration in the document, with an optional title"
+  applicationTime := .afterCompilation
+  getParam := fun name stx => do
+    let `(attr| tex $[$title:str]?) := stx | throwError "Expected tex with an optional title"
+    let sectionInfo := (← sectionHeading).getD (heading.getState (← getEnv))
+    return {
+      name := name
+      title := title.map (·.getString) |>.getD name.getString!
+      sectionTitle := sectionInfo.1
+      newPage := sectionInfo.2
+      notations := notationRules.getState (← getEnv)
+      overrides := presentationOverrides.getState (← getEnv)
+      fieldNames := schemaFieldNames.getState (← getEnv)
+      viewsState := views.getState (← getEnv)
+      profileSnapshot := captureProfileSnapshot (← getEnv)
+      printerSnapshot := capturePrinterSnapshot (← getEnv)
+    }
+  afterSet := fun name entry => modifyEnv fun env =>
+    views.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) (`exposed ++ name, {kind := "exposed", tex := ""})
+}
+
+/-- Include a checked existing declaration at this point in a curated document. -/
+syntax (name := renderCommand) "#render " ident (" as " str)? : command
+
+@[command_elab renderCommand]
+def elabRenderCommand : CommandElab := fun stx => do
+  let `(#render $id:ident $[as $title:str]?) := stx | throwUnsupportedSyntax
+  let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+  let ci ← getConstInfo name
+  unless (isStructure (← getEnv) name) || (ci matches .defnInfo _ | .thmInfo _) do
+    throwErrorAt id "#render expects a definition, structure, or theorem"
+  let sectionInfo := (← liftCoreM sectionHeading).getD (heading.getState (← getEnv))
+  let entry : Entry := {
+    name
+    title := title.map (·.getString) |>.getD ((texDecl.getParam? (← getEnv) name).map (·.title) |>.getD name.getString!)
+    sectionTitle := sectionInfo.1
+    newPage := sectionInfo.2
+    notations := notationRules.getState (← getEnv)
+    overrides := presentationOverrides.getState (← getEnv)
+    fieldNames := schemaFieldNames.getState (← getEnv)
+    viewsState := views.getState (← getEnv)
+    profileSnapshot := captureProfileSnapshot (← getEnv)
+    printerSnapshot := capturePrinterSnapshot (← getEnv)
+  }
+  modifyEnv fun env => views.addEntry
+    (curatedDocument.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) true)
+    (`exposed ++ name, {kind := "exposed", tex := ""})
+
+def prettyDocument (title : String) : CommandElabM Json := do
+  if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
+  let env ← getEnv
+  let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
+  let declarations ← liftTermElabM <| selection.mapM fun entry => do
+    let base ← restorePrinterSnapshot (← getEnv) entry.printerSnapshot
+    let base ← restoreProfileSnapshot base entry.profileSnapshot
+    let exposed := selection.foldl (fun env item =>
+      views.addEntry env (`exposed ++ item.name, {kind := "exposed", tex := ""}))
+      (views.modifyState base fun _ => entry.viewsState)
+    let env := presentationOverrides.modifyState exposed (fun _ => entry.overrides)
+    let env := schemaFieldNames.modifyState env (fun _ => entry.fieldNames)
+    let j ← withEnv (notationRules.modifyState env (fun _ => entry.notations)) <|
+      withOptions (·.setBool `LeanTeX.navigation true) <| withCurrHeartbeats <|
+        ((declaration entry.name).run {familySubscripts := false, allowShadowing := false}).run' {}
+    let j := j.setObjVal! "title" (str entry.title) |>.setObjVal! "section" (str entry.sectionTitle) |>.setObjVal! "newPage" (toJson entry.newPage)
+    let localSource := (authoredSpans.getState (← getEnv)).findSome? fun source =>
+      if source.name == entry.name then some source else none
+    let j := if let some source := localSource then
+      j.setObjVal! "sourceSpan" (sourceSpanJson source)
+        |>.setObjVal! "sourceOwner" (sourceOwnerJson source)
+    else j
+    let owner := declarationOwnerJson (← getEnv) entry.name
+    return if localSource.isSome then j else
+      match owner with
+      | some owner => j.setObjVal! "sourceOwner" owner
+      | none => j
+  let settings := views.getState (← getEnv)
+  let glyphs := settings.toList.filterMap fun (n, v) =>
+    if v.kind == "glyph" then some (n.getString!, str v.tex) else none
+  return obj [
+    ("schema", toJson (2 : Nat)), ("mode", str "pretty"),
+    ("leanVersion", str Lean.versionString), ("title", str title),
+    ("preamble", str ((settings.find? `_preamble).map (·.tex) |>.getD "")),
+    ("glyphs", obj glyphs), ("declarations", toJson declarations)]
+
+def exportPretty (path title : String) : CommandElabM Unit := do
+  let output ← prettyDocument title
+  liftIO <| IO.FS.writeFile path (output.pretty ++ "\n")
+
+/-- Source-based reference data, independent of support for pretty expressions.
+The original names, fields, modifiers, bodies and proofs remain available. -/
+def referenceEntry (entry : SourceEntry) : MetaM Json := do
+  let env ← getEnv
+  let mut preview := entry.writtenAs
+  let mut fields : Array Json := #[]
+  let mut signature := ""
+  let mut description := entry.doc
+  let mut hasSorry := false
+  if let some ci := env.find? entry.name then
+    signature := (← ppExpr ci.type).pretty
+    hasSorry := match ci with
+      | .thmInfo info => info.value.hasSorry
+      | .defnInfo info => info.value.hasSorry
+      | _ => false
+    description := (← findDocString? env entry.name).getD description
+    preview ← annotationPreview entry.name
+    if let some si := getStructureInfo? env entry.name then
+      fields ← si.fieldNames.mapM fun field => do
+        let n := (getFieldInfo? env entry.name field).map (·.projFn) |>.getD (entry.name ++ field)
+        return obj [("name", str n.toString), ("doc", str (← doc n)),
+          ("writtenAs", str (← annotationPreview n))]
+  return obj [("name", str (privateToUserName entry.name).toString), ("kind", str entry.kind),
+    ("label", str entry.label),
+    ("source", str entry.source), ("sourceSpan", sourceSpanJson entry),
+    ("sourceOwner", sourceOwnerJson entry),
+    ("line", toJson entry.line), ("endLine", toJson entry.endLine),
+    ("doc", str description), ("writtenAs", str preview), ("leanType", str signature),
+    ("hasSorry", toJson hasSorry),
+    ("fields", toJson fields)]
+
+def referenceDocument (title : String) : CommandElabM Json := do
+  if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
+  let selection := (sourceEntries.getState (← getEnv)).qsort (fun a b => a.offset < b.offset)
+  let declarations ← liftTermElabM <| selection.mapM fun entry => referenceEntry entry
+  let htmlMacros := (views.getState (← getEnv)).toList.filterMap fun (n, v) =>
+    if v.kind == "htmlMacro" then some (n.getString!, str v.tex) else none
+  return obj [
+    ("schema", toJson (1 : Nat)), ("mode", str "reference"),
+    ("leanVersion", str Lean.versionString), ("title", str title),
+    ("htmlMacros", obj htmlMacros),
+    ("source", str (← getFileMap).source), ("declarations", toJson declarations)]
+
+def exportReference (path title : String) : CommandElabM Unit := do
+  let output ← referenceDocument title
+  liftIO <| IO.FS.writeFile path (output.pretty ++ "\n")
+
+elab "#export_document " &"pretty" path:str &"title" headingText:str : command =>
+  exportPretty path.getString headingText.getString
+
+elab "#export_document " &"reference" path:str &"title" headingText:str : command =>
+  exportReference path.getString headingText.getString
+
+-- The unqualified command is deliberately literal by default.
+elab "#export_document " path:str &"title" headingText:str : command =>
+  exportReference path.getString headingText.getString
+end LeanPrint

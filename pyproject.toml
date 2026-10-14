@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leanprint"
+version = "0.1.0"
+description = "Portable projections of LeanPrint mathematical presentation plans"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+
+[project.scripts]
+leanprint = "leanprint.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]
+
+[tool.setuptools.package-data]
+leanprint = ["*.css"]
+
+[tool.setuptools.data-files]
+"share/leanprint/web" = ["web/*.ts", "web/*.css", "web/package.json"]

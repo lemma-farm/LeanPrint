@@ -1,0 +1,16 @@
+name = "leanprint-proofwidgets"
+version = "0.1.0"
+defaultTargets = ["LeanPrintProofWidgets"]
+
+[[require]]
+name = "leanprint"
+path = "../.."
+
+[[require]]
+name = "proofwidgets"
+git = "https://github.com/leanprover-community/ProofWidgets4.git"
+rev = "4c70ac059693669e5756e32a7a94b57ee1e99dc5"
+
+[[lean_lib]]
+name = "LeanPrintProofWidgets"
+globs = ["LeanPrintProofWidgets", "LeanPrintProofWidgets.+"]

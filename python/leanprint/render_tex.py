@@ -1,0 +1,332 @@
+"""TeX projection of a LeanPrint schema-3 plan.
+
+All mathematical grouping, labels, order and displayed leaves come from the
+plan. Width, pagination and typography are the only backend decisions here.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+from typing import Any
+
+
+class RenderError(ValueError):
+    pass
+
+
+def _text(value: str, glyphs: dict[str, str] | None = None) -> str:
+    escapes = {'\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$',
+               '#': r'\#', '_': r'\_', '{': r'\{', '}': r'\}',
+               '~': r'\textasciitilde{}', '^': r'\textasciicircum{}'}
+    return ''.join((glyphs or {}).get(c, escapes.get(c, c)) for c in value)
+
+
+def _formula(value: Any) -> str:
+    if isinstance(value, str):
+        tex = value
+    elif isinstance(value, dict):
+        tex = value.get('tex')
+    else:
+        tex = None
+    if not isinstance(tex, str) or not tex:
+        raise RenderError('Missing mathematical TeX leaf')
+    return tex
+
+
+def _record(trace: list[dict[str, Any]] | None, event: dict[str, Any]) -> None:
+    if trace is not None:
+        trace.append(event)
+
+
+def _equation_trace(value: Any) -> dict[str, Any] | None:
+    parts = value.get('equation') if isinstance(value, dict) else None
+    if not isinstance(parts, dict):
+        return None
+    return {'lhs': {'tex': parts['lhs'].get('tex', ''), 'leanFallback': parts['lhs'].get('leanFallback')},
+            'rhs': {'tex': parts['rhs'].get('tex', ''), 'leanFallback': parts['rhs'].get('leanFallback')}}
+
+
+def _part(value: dict[str, Any], glyphs: dict[str, str] | None) -> str:
+    fallback = value.get('leanFallback')
+    if isinstance(fallback, str):
+        return r'\texttt{' + _text(fallback, glyphs) + '}'
+    return r'\(' + _formula(value) + r'\)'
+
+
+def _inline(value: Any, trace: list[dict[str, Any]] | None = None, path: str = '',
+            glyphs: dict[str, str] | None = None) -> str:
+    fallback = isinstance(value, dict) and isinstance(value.get('leanFallback'), str)
+    tex = value.get('tex', '') if fallback or _equation_trace(value) else _formula(value)
+    event = {'kind': 'formula', 'path': path, 'tex': tex,
+             'leanFallback': value.get('leanFallback') if isinstance(value, dict) else None}
+    if _equation_trace(value):
+        event['equation'] = _equation_trace(value)
+    _record(trace, event)
+    if isinstance(value, dict) and isinstance(value.get('equation'), dict):
+        parts = value['equation']
+        return _part(parts['lhs'], glyphs) + r'\(\mathrel{:=}\)' + _part(parts['rhs'], glyphs)
+    if fallback:
+        return r'\texttt{' + _text(value['leanFallback'], glyphs) + '}'
+    return r'\(' + _formula(value) + r'\)'
+
+
+def _display(value: Any, trace: list[dict[str, Any]] | None = None, path: str = '',
+             glyphs: dict[str, str] | None = None) -> str:
+    fallback = isinstance(value, dict) and isinstance(value.get('leanFallback'), str)
+    tex = value.get('tex', '') if fallback or _equation_trace(value) else _formula(value)
+    event = {'kind': 'formula', 'path': path, 'tex': tex,
+             'leanFallback': value.get('leanFallback') if isinstance(value, dict) else None}
+    if _equation_trace(value):
+        event['equation'] = _equation_trace(value)
+    _record(trace, event)
+    if isinstance(value, dict) and isinstance(value.get('equation'), dict):
+        parts = value['equation']
+        return _row('', _part(parts['lhs'], glyphs) + r'\(\mathrel{:=}\)' +
+                    _part(parts['rhs'], glyphs), glyphs or {})
+    if fallback:
+        return r'\PrintRow{}{' + _inline(value, glyphs=glyphs) + '}\n'
+    return r'\PrintDisplay{' + _formula(value) + '}\n'
+
+
+def _prose(value: str, glyphs: dict[str, str]) -> str:
+    """Only explicitly delimited math is TeX; ordinary prose is escaped."""
+    tokens = re.compile(r'(`[^`]+`|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))', re.S)
+    parts = []
+    for i, piece in enumerate(tokens.split(value)):
+        if i % 2 == 0:
+            parts.append(_text(piece, glyphs))
+        elif piece.startswith('`'):
+            parts.append(r'\texttt{' + _text(piece[1:-1]) + '}')
+        else:
+            parts.append(piece)
+    return ''.join(parts)
+
+
+def _row(label: str, content: str, glyphs: dict[str, str]) -> str:
+    return r'\PrintRow{' + _text(label, glyphs) + '}{' + content + '}\n'
+
+
+def _logical(node: dict[str, Any], glyphs: dict[str, str], trace: list[dict[str, Any]] | None = None,
+             path: str = '') -> str:
+    kind = node.get('kind')
+    if kind == 'formula':
+        rendered = _display(node['expr'], trace, path + '/expr', glyphs)
+        return rendered if node['expr'].get('equation') else _row('', rendered, glyphs)
+    if kind == 'let':
+        _record(trace, {'kind': 'let', 'path': path, 'label': node['label'],
+                        'binderIds': [b['id'] for b in node['bindings']]})
+        shown = [_inline(b['formula'], trace, f'{path}/binding/{i}', glyphs) for i, b in enumerate(node['bindings'])]
+        return _row(node['label'], r';\quad '.join(shown), glyphs) + _logical(node['body'], glyphs, trace, path + '/body')
+    if kind == 'assumption':
+        _record(trace, {'kind': 'assumption', 'path': path, 'label': node['label'],
+                        'continuation': node['continuation'],
+                        'binderIds': [b['id'] for b in node['bindings']]})
+        premises = ''.join(_logical(premise, glyphs, trace, f'{path}/premise/{i}')
+                           for i, premise in enumerate(node['premises']))
+        continuation = _row(node['continuation'], '', glyphs) if node['continuation'] else ''
+        body = _logical(node['body'], glyphs, trace, path + '/body')
+        return (_row(node['label'], '', glyphs) + premises + continuation +
+                '\\nobreak\n' + r'\begin{PrintScope}' + '\n' + body + r'\end{PrintScope}' + '\n')
+    if kind == 'scope':
+        _record(trace, {'kind': 'scope', 'path': path, 'label': node['label'],
+                        'continuation': node['continuation'], 'binderIds': [b['id'] for b in node['bindings']]})
+        shown = [_inline(b['formula'], trace, f'{path}/binding/{i}', glyphs) for i, b in enumerate(node['bindings'])]
+        head = _row(node['label'], r';\quad '.join(shown)
+                    + (r'\enspace ' + _text(node['continuation'], glyphs) if node['continuation'] else ''), glyphs)
+        body = _logical(node['body'], glyphs, trace, path + '/body')
+        # TeX alone decides whether the whole direct conclusion fits the line.
+        # No branch or binder is regrouped by this compact physical layout.
+        if node.get('compactBody') and node['body']['kind'] == 'formula' and shown:
+            compact = (_text(node['label'], glyphs) + r'\enspace ' + r';\quad '.join(shown)
+                       + (r'\enspace ' + _text(node['continuation'], glyphs) if node['continuation'] else '')
+                       + r':\quad ' + _inline(node['body']['expr'], glyphs=glyphs))
+            fallback = head + r'\begin{PrintScope}' + '\n' + body + r'\end{PrintScope}' + '\n'
+            return r'\PrintCompact{' + compact + '}{' + fallback + '}\n'
+        if node.get('joinNextScope') and node['body']['kind'] == 'scope':
+            # Adjacent scope headers are kept in order; omit a redundant frame.
+            return head + '\\nobreak\n' + body
+        return head + '\\nobreak\n' + r'\begin{PrintScope}' + '\n' + body + r'\end{PrintScope}' + '\n'
+    if kind == 'group':
+        role = node['role']
+        children = node['children']
+        _record(trace, {'kind': 'group', 'path': path, 'role': role, 'label': node['label']})
+        if role not in ('sequence', 'alternatives', 'equivalence') or not children:
+            raise RenderError(f'Unsupported group: {role}')
+        head = _row(node['label'], '', glyphs) if node['label'] else ''
+        env = 'PrintConditions' if role == 'sequence' else 'enumerate'
+        return (head + r'\begin{' + env + '}\n'
+                + ''.join(r'\item ' + _logical(child, glyphs, trace, f'{path}/child/{i}')
+                          for i, child in enumerate(children))
+                + r'\end{' + env + '}\n')
+    raise RenderError(f'Unsupported logical node: {kind}')
+
+
+def _context(rows: list[dict[str, Any]], glyphs: dict[str, str],
+             trace: list[dict[str, Any]] | None, path: str) -> str:
+    return ''.join(_row(row['label'], r';\quad '.join(
+        _inline(b['formula'], trace, f'{path}/{i}/binding/{j}', glyphs)
+        for j, b in enumerate(row['bindings'])), glyphs)
+        for i, row in enumerate(rows))
+
+
+def _field(field: dict[str, Any], glyphs: dict[str, str],
+           trace: list[dict[str, Any]] | None, path: str) -> str:
+    _record(trace, {'kind': 'field', 'path': path, 'id': field['id']})
+    heading = r'\PrintFieldCaption{' + _text(field['name'], glyphs) + '}\n'
+    doc = (r'\PrintComment{' + _prose(field['doc'], glyphs) + '}\n') if field.get('doc') else ''
+    return r'\KeepIfFits{' + heading + doc + _logical(field['body'], glyphs, trace, path + '/body') + '}\n'
+
+
+def _declaration(d: dict[str, Any], index: int, glyphs: dict[str, str],
+                 trace: list[dict[str, Any]] | None, path: str) -> str:
+    occurrence_key = d.get('occurrenceKey', d['id'])
+    _record(trace, {'kind': 'declaration', 'path': path, 'id': d['id'], 'occurrenceKey': occurrence_key})
+    tag = hashlib.sha256(occurrence_key.encode()).hexdigest()[:20]
+    out = r'\PrintHeading{' + f'{index:02}' + '}{' + _text(d['title'], glyphs) + '}\n'
+    out += r'\label{decl:' + tag + '}\n'
+    if d.get('doc'):
+        out += r'\PrintComment{' + _prose(d['doc'], glyphs) + '}\n'
+    out += r'\PrintIdentity{Lean}{' + _text(d['name'].rsplit('.', 1)[-1], glyphs) + '}\n'
+    if d.get('signature'):
+        out += r'\PrintIdentity{Notation}{' + _inline(d['signature'], trace, path + '/signature', glyphs) + '}\n'
+    out += '\\smallskip\n'
+    kind = d['kind']
+    if kind == 'literal':
+        if d.get('writtenAs'):
+            out += _display(d['writtenAs'], trace, path + '/writtenAs', glyphs)
+        if d.get('source'):
+            out += r'\begin{quote}\ttfamily ' + _text(d['source']['text'], glyphs) + r'\end{quote}' + '\n'
+    elif kind == 'theorem':
+        out += _context(d['contextRows'], glyphs, trace, path + '/context')
+        out += r'\begin{PrintStatement}' + '\n' + _logical(d['displayBody'], glyphs, trace, path + '/displayBody') + r'\end{PrintStatement}' + '\n'
+    elif kind == 'definition':
+        out += _context(d['contextRows'], glyphs, trace, path + '/context')
+        if d.get('definitionLabel'):
+            if d.get('lhs'):
+                out += _display(d['lhs'], trace, path + '/lhs', glyphs)
+            out += _row(d['definitionLabel'], '', glyphs)
+        out += _logical(d['displayBody'], glyphs, trace, path + '/displayBody')
+    elif kind == 'structure':
+        out += _context(d['contextRows'], glyphs, trace, path + '/context')
+        for i, parent in enumerate(d['parents']):
+            out += r'\begin{PrintInheritance}' + '\n'
+            out += _row('Extends', _inline(parent['type'], trace, f'{path}/parent/{i}/type', glyphs), glyphs)
+            if parent.get('components'):
+                out += _row('with fields', _inline(parent['components'], trace, f'{path}/parent/{i}/components', glyphs), glyphs)
+            out += r'\PrintInheritedLabel{Inherited fields}' + '\n'
+            out += ''.join(_field(f, glyphs, trace, f'{path}/parent/{i}/field/{j}')
+                           for j, f in enumerate(parent['fields']))
+            out += r'\end{PrintInheritance}' + '\n'
+        if d['fields']:
+            out += r'\PrintInheritedLabel{' + _text(d['fieldsLabel'], glyphs) + '}\n'
+            out += ''.join(_field(f, glyphs, trace, f'{path}/field/{i}')
+                           for i, f in enumerate(d['fields']))
+    else:
+        raise RenderError(f'Unsupported declaration kind: {kind}')
+    return r'\KeepIfFits{' + out + r'\label{decl-end:' + tag + '}' + '}\n'
+
+
+_PREAMBLE = r'''\pdfinfoomitdate=1
+\pdftrailerid{}
+\documentclass[11pt,a4paper,fleqn]{article}
+\usepackage[OT1]{fontenc}
+\usepackage[left=36mm,right=19mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor,amsmath,amssymb,fancyhdr,enumitem,hyperref,needspace,mdframed}
+% Presentation packages and mathematical macros are inserted here.
+PRESENTATION_PACKAGES
+\definecolor{ink}{HTML}{34343A}
+\definecolor{muted}{HTML}{696970}
+\definecolor{rule}{HTML}{D6D6DC}
+\newsavebox{\PrintMeasureBox}
+\newcommand{\PrintUnboxed}[1]{\par #1\par}
+\newcommand{\KeepBlock}[2]{\par\begingroup\setbox\PrintMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #2\par}\ifdim\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox\relax<#1\textheight\Needspace{\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox+6pt\relax}\fi #2\par\endgroup}
+\newcommand{\KeepIfFits}[1]{\KeepBlock{0.70}{#1}}
+\newcommand{\PrintHeading}[2]{\par\Needspace{6\baselineskip}\addvspace{11pt}\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{12}{15}\selectfont\bfseries #2\par}\nobreak\vspace{3pt}}
+\newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
+\newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
+\newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
+\newcommand{\PrintRow}[2]{\par\addvspace{3pt}\nointerlineskip\noindent\llap{\parbox[t]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}\begin{minipage}[t]{\linewidth}\vspace{0pt}\raggedright #2\par\end{minipage}\par}
+\newcommand{\PrintDisplay}[1]{\[\displaystyle #1\]}
+\newcommand{\PrintFieldCaption}[1]{\par\addvspace{7pt}\noindent{\small\bfseries #1\par}\nobreak}
+\newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
+\newsavebox{\PrintCompactBox}
+\newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}
+\newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=.7pt,innerleftmargin=6pt,innerrightmargin=0pt,innertopmargin=0pt,innerbottommargin=0pt,skipabove=0pt,skipbelow=0pt]{PrintScope}
+\newmdenv[backgroundcolor=rule!18,linecolor=rule,linewidth=.4pt,roundcorner=3pt,innerleftmargin=8pt,innerrightmargin=8pt,innertopmargin=6pt,innerbottommargin=7pt,skipabove=7pt,skipbelow=6pt]{PrintInheritance}
+\newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=1.3pt,innerleftmargin=9pt,innerrightmargin=0pt,innertopmargin=3pt,innerbottommargin=3pt,skipabove=5pt,skipbelow=3pt]{PrintStatement}
+\newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{0pt}\setlength{\itemsep}{0pt}}}{\end{list}}
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize\color{muted}LeanPrint}\fancyfoot[R]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\raggedbottom\raggedright\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}
+'''
+
+
+def render_tex_with_trace(plan: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
+    """Return TeX and its independently observed semantic traversal trace."""
+    if plan.get('schema') != 3:
+        raise RenderError('Expected LeanPrint plan schema 3')
+    if plan.get('contractVersion') != 1:
+        raise RenderError('Unsupported LeanPrint plan contract version')
+    assets = plan['assets']
+    glyphs = assets.get('glyphs') or {}
+    if not isinstance(glyphs, dict):
+        raise RenderError('Invalid glyph asset map')
+    out = _PREAMBLE.replace('PRESENTATION_PACKAGES', assets.get('texPreamble', ''))
+    out += r'\begin{document}' + '\n'
+    out += r'{\fontsize{20}{24}\selectfont\bfseries\color{ink}' + _text(plan['title'], glyphs) + r'\par}' + '\n'
+    trace: list[dict[str, Any]] = []
+    count = 0
+    section_index = 0
+
+    def block(value: dict[str, Any], path: str) -> str:
+        nonlocal count, section_index
+        kind = value['kind']
+        if kind == 'declaration':
+            d = value['value']
+            count += 1
+            page_break = r'\clearpage' + '\n' if d.get('newPage') and count > 1 else ''
+            return page_break + _declaration(d, count, glyphs, trace, path + '/declaration')
+        if kind == 'section':
+            section_index += 1
+            title = r'\PrintSection{' + str(section_index) + '}{' + _text(value['title'], glyphs) + '}\n'
+            return title + ''.join(block(c, f'{path}/child/{i}') for i, c in enumerate(value['children']))
+        if kind == 'inclusion':
+            return ''.join(block(c, f'{path}/child/{i}') for i, c in enumerate(value['children']))
+        if kind == 'paragraph':
+            return r'\PrintComment{' + _prose(value['text'], glyphs) + '}\n'
+        if kind == 'formula':
+            return _display(value['expr'], trace, path + '/expr', glyphs)
+        if kind == 'literal':
+            return r'\begin{quote}\ttfamily ' + _text(value['source']['text'], glyphs) + r'\end{quote}' + '\n'
+        raise RenderError(f'Unsupported document block: {kind}')
+
+    out += ''.join(block(b, f'block/{i}') for i, b in enumerate(plan['blocks']))
+    if count != len(plan['declarations']):
+        raise RenderError('Flat declaration index does not match ordered blocks')
+    return out + r'\end{document}' + '\n', trace
+
+
+def render_tex(plan: dict[str, Any]) -> str:
+    """Return a complete `.tex` document from a canonical planned document."""
+    return render_tex_with_trace(plan)[0]
+
+
+if __name__ == '__main__':
+    import argparse
+    import json
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description='Render a LeanPrint schema-3 plan to TeX')
+    parser.add_argument('input', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('trace', nargs='?', type=Path)
+    args = parser.parse_args()
+    result, events = render_tex_with_trace(json.loads(args.input.read_text()))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(result)
+    trace_path = args.trace or args.output.with_name(args.output.name + '.trace.json')
+    trace_path.parent.mkdir(parents=True, exist_ok=True)
+    trace_path.write_text(json.dumps(events, ensure_ascii=False, indent=2) + '\n')

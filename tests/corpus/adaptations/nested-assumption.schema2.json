@@ -1,0 +1,58 @@
+{
+  "schema": 2,
+  "mode": "pretty",
+  "title": "Nested quantified assumption regression",
+  "preamble": "",
+  "glyphs": {},
+  "declarations": [
+    {
+      "name": "nestedAssumptionProbe",
+      "title": "Nested quantified assumption",
+      "kind": "theorem",
+      "section": "",
+      "doc": "",
+      "leanType": "Prop",
+      "hasSorry": false,
+      "newPage": false,
+      "htmlMacros": {},
+      "type": {
+        "tex": "RAW → Q",
+        "logical": {
+          "kind": "scope",
+          "label": "If",
+          "assumptions": true,
+          "bindings": [
+            {
+              "id": "h",
+              "name": "h",
+              "type": {
+                "tex": "RAW",
+                "logical": {
+                  "kind": "scope",
+                  "label": "For every",
+                  "assumptions": false,
+                  "bindings": [
+                    {"id": "x", "name": "x", "nameTex": "x > 0", "type": {"tex": "\u211d"}, "isProp": false, "instance": false}
+                  ],
+                  "body": {
+                    "kind": "scope",
+                    "label": "There exists",
+                    "assumptions": false,
+                    "bindings": [
+                      {"id": "d", "name": "d", "nameTex": "d > 0", "type": {"tex": "\u211d"}, "isProp": false, "instance": false}
+                    ],
+                    "body": {"kind": "formula", "expr": {"tex": "0 < x < d"}}
+                  }
+                }
+              },
+              "bindingTex": "RAW",
+              "isProp": true,
+              "instance": false
+            }
+          ],
+          "body": {"kind": "formula", "expr": {"tex": "Q"}}
+        }
+      }
+    }
+  ]
+}

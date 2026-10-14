@@ -1,0 +1,476 @@
+import LeanPrint.Core.Model
+
+/-! Shared wording, grouping and display planning. Backends only choose physical
+widths, pagination, fonts and markup; they do not inspect Lean expressions. -/
+namespace LeanPrint.Core
+open Lean
+
+structure Policy where
+  universal : String := "For every"
+  existentialSingular : String := "There exists"
+  existentialPlural : String := "There exist"
+  assumption : String := "Assume that"
+  letLabel : String := "Let"
+  parameterLabel : String := "Parameters"
+  hypothesisLabel : String := "Hypotheses"
+  deriving Inhabited, ToJson, FromJson
+
+structure PlannedBinding where
+  id : String
+  tex : String
+  formula : Formula
+  typeTex : String
+  isProp : Bool
+  role : String
+  originalBinding : Binding
+  deriving Inhabited, ToJson, FromJson
+
+inductive PlannedLogical where
+  | formula (expr : Formula)
+  | scope (label : String) (assumptions : Bool) (bindings : Array PlannedBinding)
+      (continuation : String) (body : PlannedLogical) (compactBody joinNextScope : Bool)
+  | assumption (label : String) (bindings : Array PlannedBinding)
+      (premises : Array PlannedLogical) (continuation : String) (body : PlannedLogical)
+  | letBindings (label : String) (bindings : Array PlannedBinding) (body : PlannedLogical)
+  | group (role : GroupRole) (label : String) (children : Array PlannedLogical)
+  deriving Inhabited
+
+def GroupRole.wireName : GroupRole → String
+  | .sequence => "sequence" | .alternatives => "alternatives" | .equivalence => "equivalence"
+
+private def bindingPlan (b : Binding) : PlannedBinding :=
+  let isProp := b.kind != .variable
+  let f := if isProp then b.type else b.display
+  { id := b.id, tex := f.tex, formula := f, typeTex := b.type.tex, isProp
+    role := if isProp then "hypothesis" else "parameter", originalBinding := b }
+
+private def scopeLabel (policy : Policy) (header : ScopeHeader) (count : Nat) : String :=
+  if !header.label.isEmpty then header.label else
+  match header.kind with
+  | .universal => policy.universal
+  | .existential => if count == 1 then policy.existentialSingular else policy.existentialPlural
+  | .assumption => policy.assumption
+  | .custom => ""
+
+private def bindingUses (binding : Binding) (id : BinderId) : Bool :=
+  binding.type.references.contains id || binding.display.references.contains id ||
+    binding.value.any (·.references.contains id)
+
+private partial def logicalUses (logical : Logical) (id : BinderId) : Bool :=
+  match logical with
+  | .formula f => f.references.contains id
+  | .scope _ bindings body | .letBindings bindings body =>
+    bindings.any (bindingUses · id) || logicalUses body id
+  | .assumption _ bindings premises body =>
+    bindings.any (bindingUses · id) || premises.any (logicalUses · id) || logicalUses body id
+  | .group _ _ children => children.any (logicalUses · id)
+
+/-- Structural decisions are made once, before rendering. The source Logical
+tree is retained on the declaration and never overwritten by the plan. -/
+partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogical :=
+  match input with
+  | .formula f => .formula f
+  | .assumption header bindings premises body =>
+    .assumption (scopeLabel policy header bindings.size) (bindings.map bindingPlan)
+      (premises.map (planLogical · policy)) header.continuation (planLogical body policy)
+  | .letBindings bindings body =>
+    let shown := bindings.filter (fun b => b.kind == .variable || logicalUses body b.id ||
+      bindings.any (fun other => other.id != b.id && bindingUses other b.id)) |>.map fun b =>
+      let f := match b.value with
+        | none => b.display
+        | some value => { b.display with
+            tex := b.display.tex ++ " := " ++ value.tex
+            leanFallback := none, fragments := #[]
+            equation := some {
+              lhs := {tex := b.display.tex, leanFallback := b.display.leanFallback, fragments := b.display.fragments}
+              rhs := {tex := value.tex, leanFallback := value.leanFallback, fragments := value.fragments} } }
+      { bindingPlan b with tex := f.tex, formula := f }
+    if shown.isEmpty then planLogical body policy else
+      .letBindings policy.letLabel shown (planLogical body policy)
+  | .group role label children =>
+    if role == .sequence && children.size == 1 then planLogical children[0]! policy else
+      .group role label (children.map (planLogical · policy))
+  | .scope header bindings body => Id.run do
+    let assumption := header.kind == .assumption
+    let mut child := planLogical body policy
+    let mut continuation := header.continuation
+    if !assumption && continuation.isEmpty && header.inferContinuation then
+      match child with
+      | .group .sequence label children =>
+        if children.size > 1 && !label.isEmpty then
+          continuation := (if header.kind == .existential then "such that " else "") ++ label.toLower
+          child := .group .sequence "" children
+      | .formula _ | .scope .. =>
+        if header.kind == .existential then continuation := "such that"
+      | _ => pure ()
+    let compact := match child with | .formula _ => true | _ => false
+    let join := match child with | .scope _ false .. => !assumption | _ => false
+    return .scope (scopeLabel policy header bindings.size) assumption
+      (bindings.map bindingPlan) continuation child compact join
+
+partial def PlannedLogical.toJson : PlannedLogical → Json
+  | .formula expr => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson expr)]
+  | .scope label assumptions bindings continuation body compactBody joinNextScope => Json.mkObj [
+      ("kind", Lean.toJson "scope"), ("label", Lean.toJson label), ("assumptions", Lean.toJson assumptions),
+      ("bindings", Lean.toJson bindings), ("continuation", Lean.toJson continuation),
+      ("body", body.toJson), ("compactBody", Lean.toJson compactBody), ("joinNextScope", Lean.toJson joinNextScope)]
+  | .assumption label bindings premises continuation body => Json.mkObj [
+      ("kind", Lean.toJson "assumption"), ("label", Lean.toJson label),
+      ("bindings", Lean.toJson bindings), ("premises", Json.arr (premises.map PlannedLogical.toJson)),
+      ("continuation", Lean.toJson continuation), ("body", body.toJson)]
+  | .letBindings label bindings body => Json.mkObj [
+      ("kind", Lean.toJson "let"), ("label", Lean.toJson label), ("bindings", Lean.toJson bindings), ("body", body.toJson)]
+  | .group role label children => Json.mkObj [
+      ("kind", Lean.toJson "group"), ("role", Lean.toJson role.wireName), ("label", Lean.toJson label),
+      ("children", Json.arr (children.map PlannedLogical.toJson))]
+
+instance : ToJson PlannedLogical := ⟨PlannedLogical.toJson⟩
+
+structure PlannedField where
+  original : Field
+  body : PlannedLogical
+  inlineCandidate : Bool
+  deriving Inhabited
+
+structure PlannedParent where
+  original : Parent
+  fields : Array PlannedField
+  deriving Inhabited
+
+structure ContextRow where
+  label : String
+  bindings : Array PlannedBinding
+  deriving Inhabited, ToJson, FromJson
+
+structure PlannedDeclaration where
+  original : Declaration
+  occurrenceKey : String
+  context : Array PlannedBinding
+  contextRows : Array ContextRow
+  body : PlannedLogical
+  displayBody : PlannedLogical
+  equation : Option Formula
+  definitionLabel : String
+  presentation : Option PlannedLogical
+  fieldsLabel : String
+  fields : Array PlannedField
+  parents : Array PlannedParent
+  deriving Inhabited
+
+private def planField (field : Field) (policy : Policy) : PlannedField :=
+  let body := if field.isProp then planLogical field.type policy else .formula field.binding
+  { original := field, body, inlineCandidate := field.doc.isEmpty &&
+      (match body with | .formula _ => true | _ => false) }
+
+private def contextRows (bindings : Array PlannedBinding) (policy : Policy) : Array ContextRow := Id.run do
+  let mut rows : Array ContextRow := #[]
+  for binding in bindings do
+    let label := if binding.isProp then policy.hypothesisLabel else policy.parameterLabel
+    if let some previous := rows.back? then
+      if previous.label == label then
+        rows := rows.set! (rows.size - 1) {previous with bindings := previous.bindings.push binding}
+        continue
+    rows := rows.push {label, bindings := #[binding]}
+  return rows
+
+/-- Construct the defining equation once, inside all local-definition scopes.
+Its evidence retains both operands; a fallback never claims to be literal source. -/
+private partial def equationBody (lhs : Formula) : PlannedLogical → PlannedLogical
+  | .letBindings label bindings body => .letBindings label bindings (equationBody lhs body)
+  | .formula rhs => .formula {
+      tex := lhs.tex ++ " := " ++ rhs.tex
+      equation := some {
+        lhs := {tex := lhs.tex, leanFallback := lhs.leanFallback, fragments := lhs.fragments}
+        rhs := {tex := rhs.tex, leanFallback := rhs.leanFallback, fragments := rhs.fragments} }
+      provenance := .derived "definition-equation" #[]
+      references := lhs.references ++ rhs.references
+      display := true
+      evidence := some (Json.mkObj [("lhs", Lean.toJson lhs), ("rhs", Lean.toJson rhs)]) }
+  | body => body
+
+def planDeclaration (decl : Declaration) (policy : Policy := {})
+    (occurrencePath : String := "") : PlannedDeclaration :=
+  let fields := if decl.fieldPresentation.isEmpty then decl.fields else decl.fieldPresentation
+  let fields := if decl.parents.isEmpty then fields else fields.filter (!·.parent)
+  let body := planLogical (decl.definition.map (·.body) |>.getD decl.body) policy
+  let presentation := decl.definition.bind (·.presentation) |>.map (planLogical · policy)
+  let displayBody := match decl.definition with
+    | some definition => if definition.isProp then presentation.getD body else equationBody definition.lhs body
+    | none => body
+  let context := decl.context.map bindingPlan
+  let key := if decl.nodeKey.isEmpty then decl.id else decl.nodeKey
+  { original := decl, occurrenceKey := if occurrencePath.isEmpty then key else occurrencePath ++ "/" ++ key
+    context, contextRows := contextRows context policy
+    body, displayBody, presentation
+    equation := if decl.definition.any (!·.isProp) then
+      match displayBody with | .formula f => some f | _ => none
+      else none
+    definitionLabel := if decl.definition.any (·.isProp) then "means:" else ""
+    fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
+      else if fields.all (·.isProp) then "Additional conditions" else "Additional fields"
+    fields := fields.map (planField · policy)
+    parents := decl.parents.map fun p => {original := p, fields := p.fields.map (planField · policy)} }
+
+private def fieldJson (field : PlannedField) : Json := Json.mkObj [
+  ("id", Lean.toJson field.original.id), ("name", Lean.toJson field.original.name),
+  ("binderId", Lean.toJson field.original.binderId),
+  ("doc", Lean.toJson field.original.doc), ("isProp", Lean.toJson field.original.isProp),
+  ("body", Lean.toJson field.body), ("inlineCandidate", Lean.toJson field.inlineCandidate),
+  ("sources", Lean.toJson field.original.sources), ("evidence", Lean.toJson field.original)]
+
+def DeclarationKind.wireName : DeclarationKind → String
+  | .theorem => "theorem" | .definition => "definition" | .structure => "structure" | .literal => "literal"
+
+/-- Keys follow declaration identity and structural path, not displayed text.
+They are stable for an unchanged plan, not promised stable across arbitrary edits. -/
+private partial def identifyNodes (value : Json) (path : String) : Json :=
+  match value with
+  | .arr values => .arr (values.mapIdx fun i child => identifyNodes child s!"{path}/{i}")
+  | .obj fields =>
+    let result := Json.mkObj (fields.toList.map fun (key, child) =>
+      (key, if ["evidence", "logicalEvidence", "originalBinding", "provenance", "source"].contains key then child
+        else identifyNodes child (path ++ "/" ++ key)))
+    if (value.getObjVal? "kind").isOk || (value.getObjVal? "tex").isOk then
+      result.setObjVal! "nodeKey" (Lean.toJson path)
+    else result
+  | other => other
+
+private def sourceMetadata (decl : Declaration) : Json :=
+  let (availability, reason) := if decl.source.isSome then ("available", none) else
+    match decl.sourceAbsence with
+    | .unknown reason => ("unknown", some reason)
+    | .unavailable reason => ("unavailable", some reason)
+  Json.mkObj [("version", Lean.toJson (1 : Nat)), ("owner", Lean.toJson decl.owner),
+    ("availability", Lean.toJson availability), ("reason", Lean.toJson reason)]
+
+def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
+  let key := d.occurrenceKey
+  identifyNodes (Json.mkObj [
+  ("id", Lean.toJson d.original.id), ("name", Lean.toJson d.original.id),
+  ("nodeKey", Lean.toJson (if d.original.nodeKey.isEmpty then d.original.id else d.original.nodeKey)),
+  ("occurrenceKey", Lean.toJson d.occurrenceKey),
+  ("selectionKey", Lean.toJson d.original.selectionKey),
+  ("title", Lean.toJson d.original.title), ("kind", Lean.toJson d.original.kind.wireName),
+  ("sourceKind", Lean.toJson d.original.sourceKind),
+  ("section", Lean.toJson d.original.section), ("doc", Lean.toJson d.original.doc),
+  ("leanType", Lean.toJson d.original.leanType), ("hasSorry", Lean.toJson d.original.hasSorry),
+  ("newPage", Lean.toJson d.original.newPage),
+  ("htmlMacros", d.original.htmlMacros),
+  ("context", Lean.toJson d.context), ("body", Lean.toJson d.body),
+  ("contextRows", Lean.toJson d.contextRows), ("displayBody", Lean.toJson d.displayBody),
+  ("equation", Lean.toJson d.equation), ("definitionLabel", Lean.toJson d.definitionLabel),
+  ("fieldsLabel", Lean.toJson d.fieldsLabel),
+  ("signature", Lean.toJson d.original.signature),
+  ("lhs", Lean.toJson (d.original.definition.map (·.lhs))),
+  ("isProp", Lean.toJson (d.original.definition.map (·.isProp) |>.getD false)),
+  ("presentation", Lean.toJson d.presentation), ("fields", Json.arr (d.fields.map fieldJson)),
+  ("parents", Json.arr (d.parents.map fun p => Json.mkObj [
+    ("name", Lean.toJson p.original.name), ("type", Lean.toJson p.original.type),
+    ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map fieldJson))])),
+  ("source", Lean.toJson d.original.source), ("writtenAs", Lean.toJson d.original.writtenAs),
+  ("sourceMetadata", sourceMetadata d.original),
+  ("logicalEvidence", Lean.toJson d.original)]) key
+
+instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
+
+inductive PlannedBlock where
+  | declaration (value : PlannedDeclaration)
+  | paragraph (text : String)
+  | formula (value : Formula)
+  | literal (source : SourceSpan)
+  | section (id title : String) (level : Nat) (children : Array PlannedBlock)
+  | inclusion (id : String) (children : Array PlannedBlock)
+  deriving Inhabited
+
+partial def PlannedBlock.toJson : PlannedBlock → Json
+  | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", Lean.toJson value)]
+  | .paragraph text => Json.mkObj [("kind", Lean.toJson "paragraph"), ("text", Lean.toJson text)]
+  | .formula value => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson value)]
+  | .literal source => Json.mkObj [("kind", Lean.toJson "literal"), ("source", Lean.toJson source)]
+  | .section id title level children => Json.mkObj [
+      ("kind", Lean.toJson "section"), ("id", Lean.toJson id), ("title", Lean.toJson title),
+      ("level", Lean.toJson level), ("children", Json.arr (children.map PlannedBlock.toJson))]
+  | .inclusion id children => Json.mkObj [("kind", Lean.toJson "inclusion"), ("id", Lean.toJson id),
+      ("children", Json.arr (children.map PlannedBlock.toJson))]
+
+partial def PlannedBlock.declarations : PlannedBlock → Array PlannedDeclaration
+  | .declaration value => #[value]
+  | .section _ _ _ children | .inclusion _ children => children.flatMap PlannedBlock.declarations
+  | _ => #[]
+
+structure CoverageEntry where
+  selectionKey : String
+  declarationId : String
+  occurrenceKey : String
+  deriving Inhabited, ToJson, FromJson
+
+/-- `rendered` and `fallback` partition emitted declaration occurrences.
+Unavailable and omitted entries come only from explicit selection evidence. -/
+structure CoverageReport where
+  version : Nat := 1
+  selectionKnown : Bool
+  selected : Array Selection
+  rendered : Array CoverageEntry
+  fallback : Array CoverageEntry
+  unavailable : Array Selection
+  omitted : Array Selection
+  accountingComplete : Bool := false
+  deriving Inhabited, ToJson, FromJson
+
+def validateCoverage (report : CoverageReport) : Except String Unit := do
+  unless report.version == 1 do throw "Unsupported coverage contract version"
+  let emitted := report.rendered ++ report.fallback
+  let mut occurrences : Array String := #[]
+  for entry in emitted do
+    if entry.occurrenceKey.isEmpty || occurrences.contains entry.occurrenceKey then
+      throw s!"Duplicate or empty coverage occurrence: {entry.occurrenceKey}"
+    occurrences := occurrences.push entry.occurrenceKey
+  unless report.selectionKnown do
+    unless report.selected.isEmpty && report.unavailable.isEmpty && report.omitted.isEmpty do
+      throw "An unknown selection inventory cannot assert selected or omitted entries"
+    return
+  let mut keys : Array String := #[]
+  for selected in report.selected do
+    if selected.key.isEmpty || keys.contains selected.key then
+      throw s!"Duplicate or empty selection key: {selected.key}"
+    keys := keys.push selected.key
+    let emittedForSelection := emitted.filter (·.selectionKey == selected.key)
+    if selected.disposition == .render then
+      unless emittedForSelection.size == 1 do throw s!"Selection was not emitted exactly once: {selected.key}"
+      if let some id := selected.declarationId then
+        unless emittedForSelection[0]!.declarationId == id do throw s!"Selection declaration changed: {selected.key}"
+    else
+      unless emittedForSelection.isEmpty do throw s!"Unavailable/omitted selection was also emitted: {selected.key}"
+      unless selected.reason.any (!·.isEmpty) do throw s!"Missing selection disposition reason: {selected.key}"
+  for entry in emitted do
+    unless keys.contains entry.selectionKey do throw s!"Emitted occurrence was not selected: {entry.occurrenceKey}"
+  let unavailable := report.selected.filter (·.disposition == .unavailable)
+  let omitted := report.selected.filter (·.disposition == .omitted)
+  unless unavailable == report.unavailable && omitted == report.omitted do
+    throw "Unavailable/omitted inventory does not match selection dispositions"
+
+private partial def fragmentFallback : MathFragment → Bool
+  | .fallback .. => true
+  | .text _ => false
+  | .reference _ children | .group children => children.any fragmentFallback
+
+private def partFallback (part : FormulaPart) : Bool :=
+  part.leanFallback.isSome || part.fragments.any fragmentFallback
+
+private def formulaFallback (formula : Formula) : Bool :=
+  formula.leanFallback.isSome || formula.fragments.any fragmentFallback ||
+    formula.equation.any (fun e => partFallback e.lhs || partFallback e.rhs)
+
+private partial def logicalFallback : PlannedLogical → Bool
+  | .formula f => formulaFallback f
+  | .scope _ _ bindings _ body _ _ | .letBindings _ bindings body =>
+    bindings.any (fun b => formulaFallback b.formula) || logicalFallback body
+  | .assumption _ _ premises _ body => premises.any logicalFallback || logicalFallback body
+  | .group _ _ children => children.any logicalFallback
+
+private def declarationFallback (decl : PlannedDeclaration) : Bool :=
+  let common := decl.original.signature.any formulaFallback ||
+    decl.context.any (fun b => formulaFallback b.formula)
+  match decl.original.kind with
+  | .theorem | .definition => common || logicalFallback decl.displayBody ||
+      (!decl.definitionLabel.isEmpty && decl.original.definition.any (fun d => formulaFallback d.lhs))
+  | .structure => common || decl.fields.any (fun f => logicalFallback f.body) ||
+      decl.parents.any (fun p => formulaFallback p.original.type || p.original.components.any formulaFallback ||
+        p.fields.any (fun f => logicalFallback f.body))
+  | .literal => decl.original.writtenAs.any formulaFallback
+
+private def coverage (selections : Option (Array Selection)) (declarations : Array PlannedDeclaration) : CoverageReport := Id.run do
+  let mut rendered := #[]
+  let mut fallback := #[]
+  for decl in declarations do
+    let entry : CoverageEntry := {
+      selectionKey := decl.original.selectionKey
+      declarationId := decl.original.id, occurrenceKey := decl.occurrenceKey }
+    if declarationFallback decl then fallback := fallback.push entry else rendered := rendered.push entry
+  let selected := selections.getD #[]
+  let report : CoverageReport := {
+    selectionKnown := selections.isSome, selected, rendered, fallback
+    unavailable := selected.filter (·.disposition == .unavailable)
+    omitted := selected.filter (·.disposition == .omitted) }
+  return {report with accountingComplete := selections.isSome && (validateCoverage report).isOk}
+
+structure PlannedDocument where
+  title : String
+  assets : Assets
+  blocks : Array PlannedBlock
+  coverage : CoverageReport
+  diagnostics : Array Diagnostic := #[]
+  deriving Inhabited
+
+private def coverageJson (report : CoverageReport) : Json :=
+  (Lean.toJson report).setObjVal! "counts" (Json.mkObj [
+    ("selected", if report.selectionKnown then Lean.toJson report.selected.size else Json.null),
+    ("rendered", Lean.toJson report.rendered.size), ("fallback", Lean.toJson report.fallback.size),
+    ("unavailable", Lean.toJson report.unavailable.size), ("omitted", Lean.toJson report.omitted.size)])
+
+def PlannedDocument.toJson (doc : PlannedDocument) : Json := Json.mkObj [
+  ("schema", Lean.toJson (3 : Nat)), ("contractVersion", Lean.toJson (1 : Nat)),
+  ("title", Lean.toJson doc.title), ("assets", Lean.toJson doc.assets),
+  ("coverage", coverageJson doc.coverage),
+  ("diagnostics", Json.mkObj [("version", Lean.toJson (1 : Nat)), ("entries", Lean.toJson doc.diagnostics)]),
+  ("blocks", Json.arr (doc.blocks.map PlannedBlock.toJson)),
+  ("declarations", Lean.toJson (doc.blocks.flatMap PlannedBlock.declarations))]
+
+instance : ToJson PlannedDocument := ⟨PlannedDocument.toJson⟩
+
+partial def planBlock (input : Block) (policy : Policy) (path : String := "block") : PlannedBlock :=
+  match input with
+  | .declaration value => .declaration (planDeclaration value policy path)
+  | .paragraph text => .paragraph text
+  | .formula value => .formula value
+  | .literal source => .literal source
+  | .section id title level children => .section id title level
+      (children.mapIdx fun i child => planBlock child policy s!"{path}/section/{i}")
+  | .inclusion id children => .inclusion id
+      (children.mapIdx fun i child => planBlock child policy s!"{path}/inclusion/{i}")
+
+def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
+  let blocks := doc.blocks.mapIdx fun i block => planBlock block policy s!"document/{i}"
+  let report := coverage doc.selections (blocks.flatMap PlannedBlock.declarations)
+  let fallbackDiagnostics := report.fallback.map fun entry => {
+    severity := .warning, code := "presentation.fallback",
+    message := "This declaration occurrence contains generated Lean fallback."
+    selectionKey := if entry.selectionKey.isEmpty then none else some entry.selectionKey
+    occurrenceKey := some entry.occurrenceKey : Diagnostic }
+  let coverageDiagnostic := if report.selectionKnown then #[] else #[{
+    severity := .information, code := "coverage.selection_unknown",
+    message := "The input did not record a complete selection inventory; completeness cannot be established." : Diagnostic }]
+  { title := doc.title, assets := doc.assets, blocks, coverage := report,
+    diagnostics := doc.diagnostics ++ fallbackDiagnostics ++ coverageDiagnostic }
+
+/-- Occurrence identity is checked separately from declaration identity: the
+same declaration may intentionally appear several times in a document. -/
+def validateOccurrences (doc : PlannedDocument) : Except String Unit := do
+  let mut seen : Array String := #[]
+  for decl in doc.blocks.flatMap PlannedBlock.declarations do
+    if decl.occurrenceKey.isEmpty || seen.contains decl.occurrenceKey then
+      throw s!"Duplicate or empty document occurrence: {decl.occurrenceKey}"
+    seen := seen.push decl.occurrenceKey
+
+/-- Audit the selected-plan inventory against the actual emitted plan, without
+reconstructing or changing any mathematical presentation choices. -/
+def validatePlannedDocument (doc : PlannedDocument) : Except String Unit := do
+  validateOccurrences doc
+  validateCoverage doc.coverage
+  let declarations := doc.blocks.flatMap PlannedBlock.declarations
+  let expected := coverage (if doc.coverage.selectionKnown then some doc.coverage.selected else none) declarations
+  unless Lean.toJson expected == Lean.toJson doc.coverage do
+    throw "Coverage inventory does not describe the emitted plan"
+  for diagnostic in doc.diagnostics do
+    unless !diagnostic.code.isEmpty && !diagnostic.message.isEmpty do throw "Empty diagnostic code or message"
+    if let some occurrence := diagnostic.occurrenceKey then
+      unless declarations.any (·.occurrenceKey == occurrence) do
+        throw s!"Diagnostic references an unknown occurrence: {occurrence}"
+    if let some selection := diagnostic.selectionKey then
+      if doc.coverage.selectionKnown && !doc.coverage.selected.any (·.key == selection) then
+        throw s!"Diagnostic references an unknown selection: {selection}"
+  for entry in doc.coverage.fallback do
+    unless doc.diagnostics.any (fun d => d.code == "presentation.fallback" && d.occurrenceKey == some entry.occurrenceKey) do
+      throw s!"Fallback occurrence lacks its diagnostic: {entry.occurrenceKey}"
+
+end LeanPrint.Core

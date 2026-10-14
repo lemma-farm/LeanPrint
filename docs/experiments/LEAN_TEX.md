@@ -33,14 +33,23 @@ compact row is used only if its box width is strictly below the current
 `2\baselineskip`; otherwise the already planned full scope is printed.
 This measurement runs inside the current TeX context, including a narrow
 minipage. The semantic trace describes the planned nodes irrespective of
-which physical layout TeX chooses.
+which physical layout TeX chooses. Oversized display math keeps the same TeX
+leaf and uses a ragged inline-math paragraph, allowing TeX to break at its
+existing binary operators without shrinking. Nested scopes use the pinned
+AnalysisDefs strategy: one outer framed scope and nested list insets, so a
+long theorem can split across pages. Lean identity and field names retain
+the pinned blue `leanname` color; field captions use regular sans serif.
 
-`packages/verso/tests/RenderTeX.lean` checks typed scope/group traversal,
+`packages/verso/tests/RenderTeX.lean` checks typed scope/group/assumption traversal,
 explicit fallback, special-character escaping, a legitimate registered macro
 whose spelling resembles a former placeholder, and repeated declaration
 occurrences. A real LuaLaTeX PDF of that test extracted exact `∀ α → ℝ` in
-both Lean fallback and prose, and exact `x_<&>$` in prose and code. The
-canonical sample at `output/native/sample/` produced a one-page PDF without
-missing-glyph or overfull-box warnings. Its ten trace events match the
-independent Python renderer exactly. Full target PDF and archived layout
-checks are tracked by the target and corpus acceptance suites.
+Lean fallback, a declaration comment, and prose, and exact `x_<&>$` in prose,
+code, and literal source. A nested relative PDF output was also produced from
+a separate working directory. The canonical five-declaration sample at
+`output/native/sample/` produced a one-page PDF without missing-glyph or
+overfull-box warnings. Its 20 trace events match the independent Python
+renderer exactly. The native renderer passed all 25 archived TeX layout
+assertions, including a no-overflow long formula and a nine-scope, 90-leaf
+theorem spanning five PDF pages. Full target PDF checks are tracked by the
+target acceptance suite.

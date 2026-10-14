@@ -1,0 +1,15 @@
+name = "leanprint-slides"
+version = "0.1.0"
+defaultTargets = ["LeanPrintVersoSlides"]
+
+[[require]]
+name = "leanprint-verso"
+path = "../verso"
+
+[[require]]
+name = "verso-slides"
+git = "https://github.com/leanprover/verso-slides.git"
+rev = "5326d4f24c94604d8cd82257593aa51ccb0291f1"
+
+[[lean_lib]]
+name = "LeanPrintVersoSlides"

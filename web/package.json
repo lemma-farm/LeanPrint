@@ -1,0 +1,20 @@
+{
+  "name": "@leanprint/static-html",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:browser": "node ../scripts/build_browser_runtime.mjs",
+    "test": "node --test test_render.ts test_live.ts",
+    "test:live-integration": "node --test test_live_integration.ts"
+  },
+  "dependencies": {
+    "katex": "0.18.10"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

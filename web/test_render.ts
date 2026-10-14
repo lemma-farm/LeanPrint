@@ -1,0 +1,239 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {renderPlan, referenceTex} from './render.ts';
+
+const formula = (tex: string) => ({kind: 'formula', expr: {tex}});
+const declaration = (id: string, macros: Record<string, string>) => ({
+  id, name: id, kind: 'theorem', title: id, doc: '', leanType: '', hasSorry: false,
+  htmlMacros: macros, signature: null, displayBody: {
+    kind: 'scope', label: 'For every', continuation: 'satisfying', assumptions: false,
+    compactBody: true, joinNextScope: false,
+    bindings: [{id: `${id}.x`, formula: {tex: 'x : X'}}], body: formula('\\foo'),
+  },
+});
+
+test('per-declaration macros and planned compact layout never leak', () => {
+  const a = declaration('A', {'\\foo': 'a'});
+  const b = declaration('B', {});
+  const seen: string[] = [];
+  const {html, trace} = renderPlan({schema: 3, contractVersion: 1, title: 'Scope',
+    assets: {htmlMacros: {'\\foo': 'b'}},
+    blocks: [{kind: 'declaration', value: a}, {kind: 'declaration', value: b}],
+    declarations: [a, b]}, {
+    renderMath: (tex, _display, macros) => {
+      if (tex === '\\foo') {
+        seen.push(macros['\\foo']);
+        macros['\\foo'] = 'mutated by KaTeX';
+      }
+      return `<span>${tex}</span>`;
+    },
+  });
+  assert.deepEqual(seen, ['a', 'b']);
+  assert.equal((html.match(/class="logic-scope compact-body"/g) ?? []).length, 2);
+  assert.equal(trace.filter(event => event.kind === 'scope').length, 2);
+  assert.ok(html.includes('satisfying'));
+});
+
+test('unresolved formula requires explicit source fallback and escapes it', () => {
+  const d = declaration('Fallback', {});
+  d.displayBody.body = {kind: 'formula', expr: {tex: '', leanFallback: '<script>alert(1)</script> & Ω',
+    fragments: [{kind: 'reference', target: {id: '1_2', declaration: 'A&"B'}, children: []}]}} as any;
+  const plan = {schema: 3, contractVersion: 1, title: 'Fallback', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]};
+  const result = renderPlan(plan, {renderMath: tex => {
+    if (!tex) throw new Error('KaTeX called for fallback');
+    return `<span>${tex}</span>`;
+  }});
+  assert.ok(result.html.includes('&lt;script&gt;alert(1)&lt;/script&gt; &amp; Ω'));
+  assert.ok(!result.html.includes('<script>'));
+  assert.ok(result.html.includes('data-math-fragments='));
+  assert.ok(result.html.includes('A&amp;\\&quot;B') || result.html.includes('A&amp;\&quot;B'));
+  d.displayBody.body = formula('');
+  assert.throws(() => renderPlan(plan, {renderMath: () => ''}), /unresolved mathematical presentation/);
+  d.displayBody.body = formula('\\LeanCode{opaque}');
+  const macroPlan = {...plan, assets: {htmlMacros: {'\\LeanCode': '\\mathrm{#1}'}}};
+  const macrosSeen: Record<string, string>[] = [];
+  renderPlan(macroPlan, {renderMath: (_tex, _display, macros) => {
+    macrosSeen.push(macros);
+    return '<span>opaque</span>';
+  }});
+  assert.ok(macrosSeen.some(macros => macros['\\LeanCode'] === '\\mathrm{#1}'));
+});
+
+test('identical glyphs keep distinct explicit navigation identities', () => {
+  const fragment = (id: string) => [{kind: 'reference', target: {id, declaration: `D.${id}`},
+    children: [{kind: 'text', tex: 'x'}]}];
+  const d = declaration('Navigation', {});
+  d.displayBody.body = {kind: 'group', role: 'sequence', label: '', children: [
+    {kind: 'formula', expr: {tex: 'x', fragments: fragment('1_1')}},
+    {kind: 'formula', expr: {tex: 'x', fragments: fragment('2_2')}},
+  ]} as any;
+  const seen: [string, string[]][] = [];
+  renderPlan({schema: 3, contractVersion: 1, title: 'Navigation', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]}, {
+    interactiveReferences: true,
+    renderMath: (tex, _display, _macros, allowed) => {
+      if (tex.includes('htmlData')) seen.push([tex, [...(allowed ?? [])]]);
+      return `<span>${tex}</span>`;
+    },
+  });
+  assert.deepEqual(seen.map(x => x[1]), [['1_1'], ['2_2']]);
+  assert.ok(seen[0][0].includes('lean-ref=1_1'));
+  assert.ok(seen[1][0].includes('lean-ref=2_2'));
+  assert.throws(() => referenceTex(fragment('unsafe}')), /Invalid structured reference ID/);
+});
+
+test('nested-expression groups stop ancestor references without hiding child references', () => {
+  const fragments = [{kind: 'reference', target: {id: '102', declaration: 'Demo.f'}, children: [
+    {kind: 'text', tex: 'f('},
+    {kind: 'group', children: [{kind: 'text', tex: '1'}]},
+    {kind: 'text', tex: ')+'},
+    {kind: 'group', children: [{kind: 'reference',
+      target: {id: '120', declaration: null, bindingId: 'binder/x'},
+      children: [{kind: 'text', tex: 'x'}]}]},
+  ]}];
+  const result = referenceTex(fragments);
+  assert.equal(result.plain, 'f(1)+x');
+  assert.equal(result.hasStop, true);
+  assert.ok(result.tex.includes('htmlData{lean-stop=1}{1}'));
+  assert.ok(result.tex.includes('htmlData{lean-ref=120}{x}'));
+  assert.throws(() => referenceTex([{kind: 'text', tex: '\\htmlData{lean-ref=102}{x}'}]),
+    /Untrusted HTML annotation/);
+});
+
+test('interactive references reject HTML annotations smuggled through macro assets', () => {
+  const d = declaration('Macro', {});
+  const renderMath = (tex: string) => `<span>${tex}</span>`;
+  const plan = {schema: 3, contractVersion: 1, title: 'Macro',
+    assets: {htmlMacros: {'\\bad': '\\htmlData{lean-ref=102}{x}'}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]};
+  assert.throws(() => renderPlan(plan, {renderMath, interactiveReferences: true}),
+    /Untrusted HTML annotation in KaTeX macro/);
+  renderPlan(plan, {renderMath, interactiveReferences: false});
+  plan.assets.htmlMacros = {};
+  (d as any).htmlMacros = {'\\bad': '\\htmlData{lean-ref=102}{x}'};
+  assert.throws(() => renderPlan(plan, {renderMath, interactiveReferences: true}),
+    /Untrusted HTML annotation in declaration KaTeX macro/);
+});
+
+test('links are resolved per render instance from typed targets, with no default destination', () => {
+  const d = declaration('Links', {});
+  (d as any).occurrenceKey = 'document/0/Links';
+  d.displayBody.body = {kind: 'formula', expr: {tex: 'x', nodeKey: 'formula/1',
+    fragments: [{kind: 'reference', target: {id: '7', declaration: null,
+      bindingId: 'binder/x', occurrence: null}, children: [{kind: 'text', tex: 'x'}]}]}} as any;
+  const plan = {schema: 3, contractVersion: 1, title: 'Links', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]};
+  const seen: {tex: string; hrefs: string[]}[] = [];
+  const renderMath = (tex: string, _display: boolean, _macros: Record<string, string>,
+    _ids?: ReadonlySet<string>, _stop?: boolean, hrefs?: ReadonlySet<string>) => {
+    seen.push({tex, hrefs: [...(hrefs ?? [])]}); return '<span>x</span>';
+  };
+  renderPlan(plan, {renderMath, interactiveReferences: true});
+  assert.ok(seen.at(-1)?.tex.includes('htmlData{lean-ref=7}'));
+  assert.ok(!seen.at(-1)?.tex.includes('\\href'));
+  const contexts: unknown[] = [];
+  renderPlan(plan, {renderMath, resolveLink: (target, context) => {
+    assert.equal(target.bindingId, 'binder/x'); contexts.push(context); return '/one#x';
+  }});
+  assert.deepEqual(seen.at(-1)?.hrefs, ['/one#x']);
+  assert.ok(seen.at(-1)?.tex.includes('\\href{/one#x}'));
+  renderPlan(plan, {renderMath, resolveLink: () => '/two#x'});
+  assert.deepEqual(seen.at(-1)?.hrefs, ['/two#x']);
+  assert.equal((contexts[0] as any).occurrenceKey, 'document/0/Links');
+  assert.equal((contexts[0] as any).formulaNodeKey, 'formula/1');
+  assert.throws(() => renderPlan(plan, {renderMath, resolveLink: () => 'javascript:alert(1)'}), /unsafe href/);
+});
+
+test('occurrence keys distinguish repeated declaration IDs and mixed equations keep source fallback', () => {
+  const first = declaration('Repeated', {});
+  const second = declaration('Repeated', {});
+  (first as any).occurrenceKey = 'document/0/Repeated';
+  (second as any).occurrenceKey = 'document/1/Repeated';
+  second.displayBody.body = {kind: 'formula', expr: {
+    tex: 'f(x) := \\PrintUnsupported{Opaque}', leanFallback: null,
+    equation: {lhs: {tex: 'f(x)', leanFallback: null},
+      rhs: {tex: '\\PrintUnsupported{Opaque}', leanFallback: 'opaqueGeneratedLean'}},
+  }} as any;
+  const seen: string[] = [];
+  const {html, trace} = renderPlan({schema: 3, contractVersion: 1, title: 'Repeated',
+    assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: first}, {kind: 'declaration', value: second}],
+    declarations: [first, second]}, {
+    renderMath: tex => {seen.push(tex); return `<span>${tex}</span>`;},
+  });
+  assert.ok(html.includes('id="decl-document/0/Repeated"'));
+  assert.ok(html.includes('id="decl-document/1/Repeated"'));
+  assert.ok(html.includes('opaqueGeneratedLean'));
+  assert.ok(!seen.includes('f(x) := \\PrintUnsupported{Opaque}'));
+  assert.ok(seen.includes('f(x)'));
+  assert.deepEqual(trace.filter(e => e.kind === 'declaration').map(e => e.occurrenceKey),
+    ['document/0/Repeated', 'document/1/Repeated']);
+  assert.equal(trace.filter(e => e.kind === 'formula' && e.equation).length, 1);
+});
+
+test('escaped display delimiters stay prose while explicit inline math is typeset', () => {
+  const d = declaration('Prose', {});
+  (d as any).doc = 'Plain $x^2$ and `name` plus escaped \\$$x$$.';
+  const seen: string[] = [];
+  const {html} = renderPlan({schema: 3, contractVersion: 1, title: 'Prose', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]}, {
+    renderMath: tex => { seen.push(tex); return `<span class="math-token">${tex}</span>`; },
+  });
+  assert.deepEqual(seen.filter(tex => tex === 'x^2' || tex === 'x'), ['x^2']);
+  assert.ok(html.includes('escaped \\$$x$$.'));
+});
+
+test('unsupported plan contract versions fail before projection', () => {
+  const d = declaration('Version', {});
+  assert.throws(() => renderPlan({schema: 3, contractVersion: 2, title: 'Version',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+    {renderMath: tex => tex}), /contract version/);
+  assert.throws(() => renderPlan({schema: 3, title: 'Version',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+    {renderMath: tex => tex}), /contract version/);
+});
+
+test('theorem context precedes an assumption with canonical premise order and no summary duplicate', () => {
+  const d = declaration('Assumption', {});
+  (d as any).contextRows = [{label: 'Parameters', bindings: [
+    {id: 'decl/z', formula: {tex: 'z : Z'}}]}];
+  (d as any).displayBody = {kind: 'assumption', label: 'If',
+    bindings: [{id: 'proof/premise', formula: {tex: 'RAW quantified summary'}}],
+    premises: [{kind: 'scope', label: 'For every', continuation: '', bindings: [
+      {id: 'decl/x', formula: {tex: 'x : X'}}], compactBody: false, joinNextScope: false,
+      body: {kind: 'formula', expr: {tex: 'P(x)'}}}],
+    continuation: 'then', body: {kind: 'formula', expr: {tex: 'Q'}}};
+  const seen: string[] = [];
+  const {html, trace} = renderPlan({schema: 3, contractVersion: 1, title: 'Assumption',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+  {renderMath: tex => {seen.push(tex); return `<span class="test-math">${tex}</span>`;}});
+  assert.deepEqual(seen, ['z : Z', 'x : X', 'P(x)', 'Q']);
+  assert.ok(html.indexOf('<div class="declaration-context"')
+    < html.indexOf('<section class="logic-assumption"'));
+  assert.ok(html.indexOf('For every') < html.indexOf('then'));
+  assert.ok(!html.includes('RAW quantified summary'));
+  assert.deepEqual(trace.filter(e => e.kind === 'assumption').map(e => ({path: e.path,
+    binderIds: e.binderIds})), [{path: 'block/0/declaration/displayBody',
+    binderIds: ['proof/premise']}]);
+  assert.equal(trace[1].path, 'block/0/declaration/context/0/binding/0');
+});
+
+test('fallback fragment stays inside its surrounding math expression', () => {
+  const d = declaration('Fraction', {});
+  const expr = {tex: '\\frac{\\texttt{mystery x}}{2}', fragments: [
+    {kind: 'text', tex: '\\frac{'},
+    {kind: 'group', children: [{kind: 'fallback', tex: '\\texttt{mystery x}',
+      generatedLean: 'mystery x'}]},
+    {kind: 'text', tex: '}{2}'},
+  ]};
+  (d as any).displayBody = {kind: 'formula', expr};
+  const seen: string[] = [];
+  renderPlan({schema: 3, contractVersion: 1, title: 'Fraction', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+  {interactiveReferences: true, renderMath: tex => {seen.push(tex); return '<span>math</span>';}});
+  assert.equal(seen.length, 1);
+  assert.ok(seen[0].startsWith('\\frac{'));
+  assert.ok(seen[0].includes('\\htmlData{lean-stop=1}{\\texttt{mystery x}}'));
+  assert.ok(seen[0].endsWith('}{2}'));
+});

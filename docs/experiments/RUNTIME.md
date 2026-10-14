@@ -22,12 +22,14 @@ PDF corpus; its TeX styling is intentionally minimal.
 
 ## Contract implications
 
-The durable mathematical plan should include declaration identity from the
+The durable mathematical plan includes declaration identity from the
 qualified Lean name, binder identity from elaboration, formula TeX, literal
 source and provenance where available, and an explicit logical node union:
-formula, scope, group, and let. A scope carries its already chosen label,
-assumption status, ordered bindings, continuation, and child. A group carries
-role and ordered children. The Lean planner must decide guards, bounded
+formula, scope, assumption, group, and let. A scope carries its already chosen
+label, ordered bindings, continuation, and child. An assumption carries its
+ordered planned premises separately from proof-binder evidence; renderers
+never print the raw premise summary a second time. A group carries role and
+ordered children. The Lean planner must decide guards, bounded
 quantifiers, grouping and labels once. A backend should never inspect
 `fn.name`, reconstruct implication/binder structure, or hash displayed text
 for identity. The existing `_uniq.*` binder IDs are useful within one export,
@@ -84,11 +86,14 @@ The production emitters now consume the same schema-3 plan:
 `web/render.ts` exports `renderPlan`. Their CLIs emit independently observed
 ordered traces. Both require `contractVersion: 1` and reject absent or
 unsupported versions before projection. On the current
-`experiments/core/sample-plan.json`, the traces
-match exactly (ten events), the TeX compiles to a 92,923-byte PDF, and offline
-KaTeX HTML renders as a 1,469,040-byte standalone file. `tests/test_render.py` checks a separate fully specified
+`experiments/core/sample-plan.json`, the traces match exactly (20 events)
+and interactive KaTeX renders a fraction with a nested typed fallback as one
+compositional formula. The current TeX also compiles with `pdflatex` to a
+99,345-byte PDF. `tests/test_render.py` checks a separate fully specified
 theorem/definition/record/literal plan, including inherited fields,
-source fallback, macro assets, TeX compilation and trace equality.
+source fallback, theorem context rows, macro assets, TeX compilation and trace
+equality. Its Core-sample test checks assumption premise order and the nested
+fraction fallback against the independently emitted HTML trace.
 `web/test_render.ts` checks declaration macro scoping, escaped prose delimiters,
 typed navigation identity, occurrence keys, and explicit mixed-equation
 fallback. `web/live.ts` gates an unsaved source snapshot with monotone
@@ -99,7 +104,7 @@ The full pinned corpus has not yet been exported to schema 3 or compared for
 declaration/field/formula coverage. Visual PDF parity still needs rendered-page
 inspection. A local, task-specific browser library path let Playwright launch
 without modifying the system. `experiments/runtime/browser_probe.cjs` then
-opened the actual Core sample HTML at 360px and 1200px: three nested reference
+opened an earlier Core sample HTML at 360px and 1200px: three nested reference
 markers (102, 120, 121), zero KaTeX errors, and no document horizontal overflow
 at either width. The two identical printed `x` references produced distinct
 hover and click callbacks for IDs 120 and 121. This is a functional navigation
@@ -115,3 +120,28 @@ the layout behavior itself, not only the `compact-body`/`joined-scope` classes.
 `scripts/browser_review.mjs` is ready to measure and capture 360px/1200px
 screenshots of all eight target outputs; those outputs are not yet present in
 `output/targets`, so full-corpus visual judgment remains open.
+
+The opt-in browser mount uses the same HTML projection and KaTeX renderer
+inside each panel. `npm ci --prefix web` followed by
+`npm run --prefix web build:browser` succeeded when launched from `/tmp`,
+producing an approximately 1.7 MB self-contained IIFE (generated output,
+ignored by Git). On a fresh source-extracted held-out plan,
+`experiments/runtime/host_mount_probe.mjs` mounted three panels
+at once. Two host bindings resolved the same compiler-extracted binder to
+different `href`s and received their own preview/activation callbacks; the
+third had no destination or callbacks. All three rendered five declarations
+without KaTeX errors. The test verified shared styles, default omission of
+the redundant document H1, and that an obsolete dispose handle cannot remove
+a newer mount. The native Verso Manual opt-in two-panel browser probe also
+passed with full context rows, separate host actions, and preserved static
+fallback. Callback-only targets respond to Enter and Space, while linked
+targets retain native anchor keyboard behavior; the browser probe checks both
+and verifies focus attributes are restored on disposal. A separate browser
+probe on the actual `PrinterIntegration.literalBoundary` extraction observed a
+non-navigable group boundary and nested constant references, with zero KaTeX
+errors and the correct inner/outer target IDs. The full printer-integration
+plan currently needs its compiler-owned `\LeanCode` HTML macro asset for
+compositional fallback fragments; the renderer correctly rejects that missing
+asset rather than inventing one. This establishes a working per-instance host
+contract; it does not implement a graph or require an editor in the standalone
+document.

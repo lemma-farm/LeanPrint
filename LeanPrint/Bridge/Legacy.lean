@@ -1,0 +1,430 @@
+import LeanPrint.Core.Model
+import LeanPrint.Bridge.Navigation
+
+/-! A checked ingress for the schema-2 mathematical export. Semantic layout is
+already fixed by `LeanPrint.Bridge.LegacyDocument`; this module only transfers
+that structure into the typed, output-independent model. The complete legacy
+declaration remains explicit evidence. Missing literal spans are never inferred
+from Lean's pretty-printer. -/
+namespace LeanPrint.Bridge.Legacy
+open Lean LeanPrint.Core
+
+private def fail (path message : String) : Except String α :=
+  .error s!"{path}: {message}"
+
+private def member (j : Json) (key path : String) : Except String Json :=
+  match j.getObjVal? key with
+  | .ok value => .ok value
+  | .error _ => fail path s!"missing `{key}`"
+
+private def optional (j : Json) (key : String) : Option Json :=
+  (j.getObjVal? key).toOption
+
+private def string (j : Json) (path : String) : Except String String :=
+  match j with
+  | .str value => .ok value
+  | _ => fail path "expected string"
+
+private def boolean (j : Json) (path : String) : Except String Bool :=
+  match j with
+  | .bool value => .ok value
+  | _ => fail path "expected boolean"
+
+private def natural (j : Json) (path : String) : Except String Nat :=
+  match j.getNat? with
+  | .ok value => .ok value
+  | .error _ => fail path "expected natural number"
+
+private def array (j : Json) (path : String) : Except String (Array Json) :=
+  match j with
+  | .arr values => .ok values
+  | _ => fail path "expected array"
+
+private def requiredString (j : Json) (key path : String) : Except String String := do
+  string (← member j key path) s!"{path}.{key}"
+
+private def requiredBool (j : Json) (key path : String) : Except String Bool := do
+  boolean (← member j key path) s!"{path}.{key}"
+
+private def requiredArray (j : Json) (key path : String) : Except String (Array Json) := do
+  array (← member j key path) s!"{path}.{key}"
+
+private def optionalString (j : Json) (key path : String) : Except String (Option String) := do
+  match optional j key with
+  | none | some .null => return none
+  | some value => return some (← string value s!"{path}.{key}")
+
+private def optionalBool (j : Json) (key path : String) : Except String (Option Bool) := do
+  match optional j key with
+  | none | some .null => return none
+  | some value => return some (← boolean value s!"{path}.{key}")
+
+private def optionalArray (j : Json) (key path : String) : Except String (Array Json) := do
+  match optional j key with
+  | none | some .null => return #[]
+  | some value => array value s!"{path}.{key}"
+
+private def strings (j : Json) (path : String) : Except String (Array String) := do
+  let values ← array j path
+  values.mapIdxM fun i value => string value s!"{path}[{i}]"
+
+private def span (j : Json) (path : String) : Except String SourceSpan := do
+  let file ← requiredString j "file" path
+  let startByte ← natural (← member j "startByte" path) s!"{path}.startByte"
+  let endByte ← natural (← member j "endByte" path) s!"{path}.endByte"
+  let text ← requiredString j "text" path
+  if endByte < startByte || endByte - startByte != text.utf8ByteSize then
+    fail path "source byte range does not match its exact text"
+  else
+    return { file, startByte, endByte, text }
+
+private def optionalSpan (j : Json) (key path : String) : Except String (Option SourceSpan) := do
+  match optional j key with
+  | none | some .null => return none
+  | some value => return some (← span value s!"{path}.{key}")
+
+private def optionalOwner (j : Json) (path : String) : Except String (Option SourceOwner) := do
+  match optional j "sourceOwner" with
+  | none | some .null => return none
+  | some value =>
+    let moduleName ← requiredString value "module" s!"{path}.sourceOwner"
+    let declaration ← optionalString value "declaration" s!"{path}.sourceOwner"
+    let file ← optionalString value "file" s!"{path}.sourceOwner"
+    return some { moduleName, declaration, file }
+
+/-- A leaf with `leanSource` is generated pretty Lean, not literal author text.
+The schema-2 TeX itself does not state which printer rule made it, so its
+provenance is marked legacy and its raw expression is kept as evidence. -/
+private def formula (j : Json) (declaration path : String) : Except String Formula := do
+  match j with
+  | .str tex =>
+    let (tex, fragments) ← Navigation.extract tex
+    return { tex, fragments, provenance := .legacy s!"schema 2 string at {path}" }
+  | .obj _ =>
+    let rawTex ← requiredString j "tex" path
+    let (tex, fragments) ← match optional j "fragments" with
+      | some (.arr values) => do
+        let fragments ← values.mapM MathFragment.fromJson
+        if !fragments.isEmpty &&
+            String.join (fragments.toList.map MathFragment.plainTex) != rawTex then
+          fail path "structured fragments differ from printed TeX"
+        pure (rawTex, fragments)
+      | some _ => fail path "fragments must be an array"
+      | none => Navigation.extract rawTex
+    let fallback ← optionalString j "leanSource" path
+    let refs ← match optional j "references" with
+      | none => pure #[]
+      | some value => strings value s!"{path}.references"
+    let display := (← optionalBool j "display" path).getD false
+    let provenance := match fallback with
+      | some pretty => Origin.elaborated declaration pretty
+      | none => Origin.legacy s!"schema 2 printed expression at {path}"
+    let result : Formula := {
+      tex := tex
+      leanFallback := fallback
+      provenance := provenance
+      references := refs
+      fragments := fragments
+      display := display
+      evidence := some j
+    }
+    return result
+  | _ => fail path "expected mathematical formula object or string"
+
+/-- An empty ID is reserved for a display-only grouped binder whose schema-2
+record has no binding identity. Its original source binders remain in `sources`.
+Individual binders must have an ID. -/
+private def binding (j : Json) (declaration path : String) : Except String Binding := do
+  let sources ← optionalArray j "sources" path
+  let id ← match ← optionalString j "id" path with
+    | some id => pure id
+    | none =>
+      if !sources.isEmpty || optional j "bindingTex" != none &&
+          optional j "nameTex" == some (toJson "") then
+        pure ""
+      else fail path "individual binding has no ID"
+  let name := (← optionalString j "name" path).getD ""
+  let type ← formula (← member j "type" path) declaration s!"{path}.type"
+  let shown ← match ← optionalString j "bindingTex" path with
+    | some value => pure value
+    | none => requiredString j "nameTex" path
+  let displayInput := match optional j "bindingFragments" with
+    | some fragments => Json.mkObj [("tex", toJson shown), ("fragments", fragments)]
+    | none => toJson shown
+  let display ← formula displayInput declaration s!"{path}.bindingTex"
+  let prop ← requiredBool j "isProp" path
+  let inst ← requiredBool j "instance" path
+  let kind := if inst then BindingKind.instance else if prop then .hypothesis else .variable
+  let value ← match optional j "value" with
+    | none | some .null => pure none
+    | some value => pure (some (← formula value declaration s!"{path}.value"))
+  return { id, name, display, type, kind, value, sources }
+
+private def bindings (j : Json) (declaration path : String) : Except String (Array Binding) := do
+  let values ← array j path
+  values.mapIdxM fun i value => binding value declaration s!"{path}[{i}]"
+
+private def role (value path : String) : Except String GroupRole :=
+  match value with
+  | "sequence" => .ok .sequence
+  | "alternatives" => .ok .alternatives
+  | "equivalence" => .ok .equivalence
+  | _ => fail path s!"unsupported logical role `{value}`"
+
+private partial def hasNestedPremise : Logical → Bool
+  | .formula _ => false
+  | .group _ _ children => children.any hasNestedPremise
+  | .scope .. | .letBindings .. | .assumption .. => true
+
+private partial def logical (j : Json) (declaration path : String) : Except String Logical := do
+  match ← requiredString j "kind" path with
+  | "formula" =>
+    return .formula (← formula (← member j "expr" path) declaration s!"{path}.expr")
+  | "scope" =>
+    let label ← requiredString j "label" path
+    let assumptions ← requiredBool j "assumptions" path
+    let kind := if assumptions then ScopeKind.assumption
+      else if label == "For every" then .universal
+      else if label == "There exists" || label == "There exist" then .existential
+      else .custom
+    let continuation := (← optionalString j "continuation" path).getD ""
+    let rawBindings ← requiredArray j "bindings" path
+    let bs ← bindings (toJson rawBindings) declaration s!"{path}.bindings"
+    let body ← logical (← member j "body" path) declaration s!"{path}.body"
+    let header : ScopeHeader := {kind, label, continuation, inferContinuation := false}
+    if assumptions then
+      let premiseInputs ← match optional j "premises" with
+        | some value => array value s!"{path}.premises"
+        | none => rawBindings.mapIdxM fun i value => do
+          let typeJson ← member value "type" s!"{path}.bindings[{i}]"
+          match optional typeJson "logical" with
+          | some nested => pure nested
+          | none => pure <| Json.mkObj [("kind", toJson "formula"),
+              ("expr", typeJson)]
+      unless premiseInputs.size == bs.size do
+        fail path "assumption premises must match proof bindings"
+      let premises ← premiseInputs.mapIdxM fun i value =>
+        logical value declaration s!"{path}.premises[{i}]"
+      if premises.any hasNestedPremise then
+        return .assumption header bs premises body
+    return .scope header bs body
+  | "let" =>
+    let bs ← bindings (← member j "bindings" path) declaration s!"{path}.bindings"
+    let body ← logical (← member j "body" path) declaration s!"{path}.body"
+    return .letBindings bs body
+  | "group" =>
+    let r ← role (← requiredString j "role" path) s!"{path}.role"
+    let label ← requiredString j "label" path
+    let values ← requiredArray j "children" path
+    let children ← values.mapIdxM fun i value =>
+      logical value declaration s!"{path}.children[{i}]"
+    return .group r label children
+  | other => fail path s!"unsupported logical kind `{other}`"
+
+private def expressionLogical (j : Json) (declaration path : String) : Except String Logical := do
+  logical (← member j "logical" path) declaration s!"{path}.logical"
+
+private def field (j : Json) (declaration path : String) : Except String Field := do
+  let name ← requiredString j "name" path
+  let id := (← optionalString j "declarationName" path).getD name
+  let binderId ← optionalString j "id" path
+  let doc := (← optionalString j "doc" path).getD ""
+  let isProp ← requiredBool j "isProp" path
+  let type ← expressionLogical (← member j "type" path) declaration s!"{path}.type"
+  let shown ← match ← optionalString j "bindingTex" path with
+    | some value => pure value
+    | none => requiredString j "nameTex" path
+  let bindingInput := match optional j "bindingFragments" with
+    | some fragments => Json.mkObj [("tex", toJson shown), ("fragments", fragments)]
+    | none => toJson shown
+  let binding ← formula bindingInput declaration s!"{path}.binding"
+  let parent ← requiredBool j "parent" path
+  let sources ← (← optionalArray j "sources" path).mapIdxM fun i source =>
+    requiredString source "id" s!"{path}.sources[{i}]"
+  return { id, binderId, name, doc, isProp, binding, type, parent, sources }
+
+private def fields (j : Json) (declaration path : String) : Except String (Array Field) := do
+  let values ← array j path
+  values.mapIdxM fun i value => field value declaration s!"{path}[{i}]"
+
+private def parent (j : Json) (declaration path : String) : Except String Parent := do
+  let name ← requiredString j "name" path
+  let type ← formula (← member j "type" path) declaration s!"{path}.type"
+  let components ← match ← optionalString j "componentsTex" path with
+    | some value => if value.isEmpty then pure none else
+        pure (some (← formula (toJson value) declaration s!"{path}.componentsTex"))
+    | none => pure none
+  let fs ← fields (← member j "fields" path) declaration s!"{path}.fields"
+  return { name, type, components, fields := fs }
+
+private def parents (j : Json) (declaration path : String) : Except String (Array Parent) := do
+  let values ← array j path
+  values.mapIdxM fun i value => parent value declaration s!"{path}[{i}]"
+
+private def declaration (j : Json) (path : String) : Except String Core.Declaration := do
+  let id ← requiredString j "name" path
+  let title ← requiredString j "title" path
+  let kind ← match ← requiredString j "kind" path with
+    | "theorem" => pure DeclarationKind.theorem
+    | "definition" => pure .definition
+    | "structure" => pure .structure
+    | other => fail path s!"unsupported declaration kind `{other}`"
+  let sectionTitle ← requiredString j "section" path
+  let doc ← requiredString j "doc" path
+  let leanType ← requiredString j "leanType" path
+  let hasSorry ← requiredBool j "hasSorry" path
+  let newPage ← requiredBool j "newPage" path
+  let htmlMacros ← member j "htmlMacros" path
+  let typeJson ← member j "type" path
+  let inspectionType ← formula typeJson id s!"{path}.type"
+  let source ← optionalSpan j "sourceSpan" path
+  let owner ← optionalOwner j path
+  let mut context := #[]
+  let mut body : Logical := .formula inspectionType
+  let mut signature : Option Formula := none
+  let mut definition : Option Definition := none
+  let mut ps := #[]
+  let mut fs := #[]
+  let mut fieldPresentation := #[]
+  match kind with
+  | .theorem =>
+    body ← expressionLogical typeJson id s!"{path}.type"
+    if (← optionalBool j "hasNotation" path).getD false then
+      signature := some (← formula (← member j "nameTex" path) id s!"{path}.nameTex")
+  | .definition =>
+    let d ← member j "definition" path
+    context ← bindings (← member d "parameters" s!"{path}.definition") id s!"{path}.definition.parameters"
+    let lhs ← formula (← member d "lhs" s!"{path}.definition") id s!"{path}.definition.lhs"
+    signature := some lhs
+    let value ← member d "body" s!"{path}.definition"
+    body ← expressionLogical value id s!"{path}.definition.body"
+    let presentation ← match optional d "presentation" with
+      | none | some .null => pure none
+      | some value => pure (some (← expressionLogical value id s!"{path}.definition.presentation"))
+    let isProp ← requiredBool d "isProp" s!"{path}.definition"
+    let resultType ← match optional d "resultType" with
+      | none | some .null => pure none
+      | some value => pure (some (← formula value id s!"{path}.definition.resultType"))
+    definition := some { lhs, body, presentation, isProp, resultType }
+  | .structure =>
+    context ← bindings (← member j "parameters" path) id s!"{path}.parameters"
+    ps ← parents (← member j "parents" path) id s!"{path}.parents"
+    fs ← fields (← member j "fields" path) id s!"{path}.fields"
+    if let some value := optional j "fieldPresentation" then
+      fieldPresentation ← fields value id s!"{path}.fieldPresentation"
+    let lhs ← formula (← member j "lhs" path) id s!"{path}.lhs"
+    signature := some lhs
+    body := .formula lhs
+  | .literal => fail path "literal declarations belong to reference ingress"
+  let result : Core.Declaration := {
+    id, title, kind, «section» := sectionTitle,
+    doc, leanType, hasSorry, newPage, context, body,
+    signature, definition,
+    parents := ps, fields := fs, fieldPresentation, source, owner,
+    sourceAbsence := .unknown "The legacy export supplied no exact sourceSpan for this declaration",
+    htmlMacros := htmlMacros,
+    evidence := some j
+  }
+  return result
+
+/-- Schema-2 `section` is an ordered transition marker. Materialize its
+consecutive runs as document blocks so downstream renderers see structure. -/
+private def sectionBlocks (declarations : Array Core.Declaration) : Array Block := Id.run do
+  let mut result : Array Block := #[]
+  let mut activeTitle := ""
+  let mut active : Array Block := #[]
+  let mut serial := 0
+  for decl in declarations do
+    let title := decl.section
+    if title != activeTitle then
+      if !active.isEmpty then
+        result := result.push (.section s!"legacy-section-{serial}" activeTitle 1 active)
+        serial := serial + 1
+        active := #[]
+      activeTitle := title
+    if title.isEmpty then
+      result := result.push (.declaration decl)
+    else
+      active := active.push (.declaration decl)
+  if !active.isEmpty then
+    result := result.push (.section s!"legacy-section-{serial}" activeTitle 1 active)
+  return result
+
+/-- Strictly ingest a schema-2 pretty export. Unsupported structure is an
+explicit error; no renderer must reconstruct these semantics. -/
+def document (j : Json) : Except String Core.Document := do
+  let schema ← natural (← member j "schema" "document") "document.schema"
+  if schema != 2 then fail "document" s!"expected schema 2, got {schema}"
+  let mode ← requiredString j "mode" "document"
+  if mode != "pretty" then fail "document" s!"expected pretty mode, got `{mode}`"
+  let title ← requiredString j "title" "document"
+  let preamble ← requiredString j "preamble" "document"
+  let glyphs ← member j "glyphs" "document"
+  let ds ← requiredArray j "declarations" "document"
+  let declarations ← ds.mapIdxM fun i value => do
+    let d ← declaration value s!"document.declarations[{i}]"
+    return { d with selectionKey := s!"pretty/{i}" }
+  let blocks := sectionBlocks declarations
+  let selections := declarations.map fun d =>
+    { key := d.selectionKey, declarationId := some d.id : Selection }
+  return { title := title, assets := {texPreamble := preamble, glyphs := glyphs}, blocks := blocks, selections := some selections }
+
+/-- Literal reference export keeps each declaration's exact author slice. Its
+kind and structural preview remain in the raw evidence; the mathematical body
+is deliberately empty because literal Lean text is not TeX. -/
+private def referenceDeclaration (j : Json) (path : String) : Except String Core.Declaration := do
+  let id ← requiredString j "name" path
+  let legacyKind ← requiredString j "kind" path
+  let label ← requiredString j "label" path
+  let sourceText ← requiredString j "source" path
+  let some source ← optionalSpan j "sourceSpan" path
+    | fail path "reference declaration lacks exact source span"
+  if source.text != sourceText then fail path "source span differs from literal declaration text"
+  let doc ← requiredString j "doc" path
+  let leanType ← requiredString j "leanType" path
+  let hasSorry ← requiredBool j "hasSorry" path
+  let writtenText ← requiredString j "writtenAs" path
+  let owner ← optionalOwner j path
+  let writtenAs : Option Formula := if writtenText.isEmpty then none else
+    some { tex := writtenText, provenance := Origin.legacy s!"schema 1 annotation preview for {id}" }
+  let body : Logical := .formula { tex := "", provenance := .literal source, source := some source }
+  let result : Core.Declaration := {
+    id := id
+    nodeKey := s!"{id}@{source.file}:{source.startByte}"
+    title := if label.isEmpty then id else label
+    kind := .literal
+    sourceKind := legacyKind
+    doc := doc
+    leanType := leanType
+    hasSorry := hasSorry
+    body := body
+    source := some source
+    owner := owner
+    writtenAs := writtenAs
+    evidence := some j
+  }
+  return result
+
+def referenceDocument (j : Json) : Except String Core.Document := do
+  let schema ← natural (← member j "schema" "document") "document.schema"
+  if schema != 1 then fail "document" s!"expected reference schema 1, got {schema}"
+  let mode ← requiredString j "mode" "document"
+  if mode != "reference" then fail "document" s!"expected reference mode, got `{mode}`"
+  let title ← requiredString j "title" "document"
+  let htmlMacros ← member j "htmlMacros" "document"
+  let ds ← requiredArray j "declarations" "document"
+  let declarations ← ds.mapIdxM fun i value => do
+    let d ← referenceDeclaration value s!"document.declarations[{i}]"
+    return { d with selectionKey := s!"reference/{i}" }
+  let blocks := declarations.map Block.declaration
+  let selections := declarations.map fun d =>
+    { key := d.selectionKey, declarationId := some d.id : Selection }
+  return { title := title, assets := { htmlMacros := htmlMacros }, blocks := blocks, selections := some selections }
+
+def anyDocument (j : Json) : Except String Core.Document := do
+  match ← requiredString j "mode" "document" with
+  | "pretty" => document j
+  | "reference" => referenceDocument j
+  | other => fail "document" s!"unsupported mode `{other}`"
+
+end LeanPrint.Bridge.Legacy

@@ -1,0 +1,267 @@
+/** Pure HTML projection of a LeanPrint schema-3 plan.
+ *
+ * KaTeX is passed in by the caller so the same projection can run in a
+ * browser, a static builder, or a test without owning the live transport.
+ */
+import type {NavigationContext, NavigationTarget} from './navigation.ts';
+
+export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
+export type MathRenderer = (tex: string, display: boolean, macros: Record<string, string>,
+  allowedReferenceIds?: ReadonlySet<string>, allowStop?: boolean,
+  allowedHrefs?: ReadonlySet<string>) => string;
+export interface RenderOptions {
+  renderMath: MathRenderer;
+  css?: string;
+  interactiveReferences?: boolean;
+  resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined;
+}
+export interface RenderResult { html: string; trace: TraceEvent[] }
+export class RenderError extends Error {}
+
+export const escapeHtml = (value: string): string => String(value).replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[c]!);
+
+const HTML_ANNOTATION = /\\(?:htmlData|htmlId|htmlClass|htmlStyle|href)\b/;
+
+function safeHref(value: string): string {
+  const href = value.trim();
+  if (!href || /[\s{}\\<>"']/.test(href) || /^(?:javascript|data|vbscript):/i.test(href)
+      || (/^[A-Za-z][\w+.-]*:/.test(href) && !/^(?:https?|mailto):/i.test(href)))
+    throw new RenderError('Navigation host returned an unsafe href');
+  return href;
+}
+
+/** Encode only vetted structured fragments; no source TeX annotation parsing. */
+export function referenceTex(fragments: any[],
+  resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined,
+  context: NavigationContext = {}): {tex: string; plain: string; ids: Set<string>; hasStop: boolean; hrefs: Set<string>} {
+  const ids = new Set<string>();
+  const hrefs = new Set<string>();
+  let hasStop = false;
+  const visit = (items: any[]): {tex: string; plain: string} => {
+    let tex = '', plain = '';
+    for (const item of items) {
+      if (item?.kind === 'text' && typeof item.tex === 'string') {
+        // Interactive KaTeX trust is reserved for wrappers created from typed
+        // fragments. A raw text fragment cannot supply its own HTML annotation.
+        if (HTML_ANNOTATION.test(item.tex))
+          throw new RenderError('Untrusted HTML annotation in mathematical text fragment');
+        tex += item.tex; plain += item.tex;
+      } else if (item?.kind === 'reference' && Array.isArray(item.children)) {
+        const id = item.target?.id;
+        if (typeof id !== 'string' || !/^[0-9_]+$/.test(id))
+          throw new RenderError('Invalid structured reference ID');
+        ids.add(id);
+        const child = visit(item.children);
+        const wrapped = `\\htmlData{lean-ref=${id}}{${child.tex}}`;
+        const href = resolveLink?.(item.target as NavigationTarget, context);
+        if (href != null) {
+          const safe = safeHref(href);
+          hrefs.add(safe);
+          tex += `\\href{${safe}}{${wrapped}}`;
+        } else tex += wrapped;
+        plain += child.plain;
+      } else if (item?.kind === 'group' && Array.isArray(item.children)) {
+        const child = visit(item.children);
+        hasStop = true;
+        tex += `\\htmlData{lean-stop=1}{${child.tex}}`;
+        plain += child.plain;
+      } else if (item?.kind === 'fallback' && typeof item.tex === 'string'
+          && typeof item.generatedLean === 'string') {
+        if (HTML_ANNOTATION.test(item.tex))
+          throw new RenderError('Untrusted HTML annotation in mathematical fallback fragment');
+        hasStop = true;
+        tex += `\\htmlData{lean-stop=1}{${item.tex}}`;
+        plain += item.tex;
+      } else {
+        throw new RenderError('Invalid mathematical reference fragment');
+      }
+    }
+    return {tex, plain};
+  };
+  return {...visit(fragments), ids, hasStop, hrefs};
+}
+
+/** A renderer never follows expr arguments or reinterprets a connective. */
+export function renderPlan(plan: any, options: RenderOptions): RenderResult {
+  if (plan?.schema !== 3) throw new RenderError('Expected LeanPrint plan schema 3');
+  if (plan.contractVersion !== 1) throw new RenderError('Unsupported LeanPrint plan contract version');
+  if (!options?.renderMath) throw new RenderError('A KaTeX renderer is required');
+  const macros = plan.assets?.htmlMacros ?? {};
+  if (typeof macros !== 'object' || Array.isArray(macros)) throw new RenderError('Invalid HTML macro asset map');
+  const validMacros: Record<string, string> = {};
+  for (const [name, value] of Object.entries(macros)) {
+    if (!/^\\[A-Za-z]+$/.test(name) || typeof value !== 'string') throw new RenderError(`Invalid KaTeX macro ${name}`);
+    if ((options.interactiveReferences || options.resolveLink) && HTML_ANNOTATION.test(value))
+      throw new RenderError(`Untrusted HTML annotation in KaTeX macro ${name}`);
+    validMacros[name] = value;
+  }
+  const trace: TraceEvent[] = [];
+  let currentMacros = validMacros;
+  let currentDeclaration: {id: string; occurrenceKey: string} | null = null;
+  let declarationCount = 0;
+  const math = (expr: any, display: boolean, path: string): string => {
+    const tex = typeof expr === 'string' ? expr : typeof expr?.tex === 'string' ? expr.tex : '';
+    const leanFallback = typeof expr?.leanFallback === 'string' ? expr.leanFallback : null;
+    const equation = expr?.equation && typeof expr.equation === 'object' ? expr.equation : null;
+    if (!tex && leanFallback === null && !equation)
+      throw new RenderError(`Missing or unresolved mathematical presentation at ${path}`);
+    const event: TraceEvent = {kind: 'formula', path, tex, leanFallback};
+    if (equation) event.equation = Object.fromEntries(['lhs', 'rhs'].map(side => [side, {
+      tex: equation[side]?.tex ?? '', leanFallback: equation[side]?.leanFallback ?? null,
+    }]));
+    trace.push(event);
+    const renderPart = (part: any, partDisplay: boolean): string => {
+      const partTex = typeof part?.tex === 'string' ? part.tex : '';
+      const fallback = typeof part?.leanFallback === 'string' ? part.leanFallback : null;
+      if (!partTex && fallback === null)
+        throw new RenderError(`Missing or unresolved mathematical presentation at ${path}`);
+      const hasFragments = Array.isArray(part?.fragments) && part.fragments.length > 0;
+      const fragments = hasFragments ? ` data-math-fragments="${escapeHtml(JSON.stringify(part.fragments))}"` : '';
+      const context: NavigationContext = {declarationId: currentDeclaration?.id ?? null,
+        occurrenceKey: currentDeclaration?.occurrenceKey ?? null, formulaPath: path,
+        formulaNodeKey: part?.nodeKey ?? expr?.nodeKey ?? null,
+        source: part?.source ?? expr?.source ?? null};
+      const contextAttribute = hasFragments ? ` data-math-context="${escapeHtml(JSON.stringify(context))}"` : '';
+      const tag = partDisplay ? 'div' : 'span';
+      if (fallback !== null) {
+        const source = `<code class="lean-fallback${partDisplay ? ' display' : ''}">${escapeHtml(fallback)}</code>`;
+        return fragments ? `<${tag} class="math-with-fragments"${fragments}${contextAttribute}>${source}</${tag}>` : source;
+      }
+      // KaTeX mutates its macro dictionary while expanding; scope every formula.
+      const reference = hasFragments && (options.interactiveReferences || options.resolveLink)
+        ? referenceTex(part.fragments, options.resolveLink, context) : null;
+      if (reference && reference.plain !== partTex)
+        throw new RenderError(`Reference fragments do not match formula TeX at ${path}`);
+      const rendered = options.renderMath(reference?.tex ?? partTex, partDisplay, {...currentMacros},
+        reference?.ids, reference?.hasStop, reference?.hrefs);
+      return fragments ? `<${tag} class="math-with-fragments"${fragments}${contextAttribute}>${rendered}</${tag}>` : rendered;
+    };
+    if (equation) return `<div class="equation-parts">${renderPart(equation.lhs, false)}<span class="equation-sign">${options.renderMath('\\mathrel{:=}', false, {...currentMacros})}</span>${renderPart(equation.rhs, false)}</div>`;
+    return renderPart(expr, display);
+  };
+  const prose = (value: string): string => {
+    const tokens = /(`[^`]+`|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))/g;
+    return value.split(tokens).map((part, i) => {
+      if (i % 2 === 0) return escapeHtml(part).replace(/\n\n+/g, '</p><p>');
+      if (part.startsWith('`')) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+      const display = part.startsWith('$$');
+      const tex = part.slice(display ? 2 : 1, display ? -2 : -1);
+      return options.renderMath(tex, display, {...currentMacros});
+    }).join('');
+  };
+  const logical = (node: any, path: string): string => {
+    switch (node?.kind) {
+      case 'formula':
+        return `<div class="formula">${math(node.expr, true, `${path}/expr`)}</div>`;
+      case 'let': {
+        trace.push({kind: 'let', path, label: node.label, binderIds: node.bindings.map((b: any) => b.id)});
+        const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
+        return `<p class="logic-binders"><strong>${escapeHtml(node.label)}</strong> ${bindings.join('<span class="math-separator">; </span>')}</p>${logical(node.body, `${path}/body`)}`;
+      }
+      case 'assumption': {
+        trace.push({kind: 'assumption', path, label: node.label,
+          continuation: node.continuation, binderIds: node.bindings.map((b: any) => b.id)});
+        const premises = node.premises.map((premise: any, i: number) =>
+          logical(premise, `${path}/premise/${i}`)).join('');
+        const continuation = node.continuation
+          ? `<p class="logic-continuation">${escapeHtml(node.continuation)}</p>` : '';
+        return `<section class="logic-assumption"><p class="logic-binders"><strong>${escapeHtml(node.label)}</strong></p><div class="assumption-premises">${premises}</div>${continuation}<div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
+      }
+      case 'scope': {
+        trace.push({kind: 'scope', path, label: node.label, continuation: node.continuation,
+          binderIds: node.bindings.map((b: any) => b.id)});
+        const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
+        const continuation = node.continuation ? ` <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
+        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><strong>${escapeHtml(node.label)}</strong> ${bindings.join('<span class="math-separator">; </span>')}${continuation}</p><div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
+      }
+      case 'group': {
+        if (!['sequence', 'alternatives', 'equivalence'].includes(node.role) || !Array.isArray(node.children) || !node.children.length)
+          throw new RenderError(`Unsupported group at ${path}`);
+        trace.push({kind: 'group', path, role: node.role, label: node.label});
+        return `<section class="logic-group" data-role="${escapeHtml(node.role)}"><div class="logic-label">${escapeHtml(node.label)}</div><ol class="logic-branches">${node.children.map((child: any, i: number) => `<li class="logic-branch">${logical(child, `${path}/child/${i}`)}</li>`).join('')}</ol></section>`;
+      }
+      default:
+        throw new RenderError(`Unsupported logical node at ${path}: ${node?.kind}`);
+    }
+  };
+  const context = (rows: any[], path: string): string => rows.map((row, i) =>
+    `<div class="declaration-context"><span class="logic-label">${escapeHtml(row.label)}</span>${row.bindings.map((b: any, j: number) => `<span>${math(b.formula, false, `${path}/${i}/binding/${j}`)}</span>`).join('')}</div>`).join('');
+  const field = (value: any, path: string): string => {
+    trace.push({kind: 'field', path, id: value.id});
+    const doc = value.doc ? `<p class="field-doc">${prose(value.doc)}</p>` : '';
+    return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}"><h3>${escapeHtml(value.name)}</h3>${doc}<div class="field-body">${logical(value.body, `${path}/body`)}</div></section>`;
+  };
+  const declaration = (d: any, path: string): string => {
+    declarationCount++;
+    const occurrenceKey = d.occurrenceKey ?? d.id;
+    currentDeclaration = {id: d.id, occurrenceKey};
+    trace.push({kind: 'declaration', path, id: d.id, occurrenceKey});
+    const scopedMacros: Record<string, string> = {...validMacros};
+    for (const [name, value] of Object.entries(d.htmlMacros ?? {})) {
+      if (!/^\\[A-Za-z]+$/.test(name) || typeof value !== 'string') throw new RenderError(`Invalid declaration KaTeX macro ${name}`);
+      if ((options.interactiveReferences || options.resolveLink) && HTML_ANNOTATION.test(value))
+        throw new RenderError(`Untrusted HTML annotation in declaration KaTeX macro ${name}`);
+      scopedMacros[name] = value;
+    }
+    currentMacros = scopedMacros;
+    const signature = d.signature ? `<div class="declaration-signature"><span>Notation</span> ${math(d.signature, false, `${path}/signature`)}</div>` : '';
+    let body = '';
+    if (d.kind === 'literal') {
+      if (d.writtenAs) body += `<div class="formula">${math(d.writtenAs, true, `${path}/writtenAs`)}</div>`;
+      if (d.source) body += `<pre class="notation-source">${escapeHtml(d.source.text)}</pre>`;
+    } else if (d.kind === 'theorem') {
+      body = context(d.contextRows ?? [], `${path}/context`)
+        + logical(d.displayBody, `${path}/displayBody`);
+    } else if (d.kind === 'definition') {
+      body = context(d.contextRows ?? [], `${path}/context`);
+      if (d.definitionLabel) {
+        if (d.lhs) body += `<div class="formula">${math(d.lhs, true, `${path}/lhs`)}</div>`;
+        body += `<p class="means">${escapeHtml(d.definitionLabel)}</p>`;
+      }
+      body += logical(d.displayBody, `${path}/displayBody`);
+    } else if (d.kind === 'structure') {
+      body = context(d.contextRows ?? [], `${path}/context`);
+      for (const [i, parent] of d.parents.entries()) {
+        body += `<section class="structure-parent"><div class="parent-heading"><span class="means">Extends</span> ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
+        if (parent.components) body += ` <span class="logic-label">with fields</span> ${math(parent.components, false, `${path}/parent/${i}/components`)}`;
+        body += '</div><div class="inherited-fields"><p>Inherited fields</p>';
+        body += parent.fields.map((f: any, j: number) => field(f, `${path}/parent/${i}/field/${j}`)).join('');
+        body += '</div></section>';
+      }
+      if (d.fields.length) body += `<p class="structure-fields-label logic-label">${escapeHtml(d.fieldsLabel ?? '')}</p>`;
+      body += d.fields.map((f: any, i: number) => field(f, `${path}/field/${i}`)).join('');
+    } else {
+      throw new RenderError(`Unsupported declaration kind: ${d.kind}`);
+    }
+    const doc = d.doc ? `<p class="declaration-doc">${prose(d.doc)}</p>` : '';
+    const source = d.source ? `<details class="lean-source"><summary>Lean source</summary><pre>${escapeHtml(d.source.text)}</pre></details>`
+      : d.leanType ? `<details class="lean-source"><summary>Lean type</summary><pre>${escapeHtml(d.leanType)}</pre></details>` : '';
+    currentMacros = validMacros;
+    currentDeclaration = null;
+    return `<section class="leanprint-declaration" id="decl-${escapeHtml(occurrenceKey)}" data-declaration-id="${escapeHtml(d.id)}" data-occurrence-key="${escapeHtml(occurrenceKey)}"><div class="declaration-heading"><div class="declaration-kind">${escapeHtml(d.kind)}${d.hasSorry ? ' · contains a proof placeholder' : ''}</div><h2>${escapeHtml(d.title)}</h2></div>${doc}${signature}${body}${source}</section>`;
+  };
+  const block = (value: any, path: string): string => {
+    switch (value?.kind) {
+      case 'declaration': return declaration(value.value, `${path}/declaration`);
+      case 'section': {
+        const level = Math.min(6, Math.max(1, value.level + 1));
+        return `<section class="document-section" id="${escapeHtml(value.id)}"><h${level}>${escapeHtml(value.title)}</h${level}>${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`)).join('')}</section>`;
+      }
+      case 'inclusion': return `<section class="document-inclusion" data-inclusion-id="${escapeHtml(value.id)}">${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`)).join('')}</section>`;
+      case 'paragraph': return `<p class="section-prose">${prose(value.text)}</p>`;
+      case 'formula': return `<div class="formula">${math(value.expr, true, `${path}/expr`)}</div>`;
+      case 'literal': return `<pre class="notation-source">${escapeHtml(value.source.text)}</pre>`;
+      default: throw new RenderError(`Unsupported document block at ${path}: ${value?.kind}`);
+    }
+  };
+  const contents = plan.blocks.map((b: any, i: number) => block(b, `block/${i}`)).join('');
+  if (declarationCount !== plan.declarations.length)
+    throw new RenderError('Flat declaration index does not match ordered blocks');
+  const css = options.css ?? '';
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
+  return {html, trace};
+}
+
+const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field.field-inline{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:1 1 auto;min-width:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;

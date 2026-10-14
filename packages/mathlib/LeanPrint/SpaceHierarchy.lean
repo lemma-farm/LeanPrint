@@ -1,0 +1,213 @@
+import LeanPrint.Mathematics
+
+/-! Read compatible analytic structures as spaces, rather than an implementation
+list of typeclasses. The original telescope remains in the semantic export. -/
+open Lean Meta LeanTeX
+namespace LeanPrint.SpaceHierarchy
+
+private def textOf (e : Expr) : LatexPrinterM Tex := return (← latexPP e).render.1
+
+@[latex_pp_app any] def measurableOrUniform : LatexAppPrinter := fun f args _ => do
+  let name := f.constName?.getD .anonymous
+  unless [``MeasurableSpace, ``UniformSpace, ``NormedField].contains name && args.size == 1 do failure
+  let x ← textOf args[0]!
+  return (LatexData.ofText (x ++ (if name == ``MeasurableSpace then
+    "\\text{ is a measurable space}" else if name == ``NormedField then
+    "\\text{ carries a normed field structure}" else "\\text{ carries a uniformity}")) 0 (.NonAssoc 0) (.NonAssoc 0))
+
+private def extraStructure (x : Expr) : LatexPrinterM Tex := do
+  let ty ← inferType x
+  let args := ty.getAppArgs
+  if ty.getAppFn.isConstOf ``UniformSpace && args.size == 1 then
+    return (← textOf x) ++ "\\text{ a uniformity on }" ++ (← textOf args[0]!)
+  if ty.getAppFn.isConstOf ``CompleteSpace && args.size == 2 then
+    return (← textOf args[0]!) ++ "\\text{ complete for }" ++ (← textOf args[1]!)
+  return ← textOf ty
+
+private def project (name : Name) (args : Array Expr) : MetaM Expr :=
+  mkAppOptM name (args.map some)
+
+/-- `NormedSpace` is also Mathlib's compatibility class for seminormed
+spaces; its name alone is not evidence that the norm separates points. -/
+@[latex_pp_app any] def vectorSpaceClass : LatexAppPrinter := fun f args _ => do
+  let name := f.constName?.getD .anonymous
+  unless [``NormedSpace, ``InnerProductSpace].contains name && args.size == 4 do failure
+  let carrier := args[1]!
+  let group? ← try
+      pure (some (← synthInstance (← mkAppM ``NormedAddCommGroup #[carrier])))
+    catch _ => pure none
+  let separated ← match group? with
+    | none => pure false
+    | some group => do
+      let parent ← project ``NormedAddCommGroup.toSeminormedAddCommGroup #[carrier, group]
+      isDefEq args[3]! parent
+  let adjective := if name == ``NormedSpace then
+      (if separated then "normed vector space" else "seminormed vector space")
+    else if separated then "inner product space" else "space with a positive semidefinite inner product"
+  return (LatexData.ofText ((← textOf carrier) ++ "\\text{ is a " ++ adjective ++
+    " over }" ++ (← textOf args[0]!)) 0 (.NonAssoc 0) (.NonAssoc 0))
+
+private def seminormedUniform (carrier group : Expr) : MetaM Expr := do
+  let pseudo ← project ``SeminormedAddCommGroup.toPseudoMetricSpace #[carrier, group]
+  project ``PseudoMetricSpace.toUniformSpace #[carrier, pseudo]
+
+private structure Space where
+  carrier : Expr
+  scalar : Option Expr
+  description : String
+  consumed : Array Nat
+  deriving Inhabited
+
+/-- Only absorb a parent structure when it is the actual one used by the
+stronger class. In particular, completeness for a different uniformity cannot
+turn the displayed normed space into a Banach space. Seminormed structures do
+not imply separation, even when complete. -/
+private def describe (bound : Array (Expr × Bool)) (carrierIndex : Nat) :
+    LatexPrinterM (Option Space) := do
+  let carrier := bound[carrierIndex]!.1
+  let mut groupIndex := none
+  let mut separated := false
+  for name in [``NormedAddCommGroup, ``SeminormedAddCommGroup] do
+    for i in [:bound.size] do
+      let ty ← inferType bound[i]!.1
+      if ty.getAppFn.isConstOf name && ty.getAppArgs[0]? == some carrier then
+        groupIndex := some i
+        separated := name == ``NormedAddCommGroup
+        break
+    if groupIndex.isSome then break
+  let some gi := groupIndex | return none
+  let group := bound[gi]!.1
+  let seminorm ← if separated then
+      project ``NormedAddCommGroup.toSeminormedAddCommGroup #[carrier, group]
+    else pure group
+  let mut vectorIndex := none
+  let mut inner := false
+  -- Prefer a separated inner-product structure. An independently supplied
+  -- scalar action, seminorm or scalar-field structure remains explicit.
+  for name in [``InnerProductSpace, ``NormedSpace] do
+    if name == ``InnerProductSpace && !separated then continue
+    for i in [:bound.size] do
+      let ty ← inferType bound[i]!.1
+      let args := ty.getAppArgs
+      if ty.getAppFn.isConstOf name && args.size == 4 && args[1]! == carrier then
+        unless ← isDefEq args[3]! seminorm do continue
+        if args[0]!.isConstOf ``Real || args[0]!.isConstOf ``Complex then
+          let canonical ← withLCtx (← getLCtx) #[] <| synthInstance (← inferType args[2]!)
+          unless ← isDefEq canonical args[2]! do continue
+        vectorIndex := some i
+        inner := name == ``InnerProductSpace
+        break
+    if vectorIndex.isSome then break
+  let mut consumed := #[carrierIndex, gi]
+  let mut scalar := none
+  if let some vi := vectorIndex then
+    consumed := consumed.push vi
+    let vector := bound[vi]!.1
+    let args := (← inferType vector).getAppArgs
+    scalar := some args[0]!
+    if inner then
+      let normed ← project ``InnerProductSpace.toNormedSpace (args.push vector)
+      for i in [:bound.size] do
+        unless consumed.contains i do
+          let x := bound[i]!.1
+          if (← inferType x).getAppFn.isConstOf ``NormedSpace then
+            if ← isDefEq (← inferType x) (← inferType normed) then
+              if ← isDefEq x normed then consumed := consumed.push i
+  let uniform ← seminormedUniform carrier seminorm
+  let mut complete := false
+  for i in [:bound.size] do
+    let ty ← inferType bound[i]!.1
+    let args := ty.getAppArgs
+    if ty.getAppFn.isConstOf ``CompleteSpace && args.size == 2 && args[0]! == carrier then
+      if ← isDefEq args[1]! uniform then
+        consumed := consumed.push i
+        complete := true
+  let description := if scalar.isNone then
+      (if complete then "complete " else "") ++
+      (if separated then "normed additive group" else "seminormed additive group")
+    else if inner then (if complete then "Hilbert space" else "inner product space")
+    else if !separated then
+      (if complete then "complete " else "") ++ "seminormed vector space"
+    else if complete then "Banach space" else "normed vector space"
+  return some { carrier, scalar, consumed, description }
+
+private def spaceText (spaces : Array Space) : LatexPrinterM Tex := do
+  let first := spaces[0]!
+  let names ← spaces.mapM fun s => textOf s.carrier
+  let (scalar, suffix) ← match first.scalar with
+    | none => pure ("", ("" : Tex))
+    | some scalar =>
+      if scalar.isConstOf ``Real then pure ("real ", ("" : Tex))
+      else if scalar.isConstOf ``Complex then pure ("complex ", ("" : Tex))
+      else pure ("", "\\text{ over }" ++ (← textOf scalar))
+  return Tex.intercalate "," names ++ "\\text{ " ++
+    (if spaces.size == 1 then "a " else "") ++ scalar ++ first.description ++
+    (if spaces.size == 1 then "}" else "s}") ++ suffix
+
+/-- Process only uninterrupted type/instance blocks. Ordinary parameters and
+hypotheses keep their order and remain available to bounded-quantifier grouping. -/
+def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPresentation) := do
+  let mut result := #[]
+  let mut start := 0
+  while start < bound.size do
+    unless (← inferType bound[start]!.1).isSort do
+      start := start + 1
+      continue
+    let mut stop := start
+    while stop < bound.size do
+      let x := bound[stop]!.1
+      unless (← inferType x).isSort || (← x.fvarId!.getDecl).binderInfo.isInstImplicit do break
+      stop := stop + 1
+    let block := bound.extract start stop
+    let mut spaces : Array Space := #[]
+    for i in [:block.size] do
+      if (← inferType block[i]!.1).isSort then
+        if let some space ← describe block i then spaces := spaces.push space
+    unless spaces.isEmpty do
+      let consumed := spaces.flatMap (·.consumed)
+      let mut pieces : Array Tex := #[]
+      -- Scalar fields and unrelated carriers are introduced before spaces that
+      -- may depend on them; no hypothesis or ordinary value binder is crossed.
+      for i in [:block.size] do
+        unless consumed.contains i do
+          let x := block[i]!.1
+          unless (← x.fvarId!.getDecl).binderInfo.isInstImplicit do
+            pieces := pieces.push (← renderBinding x)
+      let mut done : Array Nat := #[]
+      for i in [:spaces.size] do
+        if done.contains i then continue
+        let mut same := #[spaces[i]!]
+        for j in [i + 1:spaces.size] do
+          if spaces[j]!.scalar == spaces[i]!.scalar && spaces[j]!.description == spaces[i]!.description then
+            same := same.push spaces[j]!
+            done := done.push j
+        pieces := pieces.push (← spaceText same)
+      let mut extra := #[]
+      for i in [:block.size] do
+        unless consumed.contains i do
+          let x := block[i]!.1
+          if (← x.fvarId!.getDecl).binderInfo.isInstImplicit then
+            extra := extra.push (← extraStructure x)
+      let suffix := if extra.isEmpty then ("" : Tex) else
+        "\\text{ satisfying }" ++ Tex.intercalate ",\\;" extra
+      result := result.push {
+        start, count := stop - start
+        tex := Tex.intercalate ";\\;" pieces ++ suffix}
+    start := stop
+  return result
+
+/-- Compose space descriptions with the mathematical bounded-binder rule.
+Both dependencies are explicit declarations; no callback is captured at import. -/
+@[print_binder_group 1100] def spaceBinderGroups : BinderGroupPresentationCallback := fun bound => do
+  let spaces ← groups bound
+  let mut result := spaces
+  let mut start := 0
+  for group in spaces do
+    let prior ← MathPresentation.boundedGroups (bound.extract start group.start)
+    result := result ++ prior.map (fun g => {g with start := g.start + start})
+    start := group.start + group.count
+  let prior ← MathPresentation.boundedGroups (bound.extract start bound.size)
+  result := result ++ prior.map (fun g => {g with start := g.start + start})
+  return result
+
+end LeanPrint.SpaceHierarchy

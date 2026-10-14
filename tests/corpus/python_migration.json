@@ -1,0 +1,819 @@
+{
+  "schema": 1,
+  "frozenManifest": "tests/corpus/manifest.json",
+  "source": "Exact copied original Python tests; originals unchanged",
+  "rows": [
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CanonicalPresentation",
+      "originalTest": "test_single_conjunct_has_no_heading_or_bullet",
+      "originalLine": 30,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_single_conjunct_has_no_heading_or_bullet",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CanonicalPresentation",
+      "originalTest": "test_pdf_consumes_exported_layout_without_reconstructing_it",
+      "originalLine": 36,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "QuantifiedAssumptionPresentation",
+      "originalTest": "test_bounded_chain_survives_production_assumption_layout",
+      "originalLine": 48,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_bounded_chain_survives_assumption_layout",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "QuantifiedAssumptionPresentation",
+      "originalTest": "test_nested_assumptions_use_their_canonical_scopes",
+      "originalLine": 65,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_nested_assumptions_use_canonical_scopes",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "QuantifiedAssumptionPresentation",
+      "originalTest": "test_archived_formula_summary_keeps_its_text",
+      "originalLine": 81,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_archived_formula_summary_keeps_its_text",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "PredicateScopeRendering",
+      "originalTest": "test_scope_keeps_conjunction_and_inner_quantifier_nested",
+      "originalLine": 87,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_predicate_scope_keeps_conjunction_and_quantifier",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "SuppliedSequencePresentation",
+      "originalTest": "test_groups_use_supplied_leaves_without_losing_sources",
+      "originalLine": 105,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_supplied_sequence_retains_sources_and_order",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_explicit_inline_math_and_escaped_prose",
+      "originalLine": 126,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_backticks_keep_math_delimiters_literal",
+      "originalLine": 131,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_multiline_display_math_preserves_whitespace",
+      "originalLine": 136,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_multiline_inline_math_preserves_whitespace",
+      "originalLine": 142,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_unmatched_or_escaped_dollars_remain_prose",
+      "originalLine": 146,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "CommentRendering",
+      "originalTest": "test_math_is_never_inferred_from_prose",
+      "originalLine": 152,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_arbitrary_quantifier_alternation",
+      "originalLine": 164,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_arbitrary_quantifier_alternation",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_consecutive_scopes_share_a_frame",
+      "originalLine": 170,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_formula_fallback_preserves_outer_binders",
+      "originalLine": 179,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_formula_fallback_preserves_outer_binders",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_branch_scope_is_not_hoisted",
+      "originalLine": 187,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_branch_scope_is_not_hoisted",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_equivalence_preserves_both_sides",
+      "originalLine": 192,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_equivalence_preserves_both_sides",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_shadowed_names_fresh",
+      "originalLine": 198,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_shadowed_names_fresh",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_added_fields_automatically_appear",
+      "originalLine": 204,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_added_fields_automatically_appear",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_existential_condition_heading_is_joined_once",
+      "originalLine": 213,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_conjunction_conditions_have_separate_rows",
+      "originalLine": 227,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_compound_siblings_are_separated_without_reordering",
+      "originalLine": 237,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_scope_header_stays_with_its_body",
+      "originalLine": 250,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_lean_identity_and_data_field_names_are_blue",
+      "originalLine": 258,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_continuation_names_registered_outside_measurement",
+      "originalLine": 265,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_grouped_fields_display_once_and_audit_each_original",
+      "originalLine": 275,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_grouped_fields_display_once_and_audit_originals",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_inheritance_keeps_parent_conditions_visible",
+      "originalLine": 291,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_inheritance_keeps_parent_conditions_visible",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_comments_only_change_prose",
+      "originalLine": 306,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_comments_cannot_inject_tex_commands",
+      "originalLine": 319,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::SecurityAdapterPorts.test_comments_cannot_inject_tex_commands",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k SecurityAdapterPorts"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_unknown_vocabulary_fails_before_publication",
+      "originalLine": 324,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::SecurityAdapterPorts.test_unknown_vocabulary_fails_before_publication",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k SecurityAdapterPorts",
+      "architectureRationale": "The new typed compiler marks unknown mathematics as a generated Lean fallback; the emitter shows it legibly. This replaces legacy sentinel-string rejection, with compiler-to-plan evidence separately checked by HeldOut."
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_unresolved_field_template_fails_before_publication",
+      "originalLine": 332,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::SecurityAdapterPorts.test_unresolved_field_template_fails_before_publication",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k SecurityAdapterPorts",
+      "architectureRationale": "The compiler rejects unresolved template slots before a typed plan exists; the emitter rejects an empty finalized mathematical leaf. It must never scan TeX sentinel spellings."
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_complete_ckn_coverage",
+      "originalLine": 342,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_complete_ckn_coverage",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_ckn_definitions_unchanged",
+      "originalLine": 350,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_ckn_definitions_unchanged",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_literal_ensuremath_in_text_and_math",
+      "originalLine": 365,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_long_logic_rows_wrap_without_shrinking",
+      "originalLine": 382,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_long_scope_splits_across_pages",
+      "originalLine": 411,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_notation_keeps_declaration_scope",
+      "originalLine": 443,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_notation_keeps_declaration_scope",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_local_attributes_keep_declaration_scope",
+      "originalLine": 449,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_local_attributes_keep_declaration_scope",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_notation_operands_follow_binders",
+      "originalLine": 457,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_notation_operands_follow_binders",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_definition_keeps_lets_and_default_name",
+      "originalLine": 463,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_definition_keeps_default_name",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_expansion_keeps_definition_signature",
+      "originalLine": 472,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_expansion_keeps_definition_signature",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_record_uses_actual_fields",
+      "originalLine": 477,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_record_uses_actual_fields",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_let_stays_inside_existential",
+      "originalLine": 492,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_let_stays_inside_existential",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_native_let_shadowing_keeps_references",
+      "originalLine": 499,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_native_let_shadowing_keeps_references",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_ckn_uses_native_record_lets",
+      "originalLine": 508,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_ckn_uses_native_record_lets",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_annotations_are_beside_the_declarations",
+      "originalLine": 518,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::SourceProvenancePorts.test_annotations_are_beside_the_declarations",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_core_has_no_domain_dependencies_or_name_switches",
+      "originalLine": 530,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_core_has_no_domain_dependencies_or_name_switches",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_heading_intro_reserves_measured_description_and_body_space",
+      "originalLine": 537,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_unannotated_theorem_name_is_not_mathematical_notation",
+      "originalLine": 546,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_unannotated_theorem_name_is_not_mathematical_notation",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_description_precedes_identity_and_context",
+      "originalLine": 556,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_documented_proposition_fields_use_lean_names",
+      "originalLine": 567,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_literal_field_names_use_regular_sans_serif",
+      "originalLine": 576,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_default_layout_matches_scoped",
+      "originalLine": 584,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_scoped_layout_keeps_logic_in_body",
+      "originalLine": 594,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_membership_binder_uses_certified_identity",
+      "originalLine": 602,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_membership_binder_uses_certified_identity",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_structure_unpack_is_shared_across_fields",
+      "originalLine": 618,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_structure_unpack_is_shared_across_fields",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_product_pattern_becomes_one_parameter",
+      "originalLine": 624,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_product_pattern_becomes_one_parameter",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_product_pattern_keeps_unsafe_lets",
+      "originalLine": 632,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_product_pattern_keeps_unsafe_lets",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_product_pattern_avoids_capture",
+      "originalLine": 638,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_product_pattern_avoids_capture",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_product_pattern_in_quantifiers",
+      "originalLine": 644,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_product_pattern_in_quantifiers",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_structure_patterns_retain_certified_and_dependent_types",
+      "originalLine": 652,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_structure_patterns_retain_certified_and_dependent_types",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_pattern_can_fold_an_earlier_independent_binder",
+      "originalLine": 666,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_pattern_can_fold_earlier_independent_binder",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_checked_coordinates_and_nested_grouping",
+      "originalLine": 671,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_checked_coordinates_and_nested_grouping",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_coordinate_folding_rejects_loss_and_receiver_dependence",
+      "originalLine": 683,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_coordinate_folding_rejects_loss_and_receiver_dependence",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_document.py",
+      "originalClass": "GenericRenderer",
+      "originalTest": "test_deterministic_document",
+      "originalLine": 689,
+      "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
+      "disposition": "pending-genuine-gap",
+      "requiredComponent": "tex-layout",
+      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
+      "assertionCategory": "tex-layout"
+    },
+    {
+      "originalFile": "tests/test_implications.py",
+      "originalClass": "CompactImplications",
+      "originalTest": "test_preserves_premise_conclusion_and_scoped_fallback",
+      "originalLine": 21,
+      "originalFileSha256": "b9db933cb1cb5a538139b3bda3a0801793d869df20932689bae31e9dd37ddaa0",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::ImplicationAdapterPorts.test_implication_preserves_premise_conclusion_and_fallback",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k ImplicationAdapterPorts"
+    },
+    {
+      "originalFile": "tests/test_implications.py",
+      "originalClass": "CompactImplications",
+      "originalTest": "test_compound_conclusions_and_multiple_assumptions_stay_scoped",
+      "originalLine": 33,
+      "originalFileSha256": "b9db933cb1cb5a538139b3bda3a0801793d869df20932689bae31e9dd37ddaa0",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::ImplicationAdapterPorts.test_compound_implications_remain_scoped",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k ImplicationAdapterPorts"
+    },
+    {
+      "originalFile": "tests/test_implications.py",
+      "originalClass": "CompactImplications",
+      "originalTest": "test_tex_measures_width_height_and_current_indentation",
+      "originalLine": 43,
+      "originalFileSha256": "b9db933cb1cb5a538139b3bda3a0801793d869df20932689bae31e9dd37ddaa0",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::ImplicationAdapterPorts.test_compact_measurement_respects_width_height_and_indent",
+      "requiredGate": "python3 -m unittest discover -s tests -p test_legacy_behaviors.py -k ImplicationAdapterPorts"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_a_b_c_in_both_modes",
+      "originalLine": 17,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_theorems_match_pretty_selection",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_reference_not_filtered_by_pretty_selection",
+      "originalLine": 23,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_selection_is_not_pretty_selection",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_literal_fragments_and_source_order",
+      "originalLine": 29,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_literal_spans_and_source_order",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_every_structure_field_retained",
+      "originalLine": 40,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_retains_every_structure_field",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_notation_preview_and_full_rhs",
+      "originalLine": 48,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_notation_preview_and_rhs",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_all_ckn_notations_have_previews",
+      "originalLine": 54,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_all_notation_previews_are_present",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_default_literal_without_math_library",
+      "originalLine": 62,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_default_literal_without_math_profile",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_private_name_and_section_context",
+      "originalLine": 70,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_private_name_and_section_context",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    },
+    {
+      "originalFile": "tests/test_reference.py",
+      "originalClass": "ReferenceExport",
+      "originalTest": "test_reference_keeps_original_proof_placeholders",
+      "originalLine": 77,
+      "originalFileSha256": "2d80483c1ba7d277630bdbce83e2239dba561474b984a9aab1ac950c48a7fe28",
+      "disposition": "ported-executable",
+      "equivalent": "tests/test_legacy_behaviors.py::LegacyBehaviorPorts.test_reference_keeps_proof_placeholders",
+      "requiredGate": "python3 scripts/run_corpus.py"
+    }
+  ],
+  "counts": {
+    "original": 78,
+    "portedExecutable": 53,
+    "pendingGenuineGap": 25
+  }
+}

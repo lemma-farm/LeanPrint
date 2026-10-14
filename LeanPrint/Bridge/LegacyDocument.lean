@@ -1,0 +1,210 @@
+import Lean
+
+/-! Output-independent logical layout. Exported once by Lean; HTML and TeX only
+choose typography, line wrapping, and pagination. Original expressions remain
+available alongside this view, including the sources of chained comparisons. -/
+namespace LeanPrint.Document
+open Lean
+private def field (j : Json) (k : String) : Json := (j.getObjVal? k).toOption.getD Json.null
+private def text (j : Json) (k : String) : String := (j.getObjValAs? String k).toOption.getD ""
+private def flag (j : Json) (k : String) : Bool := (j.getObjValAs? Bool k).toOption.getD false
+private def array (j : Json) : Array Json := j.getArr?.toOption.getD #[]
+private def kind (j : Json) := text j "kind"
+private def args (j : Json) := (array (field j "args")).filterMap fun a =>
+  if flag a "explicit" then some (field a "expr") else none
+private def obj := Json.mkObj
+private def fragmentText (value : String) : Json :=
+  obj [("kind", toJson "text"), ("tex", toJson value)]
+private def fragmentsOrText (j : Json) (fragmentKey textKey : String) : Array Json :=
+  match field j fragmentKey with
+  | .arr values =>
+    if values.isEmpty then
+      let value := text j textKey
+      if value.isEmpty then #[] else #[fragmentText value]
+    else values
+  | _ => let value := text j textKey
+    if value.isEmpty then #[] else #[fragmentText value]
+private def binding (j : Json) :=
+  if (text j "bindingTex").isEmpty then text j "nameTex" ++ " : " ++ text (field j "type") "tex"
+  else text j "bindingTex"
+private def assumptions (j : Json) := flag j "isProp" || flag j "instance"
+private def relation (j : Json) := text (field j "fn") "name"
+private def restricted (b p : Json) : Bool :=
+  !(text b "id").isEmpty && !assumptions b &&
+    (["Membership.mem", "LT.lt", "LE.le", "GT.gt", "GE.ge", "Eq"].contains (relation p)) &&
+    (args p).any (fun a => kind a == "var" && text a "id" == text b "id")
+/-- Retain free-variable identities in compact logical leaves. -/
+private partial def referencedIds (e : Json) : Array String := Id.run do
+  if let .arr direct := field e "references" then
+    let mut result := #[]
+    for item in direct do
+      if let .str id := item then
+        if !result.contains id then result := result.push id
+    return result
+  let mut result := #[]
+  if kind e == "var" then
+    let id := text e "id"
+    if !id.isEmpty then result := result.push id
+  match e with
+  | .obj fields =>
+    for (_, value) in fields.toList do
+      for id in referencedIds value do
+        if !result.contains id then result := result.push id
+  | .arr values =>
+    for value in values do
+      for id in referencedIds value do
+        if !result.contains id then result := result.push id
+  | _ => pure ()
+  return result
+-- Keep the view small: the complete elaborated expression is retained separately.
+private partial def formulaData (e : Json) : Json :=
+  if let .str _ := e then e else
+  let fields := ["kind", "tex", "fragments", "leanSource", "fallbackSources", "name"].filterMap fun key =>
+    (e.getObjVal? key).toOption.map (key, ·)
+  let fields := if let some fn := (e.getObjVal? "fn").toOption then
+    fields ++ [("fn", obj [("name", field fn "name")])] else fields
+  let fields := if let some sources := (e.getObjVal? "sources").toOption then
+    fields ++ [("sources", toJson ((array sources).map formulaData))] else fields
+  obj (fields ++ [("references", toJson (referencedIds e))])
+private def binderData (e : Json) : Json := obj <| ["name", "id", "nameTex", "bindingTex", "bindingFragments", "sources", "type", "isProp", "instance", "value"].filterMap fun key =>
+  (e.getObjVal? key).toOption.map fun value =>
+    (key, if key == "type" || key == "value" then formulaData value else value)
+private def restrictedBinding (b p : Json) : Json := Id.run do
+  let operands := args p
+  let typed := operands.any fun a => !(text a "typedTex").isEmpty
+  let tex := if relation p == "Membership.mem" || typed then text p "tex"
+    else binding b ++ "\\text{ with }" ++ text p "tex"
+  let fragments := if relation p == "Membership.mem" || typed then
+    fragmentsOrText p "fragments" "tex"
+  else (if (fragmentsOrText b "bindingFragments" "bindingTex").isEmpty then
+      #[fragmentText (binding b)] else fragmentsOrText b "bindingFragments" "bindingTex") ++
+    #[fragmentText "\\text{ with }"] ++ fragmentsOrText p "fragments" "tex"
+  return (binderData b).setObjVal! "bindingTex" (toJson tex)
+    |>.setObjVal! "bindingFragments" (toJson fragments)
+
+private partial def flatten (e : Json) (role : String) : Array Json :=
+  if text e "layout" == role && role != "equivalence" then
+    let children := if role == "sequence" then (e.getObjValAs? (Array Json) "sequenceItems").toOption.getD (args e) else args e
+    children.flatMap (flatten · role)
+  else #[e]
+
+partial def logicalTree (input : Json) : Json := Id.run do
+  let mut e := input
+  if kind e == "let" || kind e == "destructure" then
+    return obj [("kind", toJson "let"), ("bindings", if kind e == "let" then toJson #[binderData e] else toJson ((array (field e "bindings")).map binderData)),
+      ("body", logicalTree (field e "body"))]
+  if kind e == "scope" then
+    return obj [("kind", toJson "scope"), ("label", field e "label"), ("assumptions", toJson false),
+      ("bindings", toJson #[obj [("id", field e "id"), ("nameTex", toJson ""),
+        ("type", toJson ""), ("bindingTex", field e "bindingTex"),
+        ("bindingFragments", field e "bindingFragments"),
+        ("isProp", toJson false), ("instance", toJson false)]]),
+      ("body", logicalTree (field e "body"))]
+  -- Archived summary-only expressions have no binder tree to decompose. Their
+  -- complete authored preview is the canonical formula, not an empty scope.
+  if kind e == "forall" && field e "body" == Json.null then
+    return obj [("kind", toJson "formula"), ("expr", formulaData e)]
+  if kind e == "forall" then
+    if let some group := (e.getObjVal? "binderGroup").toOption then
+      let count := (group.getObjValAs? Nat "count").toOption.getD 0
+      if count > 0 then
+        let mut rest := e
+        let mut sources := #[]
+        let mut premiseTrees := #[]
+        for _ in [:count] do
+          premiseTrees := premiseTrees.push (logicalTree (field rest "type"))
+          sources := sources.push (binderData rest)
+          rest := field rest "body"
+        let scope := obj [("kind", toJson "scope"), ("label", toJson (if assumptions e then "If" else "For every")),
+          ("assumptions", toJson (assumptions e)),
+          ("bindings", toJson #[obj [("nameTex", toJson ""),
+            ("type", if assumptions e then obj [("kind", toJson "presentation"), ("tex", field group "tex"),
+              ("fragments", field group "fragments")]
+              else toJson ""), ("bindingTex", field group "tex"),
+            ("bindingFragments", field group "fragments"),
+            ("isProp", toJson (assumptions e)), ("instance", toJson false),
+            ("sources", toJson sources)]]),
+          ("body", logicalTree rest)]
+        return if assumptions e then
+          scope.setObjVal! "premises" (toJson #[obj [("kind", toJson "group"),
+            ("role", toJson "sequence"), ("label", toJson ""),
+            ("children", toJson premiseTrees)]])
+        else scope
+    let prop := assumptions e
+    let mut bindings := #[]
+    let mut premiseTrees := #[]
+    while kind e == "forall" && assumptions e == prop && field e "binderGroup" == Json.null do
+      let guard := field e "body"
+      if !prop && kind guard == "forall" && flag guard "isProp" && !flag guard "dependent" && restricted e (field guard "type") then
+        bindings := bindings.push (restrictedBinding e (field guard "type"))
+        e := field guard "body"
+      else
+        if prop then premiseTrees := premiseTrees.push (logicalTree (field e "type"))
+        bindings := bindings.push (binderData e)
+        e := field e "body"
+    let scope := obj [("kind", toJson "scope"), ("label", toJson (if prop then "If" else "For every")),
+      ("assumptions", toJson prop), ("bindings", toJson bindings), ("body", logicalTree e)]
+    return if prop then scope.setObjVal! "premises" (toJson premiseTrees) else scope
+  let role := text e "layout"
+  if role == "binder" then
+    let label := text e "label"
+    let mut bindings := #[]
+    while text e "layout" == "binder" && text e "label" == label do
+      let aa := args e
+      if aa.size != 1 || kind aa[0]! != "lambda" then break
+      let binder := aa[0]!
+      let conjunction := field binder "body"
+      let parts := args conjunction
+      if relation e == "Exists" && relation conjunction == "And" && parts.size == 2 && restricted binder parts[0]! then
+        bindings := bindings.push (restrictedBinding binder parts[0]!)
+        e := parts[1]!
+      else
+        bindings := bindings.push (binderData binder)
+        e := field binder "body"
+    if !bindings.isEmpty then
+      let body := logicalTree e
+      let label := if label == "There exist" && bindings.size == 1 then "There exists" else label
+      -- A direct property (or quantified property) reads naturally after
+      -- “such that”. A condition list supplies a joinable prose continuation;
+      -- lets retain their own introduction.
+      if (label == "There exists" || label == "There exist") &&
+          ["formula", "scope"].contains (kind body) then
+        let last := bindings.size - 1
+        bindings := bindings.set! last (bindings[last]!.setObjVal! "bindingTex"
+          (toJson (binding bindings[last]! ++ "\\text{ such that}")))
+      let continuation := if (label == "There exists" || label == "There exist") &&
+          kind body == "group" && text body "role" == "sequence" then
+        "such that " ++ (text body "label").toLower else ""
+      return obj [("kind", toJson "scope"), ("label", toJson label), ("assumptions", toJson false),
+        ("continuation", toJson continuation), ("bindings", toJson bindings), ("body", body)]
+  if ["sequence", "alternatives", "equivalence"].contains role then
+    let children := if role == "equivalence" then args e else flatten e role
+    if role == "sequence" && children.size == 1 then
+      return logicalTree children[0]!
+    return obj [("kind", toJson "group"), ("role", toJson role), ("label", field e "label"),
+      ("children", toJson (children.map logicalTree))]
+  return obj [("kind", toJson "formula"), ("expr", formulaData e)]
+
+private def attach (e : Json) := e.setObjVal! "logical" (logicalTree e)
+private partial def attachField (f : Json) : Json := Id.run do
+  let mut f := f.setObjVal! "type" (attach (field f "type"))
+  if field f "sources" != Json.null then
+    f := f.setObjVal! "sources" (toJson ((array (field f "sources")).map attachField))
+  return f
+
+def decorate (d : Json) : Json := Id.run do
+  let mut d := d
+  if kind d == "theorem" then d := d.setObjVal! "type" (attach (field d "type"))
+  if kind d == "definition" then
+    let mut value := field d "definition"
+    if field value "presentation" != Json.null then
+      value := value.setObjVal! "presentation" (attach (field value "presentation"))
+    d := d.setObjVal! "definition" (value.setObjVal! "body" (attach (field value "body")))
+  if kind d == "structure" then
+    d := d.setObjVal! "fields" (toJson ((array (field d "fields")).map attachField))
+    if field d "fieldPresentation" != Json.null then
+      d := d.setObjVal! "fieldPresentation" (toJson ((array (field d "fieldPresentation")).map attachField))
+    d := d.setObjVal! "parents" (toJson ((array (field d "parents")).map fun p =>
+      p.setObjVal! "fields" (toJson ((array (field p "fields")).map attachField))))
+  return d.setObjVal! "logicalPresentation" (toJson (1 : Nat))
+end LeanPrint.Document

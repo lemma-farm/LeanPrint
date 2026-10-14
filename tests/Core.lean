@@ -1,0 +1,284 @@
+import LeanPrint.Core.Plan
+import LeanPrint.Core.Validate
+import LeanPrint.Core.Decode
+
+open Lean LeanPrint.Core
+
+private def natType : Formula := { tex := "\\mathbb{N}" }
+private def binder (id name : String) : Binding :=
+  { id, name, type := natType, display := {tex := name ++ " : \\mathbb{N}", references := #[id]} }
+private def outer := binder "decl/outer" "x"
+private def inner := binder "decl/inner" "x"
+private def equality : Formula := { tex := "x = x", references := #[outer.id, inner.id] }
+
+/- Equal displayed names do not collapse distinct scoped identities. -/
+private def shadowing : Logical := .scope {kind := .universal} #[outer]
+  (.scope {kind := .universal} #[inner] (.formula equality))
+#guard (validateLogical shadowing).isOk
+#guard (validateLogical (.formula equality)).toOption.isNone
+#guard (validateLogical (.scope {kind := .universal} #[outer, outer] (.formula natType))).toOption.isNone
+
+/- An existential's scope cannot leak into an adjacent conjunction branch. -/
+#guard (validateLogical (.group .sequence "All of" #[
+  .scope {kind := .existential} #[outer] (.formula {tex := "P(x)", references := #[outer.id]}),
+  .formula {tex := "Q(x)", references := #[outer.id]}])).toOption.isNone
+
+/- Forward references in dependent binder types are rejected. -/
+private def premature : Binding := { outer with type := {tex := "T(y)", references := #[inner.id]} }
+#guard (validateBindings #[premature, inner]).toOption.isNone
+
+/- Source positions are UTF-8 bytes, not character counts. -/
+#guard (validateSource {file := "A.lean", startByte := 10, endByte := 12, text := "α"}).isOk
+#guard (validateSource {file := "A.lean", startByte := 10, endByte := 11, text := "α"}).toOption.isNone
+
+private def existsPlan := planLogical (.scope {kind := .existential} #[outer]
+  (.formula {tex := "P(x)", references := #[outer.id]}))
+#guard match existsPlan with
+  | .scope label false _ continuation _ true false =>
+    label == "There exists" && continuation == "such that"
+  | _ => false
+
+private def existsGroup := planLogical (.scope {kind := .existential} #[outer, inner]
+  (.group .sequence "All of" #[.formula natType, .formula natType]))
+#guard match existsGroup with
+  | .scope label false _ continuation (.group .sequence "" _) false false =>
+    label == "There exist" && continuation == "such that all of"
+  | _ => false
+
+/- A migrated complete introduction must not gain a duplicate continuation. -/
+#guard match planLogical (.scope {kind := .existential, inferContinuation := false}
+    #[outer] (.formula natType)) with
+  | .scope _ _ _ continuation _ _ _ => continuation.isEmpty
+  | _ => false
+
+/- Formula evidence survives planning without becoming a literal source claim. -/
+private def fallback : Formula := {
+  tex := "\\LeanCode{f x}", leanFallback := some "f x",
+  provenance := .elaborated "Demo.f" "f x", evidence := some (Json.mkObj [("kind", toJson "app")]) }
+#guard match planLogical (.formula fallback) with
+  | .formula f => f.leanFallback == some "f x" && f.source.isNone
+  | _ => false
+
+private def sample : Document := {
+  title := "Shared planner sample"
+  blocks := #[.section "scope" "Scopes" 1 #[.declaration {
+    id := "Demo.shadowing", title := "Shadowing", kind := .theorem, body := shadowing }]] }
+#guard (validate sample).isOk
+#guard ((fromJson? (toJson sample) : Except String Document).map (·.title)).toOption == some sample.title
+#guard ((plan sample).toJson.getObjValAs? Nat "schema").toOption == some 3
+
+/- A proof-valued let remains visible when a later formula refers to it. -/
+private def proofBinder : Binding := {
+  id := "h", name := "h", kind := .hypothesis,
+  type := {tex := "P"}, display := {tex := "h", references := #["h"]}, value := some {tex := "proof"} }
+#guard match planLogical (.letBindings #[proofBinder] (.formula {tex := "f(h)", references := #["h"]})) with
+  | .letBindings "Let" bindings _ => bindings.size == 1 && bindings[0]!.tex == "h := proof"
+  | _ => false
+
+/- Dependent record fields bind their local identity in declaration order. -/
+private def dependentRecord : LeanPrint.Core.Declaration := {
+  id := "VectorBundle", title := "Vector bundle", kind := .structure,
+  body := .formula {tex := "VectorBundle"}, fields := #[
+    {id := "VectorBundle.n", binderId := some "field/n", name := "n",
+      binding := {tex := "n : N", references := #["field/n"]}, type := .formula natType},
+    {id := "VectorBundle.v", binderId := some "field/v", name := "v",
+      binding := {tex := "v : Fin n", references := #["field/v", "field/n"]},
+      type := .formula {tex := "Fin n", references := #["field/n"]}}] }
+#guard (validateDeclaration dependentRecord).isOk
+#guard (validateDeclaration {dependentRecord with fields := dependentRecord.fields.reverse}).toOption.isNone
+
+/- Context wording is selected by policy once, with adjacent groups preserved. -/
+private def contextPlan := planDeclaration {dependentRecord with context := #[outer, proofBinder]}
+  {parameterLabel := "Given", hypothesisLabel := "Assuming"}
+#guard contextPlan.contextRows.map (·.label) == #["Given", "Assuming"]
+#guard contextPlan.fieldsLabel == "Contains the fields"
+
+/- Non-propositional equations are built beneath let scopes in the shared plan. -/
+private def definitionPlan := planDeclaration {
+  id := "f", title := "f", kind := .definition, body := .formula natType,
+  definition := some {
+    lhs := {tex := "f"}
+    body := .letBindings #[{outer with value := some {tex := "0"}}]
+      (.formula {tex := "x", references := #[outer.id]})} }
+#guard match definitionPlan.displayBody with
+  | .letBindings _ _ (.formula f) => f.tex == "f := x"
+  | _ => false
+
+/- Mathematical TeX must never be concatenated into generated Lean fallback. -/
+private def mixedDefinition : LeanPrint.Core.Declaration := {
+  id := "Demo.mixed", title := "Mixed equation", kind := .definition,
+  body := .formula fallback, definition := some {
+    lhs := {tex := "\\operatorname{f}"}, body := .formula fallback} }
+#guard match (planDeclaration mixedDefinition).displayBody with
+  | .formula f => f.leanFallback.isNone && f.equation.any (fun e =>
+      e.lhs.tex == "\\operatorname{f}" && e.rhs.leanFallback == some "f x")
+  | _ => false
+#guard match (planDeclaration mixedDefinition).displayBody with
+  | .formula f => (validateFormula f).isOk
+  | _ => false
+
+/- Repeated glyphs and nested annotations preserve different navigation targets. -/
+private def navigation : Formula := {
+  tex := "f(x)+x", fragments := #[
+    .reference {id := "102", declaration := some "Demo.f"} #[
+      .text "f(", .reference {id := "120"} #[.text "x"], .text ")"],
+    .text "+", .reference {id := "121"} #[.text "x"]] }
+#guard (validateFormula navigation).isOk
+#guard (validateFormula {navigation with tex := "f(y)+x"}).toOption.isNone
+#guard (validateFormula {tex := "x", fragments := #[.reference {id := "bad{}"} #[.text "x"]]}).toOption.isNone
+#guard (validateFormula {tex := "x", fragments := #[.reference {id := "0", bindingId := some "x"} #[.text "x"]]} #["x"]).isOk
+#guard (validateFormula {tex := "x", fragments := #[.reference {id := "0", bindingId := some ""} #[.text "x"]]}).toOption.isNone
+#guard ((fromJson? (toJson navigation) : Except String Formula).map (·.tex)).toOption == some "f(x)+x"
+private def navigationBoundary : Formula := {
+  tex := "f(1)", fragments := #[.reference {id := "102", occurrence := some 7} #[
+    .text "f(", .group #[.text "1"], .text ")"]] }
+#guard (validateFormula navigationBoundary).isOk
+#guard match (fromJson? (toJson navigationBoundary) : Except String Formula).toOption with
+  | some {fragments := #[.reference target #[_, .group #[.text "1"], _]], ..} => target.occurrence == some 7
+  | _ => false
+
+/- Repeated inclusions retain declaration identity but have distinct occurrences. -/
+private def repeated : Document := {title := "Repeated", blocks := #[
+  .inclusion "first" #[.declaration mixedDefinition],
+  .inclusion "second" #[.declaration mixedDefinition]]}
+private def repeatedPlan := plan repeated
+#guard (validateOccurrences repeatedPlan).isOk
+#guard let ds := repeatedPlan.blocks.flatMap PlannedBlock.declarations
+  ds.size == 2 && ds[0]!.original.id == ds[1]!.original.id && ds[0]!.occurrenceKey != ds[1]!.occurrenceKey
+#guard (validateOccurrences {repeatedPlan with blocks := #[
+  .declaration (planDeclaration mixedDefinition), .declaration (planDeclaration mixedDefinition)]}).toOption.isNone
+
+/- Coverage intent is supplied explicitly, and every selected item is accounted for. -/
+private def coverageDocument : Document := {
+  title := "Coverage"
+  blocks := #[
+    .declaration {mixedDefinition with selectionKey := "selection/fallback"},
+    .declaration {dependentRecord with selectionKey := "selection/rendered"}]
+  selections := some #[
+    {key := "selection/fallback", declarationId := some "Demo.mixed"},
+    {key := "selection/rendered", declarationId := some "VectorBundle"},
+    {key := "selection/unavailable", declarationId := some "Missing.decl", disposition := .unavailable,
+      reason := some "The selected declaration was unavailable in the captured environment"},
+    {key := "selection/omitted", disposition := .omitted, reason := some "Explicitly excluded by author"}] }
+private def coveragePlan := plan coverageDocument
+#guard (validateCoverage coveragePlan.coverage).isOk
+#guard coveragePlan.coverage.accountingComplete
+#guard coveragePlan.coverage.selected.size == 4 && coveragePlan.coverage.rendered.size == 1 &&
+  coveragePlan.coverage.fallback.size == 1 && coveragePlan.coverage.unavailable.size == 1 &&
+  coveragePlan.coverage.omitted.size == 1
+#guard coveragePlan.diagnostics.any (fun d => d.code == "presentation.fallback" &&
+  d.selectionKey == some "selection/fallback")
+#guard !(plan sample).coverage.selectionKnown && !(plan sample).coverage.accountingComplete
+#guard (validateCoverage {coveragePlan.coverage with rendered := #[]}).toOption.isNone
+#guard (validateCoverage {coveragePlan.coverage with selected := coveragePlan.coverage.selected.push {key := "selection/lost", declarationId := some "Unaccounted"}}).toOption.isNone
+#guard (validateCoverage {coveragePlan.coverage with unavailable := #[]}).toOption.isNone
+
+/- Missing source is explicitly unknown unless ingress knows an absence cause. -/
+private def unavailableSource := planDeclaration {mixedDefinition with
+  owner := some {moduleName := "Original.Module", declaration := some "Demo.mixed"}
+  sourceAbsence := .unavailable "The owner source file was not distributed" }
+#guard ((unavailableSource.toJson.getObjVal? "sourceMetadata").bind
+  (·.getObjValAs? String "availability")).toOption == some "unavailable"
+#guard (((planDeclaration mixedDefinition).toJson.getObjVal? "sourceMetadata").bind
+  (·.getObjValAs? String "availability")).toOption == some "unknown"
+#guard (validateDeclaration {mixedDefinition with sourceAbsence := .unknown ""}).toOption.isNone
+
+/- Canonical schema-3 round trips preserve the chosen plan, not just its evidence. -/
+#guard (decodePlan coveragePlan.toJson).isOk
+#guard (decodePlan repeatedPlan.toJson).isOk
+#guard (decodePlan (plan sample).toJson).isOk
+#guard ((fromJson? coveragePlan.toJson : Except String PlannedDocument).map
+  (fun decoded => equivalentJson decoded.toJson coveragePlan.toJson)).toOption == some true
+#guard (decodePlan (coveragePlan.toJson.setObjVal! "schema" (toJson (2 : Nat)))).toOption.isNone
+#guard (decodePlan (coveragePlan.toJson.setObjVal! "contractVersion" (toJson (2 : Nat)))).toOption.isNone
+
+private partial def removeKey (key : String) : Json → Json
+  | .obj fields => Json.mkObj (fields.toList.filterMap fun (name, value) =>
+      if key == name then none else some (name, removeKey key value))
+  | .arr values => .arr (values.map (removeKey key))
+  | value => value
+#guard (decodePlan (removeKey "compactBody" (plan sample).toJson)).toOption.isNone
+#guard (decodePlan (removeKey "assumptions" (plan sample).toJson)).toOption.isNone
+#guard (decodePlan (removeKey "sourceMetadata" coveragePlan.toJson)).toOption.isNone
+#guard (decodePlan (removeKey "contractVersion" coveragePlan.toJson)).toOption.isNone
+
+private def falseCounts : Json := coveragePlan.toJson.setObjVal! "coverage"
+  ((toJson coveragePlan.coverage).setObjVal! "counts" (Json.mkObj [
+    ("selected", toJson (999 : Nat)), ("rendered", toJson (1 : Nat)),
+    ("fallback", toJson (1 : Nat)), ("unavailable", toJson (1 : Nat)), ("omitted", toJson (1 : Nat))]))
+#guard (decodePlan falseCounts).toOption.isNone
+
+/- A legal custom planned label survives decoding without calling the planner. -/
+private def customPlanned : PlannedDocument := Id.run do
+  let base := plan sample
+  let decl := (base.blocks.flatMap PlannedBlock.declarations)[0]!
+  let chosen := match decl.displayBody with
+    | .scope _ assumptions bindings continuation body compact joined =>
+      PlannedLogical.scope "For each chosen element" assumptions bindings continuation body compact joined
+    | other => other
+  return {base with blocks := #[.declaration {decl with displayBody := chosen}]}
+#guard (decodePlan customPlanned.toJson).isOk
+
+/- Quantified premises remain inside implication, with their binders scoped locally. -/
+private def premiseProof : Binding := {
+  id := "proof/premise", name := "h", kind := .hypothesis
+  type := {tex := "RAW quantified summary"}, display := {tex := "h"} }
+private def structuredPremise : Logical := .scope {kind := .universal} #[outer]
+  (.scope {kind := .existential} #[inner]
+    (.formula {tex := "0 < x < d", references := #[outer.id, inner.id]}))
+private def assumptionTree (body : Logical := .formula {tex := "Q"}) : Logical :=
+  .assumption {kind := .assumption, label := "If", continuation := "then"}
+    #[premiseProof] #[structuredPremise] body
+#guard (validateLogical (assumptionTree)).isOk
+#guard (validateLogical (assumptionTree (.formula {tex := "h", references := #[premiseProof.id]}))).isOk
+#guard (validateLogical (assumptionTree (.formula {tex := "x", references := #[outer.id]}))).toOption.isNone
+#guard (validateLogical (.assumption {kind := .assumption} #[premiseProof] #[] (.formula natType))).toOption.isNone
+#guard (validateLogical (.assumption {kind := .universal} #[premiseProof] #[structuredPremise] (.formula natType))).toOption.isNone
+#guard match planLogical (assumptionTree) with
+  | .assumption "If" _ #[.scope "For every" false _ _
+      (.scope "There exists" false _ _ (.formula f) _ _) _ _] "then" (.formula q) =>
+    f.tex == "0 < x < d" && q.tex == "Q"
+  | _ => false
+private def assumptionDocument : Document := {
+  title := "Structured assumption"
+  blocks := #[.declaration {
+    id := "Demo.assumption", title := "Premise", kind := .theorem,
+    body := assumptionTree}] }
+#guard (decodePlan (plan assumptionDocument).toJson).isOk
+
+/- Fragment fallback stays compositional, including inside an incomplete TeX command. -/
+private def fractionalFallback : Formula := {
+  tex := "\\frac{\\texttt{mystery x}}{2}"
+  fragments := #[.text "\\frac{", .group #[.fallback "\\texttt{mystery x}" "mystery x"], .text "}{2}"] }
+#guard (validateFormula fractionalFallback).isOk
+#guard fractionalFallback.leanFallback.isNone && fractionalFallback.source.isNone
+#guard (validateFormula {fractionalFallback with tex := "changed"}).toOption.isNone
+#guard (validateFragment (.fallback "\\texttt{}" "")).toOption.isNone
+private def fractionalDocument : Document := {
+  title := "Partial fallback", blocks := #[.declaration {
+    id := "Demo.fractional", title := "Fractional fallback", kind := .theorem,
+    body := .formula fractionalFallback }] }
+#guard (plan fractionalDocument).coverage.fallback.size == 1
+#guard (decodePlan (plan fractionalDocument).toJson).isOk
+private def fallbackPremiseDocument : Document := {assumptionDocument with blocks := #[.declaration {
+  id := "Demo.premiseFallback", title := "Premise fallback", kind := .theorem,
+  body := .assumption {kind := .assumption} #[premiseProof] #[.formula fractionalFallback] (.formula natType) }]}
+#guard (plan fallbackPremiseDocument).coverage.fallback.size == 1
+#guard (decodePlan (plan fallbackPremiseDocument).toJson).isOk
+
+/- A pattern introduces its receiver and actual component identities together. -/
+private def patternBinding : Binding := {outer with sources := #[
+  Json.mkObj [("id", toJson outer.id)], Json.mkObj [("id", toJson inner.id)]]}
+#guard (validateBindings #[patternBinding]).toOption == some #[outer.id, inner.id]
+#guard (validateLogical (.scope {kind := .universal} #[patternBinding] (.formula equality))).isOk
+#guard (validateBindings #[patternBinding] #[inner.id]).toOption.isNone
+#guard (validateBindings #[patternBinding, inner]).toOption.isNone
+
+def main : IO Unit := do
+  let document := plan {sample with blocks := sample.blocks ++ #[
+  .declaration mixedDefinition] ++ assumptionDocument.blocks ++ fractionalDocument.blocks ++ #[.declaration {
+    id := "Demo.navigation", title := "Navigation", kind := .theorem,
+    body := .formula navigation }]}
+  match decodePlan document.toJson with
+  | .error message => throw (IO.userError message)
+  | .ok decoded => IO.println decoded.toJson.compress
