@@ -190,9 +190,11 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
             extra := extra.push (← extraStructure x)
       let suffix := if extra.isEmpty then ("" : Tex) else
         "\\text{ satisfying }" ++ Tex.intercalate ",\\;" extra
+      -- Each piece introduces an independent binder or space. Let narrow
+      -- TeX and browser math rows wrap at that authored boundary.
       result := result.push {
         start, count := stop - start
-        tex := Tex.intercalate ";\\;" pieces ++ suffix}
+        tex := Tex.intercalate ";\\allowbreak\\;" pieces ++ suffix}
     start := stop
   return result
 

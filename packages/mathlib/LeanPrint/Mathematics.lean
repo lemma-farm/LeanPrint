@@ -153,6 +153,29 @@ def applicationArguments (args : Array Expr) : LatexPrinterM LatexData := do
         return LatexData.intercalate "," #[← latexPP ps[2]!, ← latexPP ps[3]!]
   return LatexData.argumentList (← args.mapM latexPP)
 
+/-- A notation that omits a typeclass dictionary is safe only for the instance
+selected in the current context. An explicit alternative must remain visible. -/
+def ambientPresentationInstance (candidate : Expr) : MetaM Bool := withoutModifyingState do
+  try isDefEq candidate (← synthInstance (← inferType candidate))
+  catch _ => return false
+
+/-- Instances hidden by `explicitArgs` that cannot use ordinary notation. -/
+def nonAmbientPresentationInstances (raw : Array Expr) (kinds : Array ParamKind) :
+    MetaM (Array Expr) := do
+  let mut result := #[]
+  for arg in raw, kind in kinds do
+    if kind.bInfo.isInstImplicit && !(← isProof arg) &&
+        !(← ambientPresentationInstance arg) then
+      result := result.push arg
+  return result
+
+/-- Distinguish a nonambient operation typographically; the shared printer
+attaches its dictionary label after this profile rule returns. -/
+def nonAmbientOperation (symbol : String) (args : Array Expr) :
+    LatexPrinterM LatexData := do
+  if args.isEmpty then return atom symbol
+  return applied (atom symbol) (← applicationArguments args)
+
 /-- Parenthesized arguments already delimit an application. In an outer
 notation operand, `f(x)` needs no additional enclosing parentheses. -/
 @[latex_pp_app fvar] def variableApplication : LatexAppPrinter := fun f raw ks => do
@@ -481,7 +504,11 @@ def_latex_binop And " \\wedge " 35 .right
   | ``IsOpen, #[u] => return rowTex tex!"{← textOf u}\\text\{ is open}"
   | ``IsCompact, #[u] => return rowTex tex!"{← textOf u}\\text\{ is compact}"
   | ``Continuous, #[u] => return rowTex tex!"{← textOf u}\\text\{ is continuous}"
-  | ``abs, #[x] => return enclosed "\\lvert " "\\rvert" (← latexPP x)
+  | ``abs, #[x] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{abs}" #[x]
+    return enclosed "\\lvert " "\\rvert" (← latexPP x)
   | ``Real.sqrt, #[x] =>
     let (body, size) := (← latexPP x).render
     return .Atom tex!"\\sqrt\{{body}}" (max 1 size) none none
@@ -504,13 +531,41 @@ def_latex_binop And " \\wedge " 35 .right
     if let some entries := cargs? z.consumeMData ``Prod.mk then
       if entries.size == 4 then return ← latexPP entries[if n == ``Prod.fst then 2 else 3]!
     return atomTex tex!"\\pi_{if n == ``Prod.fst then 1 else 2}({← textOf z})"
-  | ``Metric.ball, #[x, r] => return atomTex tex!"B_\{{← textOf r}}({← textOf x})"
-  | ``Set.Ico, #[lo, hi] => return atomTex tex!"[{← textOf lo},{← textOf hi})"
-  | ``Set.Icc, #[lo, hi] => return atomTex tex!"[{← textOf lo},{← textOf hi}]"
-  | ``Set.Ioc, #[lo, hi] => return atomTex tex!"({← textOf lo},{← textOf hi}]"
-  | ``Set.Ioo, #[lo, hi] => return atomTex tex!"({← textOf lo},{← textOf hi})"
-  | ``Set.Ioi, #[lo] => return atomTex tex!"({← textOf lo},\\infty)"
-  | ``Set.Iio, #[hi] => return atomTex tex!"(-\\infty,{← textOf hi})"
+  | ``Metric.ball, #[x, r] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{ball}" #[x, r]
+    return atomTex tex!"B_\{{← textOf r}}({← textOf x})"
+  | ``Set.Ico, #[lo, hi] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Ico}" #[lo, hi]
+    return atomTex tex!"[{← textOf lo},{← textOf hi})"
+  | ``Set.Icc, #[lo, hi] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Icc}" #[lo, hi]
+    return atomTex tex!"[{← textOf lo},{← textOf hi}]"
+  | ``Set.Ioc, #[lo, hi] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Ioc}" #[lo, hi]
+    return atomTex tex!"({← textOf lo},{← textOf hi}]"
+  | ``Set.Ioo, #[lo, hi] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Ioo}" #[lo, hi]
+    return atomTex tex!"({← textOf lo},{← textOf hi})"
+  | ``Set.Ioi, #[lo] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Ioi}" #[lo]
+    return atomTex tex!"({← textOf lo},\\infty)"
+  | ``Set.Iio, #[hi] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Iio}" #[hi]
+    return atomTex tex!"(-\\infty,{← textOf hi})"
   | ``Inv.inv, #[x] => return (← latexPP x).sup (atom "-1")
   | _, _ => failure
 
@@ -626,25 +681,35 @@ def printCoe (a : Array Expr) : LatexPrinterM LatexData := do
     return (← latexPP x).toAtom.sub (← coordinateLabel i)
   | ``DFunLike.coe, _ => printCoe a
   | ``Norm.norm, #[g] | ``ENorm.enorm, #[g] =>
-    -- Generic norm notation is only unambiguous for the ambient closed
-    -- instance. A local or noncanonical instance must remain visible in the
+    -- Generic norm notation is only unambiguous for the ambient
+    -- instance. An explicitly different instance must remain visible in the
     -- generic application, so two norms on the same carrier do not collapse.
     guard (raw.size >= 2)
     let given := raw[raw.size - 2]!
-    let ambient ← if given.hasFVar then pure false else
-      isDefEq given (← synthInstance (← inferType given))
+    let ambient ← ambientPresentationInstance given
     if !ambient then
-      let label := escapeLeanText (← PrettyPrinter.ppExpr given).pretty
       let operation := if n == ``Norm.norm then "norm" else "enorm"
-      return applied (atomTex ("\\operatorname{" ++ operation ++ "}_{\\LeanCode{" ++
-        label ++ "}}")) (← latexPP g)
+      return applied (atom ("\\operatorname{" ++ operation ++ "}")) (← latexPP g)
     let ty ← whnf (← inferType g)
     if ty.isConstOf ``Real || ty.isConstOf ``Complex then
       return enclosed "\\lvert " "\\rvert" (← latexPP g)
     return enclosed "\\lVert " "\\rVert" (← latexPP g)
   | ``Inner.inner, #[scalar, u, v] =>
     guard (scalar.isConstOf ``Real)
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{inner}" #[u, v]
     return (← latexPP u).protectRight 70 ++ LatexData.nonAssocOp "\\cdot " 70 ++ (← latexPP v).protectLeft 70
+  | ``Inner.inner, #[scalar, u] =>
+    guard (scalar.isConstOf ``Real)
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    guard (!nonAmbient.isEmpty)
+    return ← nonAmbientOperation "\\operatorname{inner}" #[u]
+  | ``Inner.inner, #[scalar] =>
+    guard (scalar.isConstOf ``Real)
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    guard (!nonAmbient.isEmpty)
+    return ← nonAmbientOperation "\\operatorname{inner}" #[]
   | ``fderiv, #[scalar, g, x] =>
     guard (scalar.isConstOf ``Real)
     derivative "D_x " g x <|> pure (applied (atom "D " ++ (← latexPP g)) (← latexPP x))

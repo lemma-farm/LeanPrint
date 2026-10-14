@@ -100,14 +100,23 @@ def visual_review_gate(review_path: Path, targets: tuple[str, ...]) -> dict:
         review = json.loads(review_path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         return {"gate": "visual-review", "status": "fail", "detail": f"Invalid review JSON: {exc}"}
+    if not isinstance(review, dict) or not isinstance(review.get("targets"), dict):
+        return {"gate": "visual-review", "status": "fail",
+                "detail": "Review must contain a targets object"}
     entries = review.get("targets", {})
     defects = []
     for target in targets:
         entry = entries.get(target, {})
+        if not isinstance(entry, dict):
+            defects.append(f"{target}: review entry is not an object")
+            continue
         if entry.get("status") != "pass":
             defects.append(f"{target}: no passing inspection")
         for view in ("pdf", "htmlNarrow", "htmlWide"):
             evidence = entry.get(view, {})
+            if not isinstance(evidence, dict) or not isinstance(evidence.get("path", ""), str):
+                defects.append(f"{target}: {view} evidence is not an object with a path")
+                continue
             path = ROOT / evidence.get("path", "")
             if not evidence.get("inspected") or not path.is_file() or path.stat().st_size == 0:
                 defects.append(f"{target}: {view} lacks inspected local evidence")
@@ -127,6 +136,9 @@ def matrix_gates(path: Path) -> list[dict]:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         return [{"gate": "acceptance-matrix", "status": "fail", "detail": f"Invalid JSON: {exc}"}]
+    if not isinstance(raw, dict):
+        return [{"gate": "acceptance-matrix", "status": "fail",
+                 "detail": "Matrix must be an object containing gates"}]
     entries = raw.get("gates", raw)
     if not isinstance(entries, dict):
         return [{"gate": "acceptance-matrix", "status": "fail", "detail": "Expected a gates object"}]
@@ -171,11 +183,19 @@ def main() -> int:
         checks.append(visual_review_gate(args.visual_review, acceptance.TARGETS))
         checks.extend(matrix_gates(args.matrix))
 
-    counts = {status: sum(row["status"] == status for row in checks)
+    # Historical whole-entry JSON hashes are reported for archaeology, but
+    # schema additions are judged by the independent migration-fidelity gate.
+    # A diagnostic must never turn a real failure into a pass, nor block a
+    # release when all required semantic, source and consumer checks pass.
+    release_checks = [row for row in checks if not row.get("diagnosticOnly")]
+    diagnostics = [row for row in checks if row.get("diagnosticOnly")]
+    counts = {status: sum(row["status"] == status for row in release_checks)
               for status in ("pass", "fail", "blocked")}
+    diagnostic_counts = {status: sum(row["status"] == status for row in diagnostics)
+                         for status in ("pass", "fail", "blocked")}
     verdict = "fail" if counts["fail"] else "blocked" if counts["blocked"] else "pass"
     report = {"schema": 1, "mode": "full" if args.full else "quick", "status": verdict,
-              "counts": counts, "checks": checks}
+              "counts": counts, "diagnosticCounts": diagnostic_counts, "checks": checks}
     serialized = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     print(serialized, end="")
     if args.report:

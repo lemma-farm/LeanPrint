@@ -53,7 +53,11 @@ namespace LeanTeX
 /-- Common notation for a value whose target type needs to be visible.
 Used for coercions and for type-explicit presentations of overloaded literals. -/
 def typedValue (value type : LatexData) : LatexData :=
-  value.sub type.parens
+  -- An authored type marker may follow an indexed mathematical atom such as
+  -- `\mathcal H^d_X`. Group the complete printer tree before attaching it;
+  -- TeX then sees one base and never receives two subscripts on the same atom.
+  let (printed, size) := value.render
+  (LatexData.Atom ("{" ++ printed ++ "}") size none none).sub type.parens
 
 /-- By default, strip off annotations. -/
 latex_pp_rules (kind := mdata)

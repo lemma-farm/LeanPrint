@@ -67,7 +67,7 @@ private def compilePdf (tex output : System.FilePath) (strict : Bool) : IO Unit 
     for _ in [:2] do
       let run ← IO.Process.output {
         cmd := "lualatex"
-        args := #["-interaction=nonstopmode", "-halt-on-error", "-output-directory",
+        args := #["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "-output-directory",
           scratch.toString, tex.toString]
         cwd := tex.parent
         env := #[("SOURCE_DATE_EPOCH", some "0"), ("FORCE_SOURCE_DATE", some "1")]
@@ -78,6 +78,8 @@ private def compilePdf (tex output : System.FilePath) (strict : Bool) : IO Unit 
         throw <| IO.userError s!"TeX compilation failed; see {output.withExtension "log"}"
     if strict && (log.splitOn "Overfull").length > 1 then
       throw <| IO.userError s!"TeX overflow warnings; see {output.withExtension "log"}"
+    if strict && (log.splitOn "Missing character").length > 1 then
+      throw <| IO.userError s!"TeX missing glyph warnings; see {output.withExtension "log"}"
     let stem := tex.fileStem.getD "document"
     let pdf := scratch / (stem ++ ".pdf")
     IO.FS.writeBinFile output (← IO.FS.readBinFile pdf)

@@ -101,6 +101,9 @@ The `avg` binder denotes the normalized integral with respect to its measure. -/
     return (← latexPP mu).protectRight 70 ++ LatexData.nonAssocOp " \\otimes " 70 ++
       (← latexPP nu).protectLeft 70
   | ``Dist.dist, #[x, y] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{dist}" #[x, y]
     return applied (atom "\\operatorname{dist}")
       (LatexData.intercalate "," #[← latexPP x, ← latexPP y])
   | ``iteratedFDeriv, #[scalar, order, g] =>

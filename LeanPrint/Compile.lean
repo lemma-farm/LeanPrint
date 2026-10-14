@@ -22,7 +22,7 @@ def exportPlan (path title : String) (reference : Bool := false) : CommandElabM 
   let output ← match planJson legacy with
     | .ok output => pure output
     | .error message => throwError "Cannot compile presentation plan: {message}"
-  liftIO <| IO.FS.writeFile path (output.pretty ++ "\n")
+  liftIO <| IO.FS.writeFile path (output.compress ++ "\n")
 
 elab "#export_document " &"plan" path:str &"title" headingText:str : command =>
   exportPlan path.getString headingText.getString

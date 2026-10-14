@@ -190,7 +190,7 @@ private def unavailableSource := planDeclaration {mixedDefinition with
 #guard ((fromJson? coveragePlan.toJson : Except String PlannedDocument).map
   (fun decoded => equivalentJson decoded.toJson coveragePlan.toJson)).toOption == some true
 #guard (decodePlan (coveragePlan.toJson.setObjVal! "schema" (toJson (2 : Nat)))).toOption.isNone
-#guard (decodePlan (coveragePlan.toJson.setObjVal! "contractVersion" (toJson (2 : Nat)))).toOption.isNone
+#guard (decodePlan (coveragePlan.toJson.setObjVal! "contractVersion" (toJson (3 : Nat)))).toOption.isNone
 
 private partial def removeKey (key : String) : Json → Json
   | .obj fields => Json.mkObj (fields.toList.filterMap fun (name, value) =>
@@ -273,6 +273,56 @@ private def patternBinding : Binding := {outer with sources := #[
 #guard (validateLogical (.scope {kind := .universal} #[patternBinding] (.formula equality))).isOk
 #guard (validateBindings #[patternBinding] #[inner.id]).toOption.isNone
 #guard (validateBindings #[patternBinding, inner]).toOption.isNone
+
+/- Parent receivers belong to the original constructor telescope; inherited
+projection presentations may depend on that receiver. -/
+private def inheritedRecord : LeanPrint.Core.Declaration := {
+  id := "Demo.Inherited", title := "Inherited", kind := .structure
+  body := .formula {tex := "Inherited"}
+  fields := #[
+    {id := "Demo.Inherited.toParent", binderId := some "receiver", name := "toParent", parent := true,
+      binding := {tex := "p : Parent", references := #["receiver"]}, type := .formula {tex := "Parent"}},
+    {id := "Demo.Inherited.own", binderId := some "own", name := "own",
+      binding := {tex := "v : T(p)", references := #["receiver", "own"]},
+      type := .formula {tex := "T(p)", references := #["receiver"]}}]
+  parents := #[{name := "Parent", type := {tex := "Parent"}, fields := #[{
+    id := "Parent.projected", name := "projected", isProp := true,
+    binding := {tex := "P(p)", references := #["receiver"]},
+    type := .formula {tex := "P(p)", references := #["receiver"]}}]}] }
+#guard (validateDeclaration inheritedRecord).isOk
+#guard (validateDeclaration {inheritedRecord with fields := inheritedRecord.fields.reverse}).toOption.isNone
+#guard (validateDeclaration {inheritedRecord with fields := #[]}).toOption.isNone
+#guard (decodePlan (plan {title := "Inherited", blocks := #[.declaration inheritedRecord]}).toJson).isOk
+
+/- Version 2 stores one authoritative tree; version 1 remains a strict reader. -/
+#guard (coveragePlan.toJson.getObjVal? "declarations").toOption.isNone
+#guard (coveragePlan.toJson.getObjValAs? Nat "contractVersion").toOption == some 2
+#guard (decodePlan coveragePlan.toJsonV1).isOk
+#guard (decodePlan ((plan sample).toJsonV1)).isOk
+#guard (decodePlan (coveragePlan.toJsonV1.setObjVal! "declarations" (toJson (#[] : Array Json)))).toOption.isNone
+#guard (decodePlan (coveragePlan.toJson.setObjVal! "declarations" (toJson (#[] : Array Json)))).toOption.isNone
+#guard (decodePlan (removeKey "blocks" coveragePlan.toJson)).toOption.isNone
+#guard (decodePlan (removeKey "blocks" coveragePlan.toJsonV1)).toOption.isNone
+private def navigationDocument : Document := {title := "Navigation keys", blocks := #[.declaration {
+  id := "Demo.nav", title := "Navigation", kind := .theorem, body := .formula navigation}]}
+private def navigationPlan := plan navigationDocument
+#guard (decodePlan navigationPlan.toJsonV1).isOk
+#guard (decodePlan navigationPlan.toJson).isOk
+private def plannedNavigationJson : Json := ((navigationPlan.blocks.flatMap PlannedBlock.declarations)[0]!).toJson
+#guard (((plannedNavigationJson.getObjVal? "body").bind (·.getObjVal? "expr")).bind
+  (·.getObjValAs? String "nodeKey")).isOk
+#guard ((((plannedNavigationJson.getObjVal? "body").bind (·.getObjVal? "expr")).bind
+  (·.getObjVal? "fragments")).map (fun fragments => equivalentJson fragments (toJson navigation.fragments))).toOption == some true
+#guard ((decodePlan navigationPlan.toJson).map fun decoded =>
+  equivalentJson decoded.toJson navigationPlan.toJson).toOption == some true
+
+#guard ((decodePlan navigationPlan.toJsonV1).map fun decoded =>
+  equivalentJson decoded.toJson navigationPlan.toJson).toOption == some true
+private def mixedPlanJson := (planDeclaration mixedDefinition).toJson
+#guard (((mixedPlanJson.getObjVal? "equation").bind (·.getObjVal? "equation")).bind
+  (fun equation => (equation.getObjVal? "lhs").bind (·.getObjValAs? String "nodeKey"))).isOk
+#guard (((mixedPlanJson.getObjVal? "equation").bind (·.getObjVal? "equation")).bind
+  (fun equation => (equation.getObjVal? "rhs").bind (·.getObjValAs? String "nodeKey"))).isOk
 
 def main : IO Unit := do
   let document := plan {sample with blocks := sample.blocks ++ #[

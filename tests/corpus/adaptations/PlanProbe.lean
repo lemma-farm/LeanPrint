@@ -7,7 +7,7 @@ open Lean LeanPrint.Core
 
 private def shown (tex : String) : Formula := { tex }
 
-private def variable (id name tex : String) : Binding :=
+private def mkVariable (id name tex : String) : Binding :=
   { id, name, display := shown tex, type := shown "Type" }
 
 private def hypothesis (id tex : String) : Binding :=
@@ -15,14 +15,14 @@ private def hypothesis (id tex : String) : Binding :=
 
 private def probes : Array (String × Logical) := #[
   ("singleConjunct", .group .sequence "All hold" #[.formula (shown "a \\le b \\le c")]),
-  ("boundedAssumption", .scope {kind := .universal} #[variable "p" "P" "P : N"]
-    (.scope {kind := .assumption} #[hypothesis "bound" "\\forall n\\in\\mathbb N;\\;x\\in\\Omega,\\;0\\leq P(n,x)\\leq1"]
-      (.scope {kind := .universal} #[variable "l" "L" "L : E"]
+  ("boundedAssumption", .scope {kind := .universal} #[mkVariable "p" "P" "P : N"]
+    (.scope {kind := .assumption, label := "If"} #[hypothesis "bound" "\\forall n\\in\\mathbb N;\\;x\\in\\Omega,\\;0\\leq P(n,x)\\leq1"]
+      (.scope {kind := .universal} #[mkVariable "l" "L" "L : E"]
         (.formula (shown "Q(L)"))))),
   ("predicateScope", .scope {kind := .custom, label := "For almost every"}
-    #[variable "x" "x" "x \\in X\\text{ with respect to }\\mu"]
+    #[mkVariable "x" "x" "x \\in X\\text{ with respect to }\\mu"]
     (.group .sequence "All hold" #[.formula (shown "P(x)"),
-      .scope {kind := .universal} #[variable "y" "y" "y \\in Y"]
+      .scope {kind := .universal} #[mkVariable "y" "y" "y \\in Y"]
         (.formula (shown "Q(x,y)"))])),
   ("suppliedSequence", .group .sequence "All hold" #[
     .formula { tex := "a \\leq b \\leq c", provenance := .derived "inequality-chain" #["left", "right"] },
@@ -37,24 +37,31 @@ private def upperField : Field :=
   { id := "Parcel.upper", name := "upper", isProp := true,
     binding := shown "upper", type := .formula (shown "U") }
 
+private def groupedField : Field :=
+  { id := "Parcel.lower+upper", name := "lower, upper", isProp := true,
+    binding := shown "lower, upper", type := .formula (shown "0 \\leq P \\leq 1"),
+    sources := #["Parcel.lower", "Parcel.upper"] }
+
 private def groupedFields : PlannedDeclaration :=
   planDeclaration {
     id := "Parcel", title := "Parcel", kind := .structure,
     body := .formula (shown "Parcel"), fields := #[lowerField, upperField],
-    fieldPresentation := #[{ id := "Parcel.lower+upper", name := "lower, upper",
-      isProp := true, binding := shown "lower, upper",
-      type := .formula (shown "0 \\leq P \\leq 1"),
-      sources := #["Parcel.lower", "Parcel.upper"] }]
+    fieldPresentation := #[groupedField]
   }
+
+private def parentBundle : Parent :=
+  { name := "Base", type := shown "B", components := some (shown "w"),
+    fields := #[lowerField, upperField] }
+
+private def inheritedField : Field :=
+  { id := "ExtendedParcel.toBase", name := "toBase",
+    binding := shown "toBase", type := .formula (shown "B"), parent := true }
 
 private def inheritedFields : PlannedDeclaration :=
   planDeclaration {
     id := "ExtendedParcel", title := "Extended parcel", kind := .structure,
     body := .formula (shown "ExtendedParcel"),
-    parents := #[{ name := "Base", type := shown "B", components := some (shown "w"),
-      fields := #[lowerField, upperField] }],
-    fields := #[{ id := "ExtendedParcel.toBase", name := "toBase",
-      binding := shown "toBase", type := .formula (shown "B"), parent := true }]
+    parents := #[parentBundle], fields := #[inheritedField]
   }
 
 def main (args : List String) : IO UInt32 := do

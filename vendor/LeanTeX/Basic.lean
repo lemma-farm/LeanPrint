@@ -277,7 +277,8 @@ def hasUnresolvedTemplateSlot (text : String) : Bool :=
 /-- The failsafe Latex pretty printer, which just runs the usual Lean pretty printer and wraps it
 in some LaTeX to make it clear this was not handled. Mainly used for debugging purposes. -/
 def defaultLatexPP (e : Expr) : LatexPrinterM LatexData := do
-  let source := (← PrettyPrinter.ppExpr e).pretty
+  let source ← withOptions (·.setBool `pp.proofs true) do
+    return (← PrettyPrinter.ppExpr e).pretty
   -- Fallback is composable generated Lean, with provenance carried separately.
   -- The terminal spelling is safe in both native TeX and browser math output.
   return LatexData.atomText (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
@@ -327,15 +328,44 @@ def withReference (e : Expr) (data : LatexData) : LatexPrinterM LatexData := do
     | .Atom text size sup sub => .Atom (wrap text) size sup sub
     | .Row text left right size => .Row (wrap text) left right size
 
+/-- A contextual dictionary may use ordinary notation when its class itself
+depends on local parameters. A local override of a closed class, such as
+`Norm ℝ`, needs a visible qualifier even if it wins instance synthesis. -/
+private def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool :=
+  withoutModifyingState do
+    try
+      let type ← Meta.inferType candidate
+      if candidate.hasFVar && !type.hasFVar then return false
+      Meta.isDefEq candidate (← Meta.synthInstance type)
+    catch _ => return false
+
+/-- Specialised and default printers alike may omit instance arguments. Attach
+their generated source to the grouped result after printer dispatch. -/
+private def qualifyHiddenDictionaries (e : Expr) (data : LatexData) : LatexPrinterM LatexData := do
+  unless e.isApp do return data
+  let args := e.getAppArgs
+  let kinds ← getParamKinds e
+  let mut labels := #[]
+  for arg in args, kind in kinds do
+    if kind.bInfo.isInstImplicit && !(← Meta.isProof arg) &&
+        !(← dictionaryMatchesNotationContext arg) then
+      let source ← withOptions (·.setBool `pp.proofs true) do
+        return (← PrettyPrinter.ppExpr arg).pretty
+      let label := LatexData.atomText
+        (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+      labels := labels.push (← withReference arg label)
+  if labels.isEmpty then return data
+  let (body, size) := data.render
+  return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub
+    (LatexData.intercalate ";" labels)
+
 /-- Runs the pretty printer for `e` using the `latexPPFor` algorithm with kind `getExprKind e`,
 and if this fails it runs `defaultLatexPP`. -/
 def latexPP (e : Expr) : LatexPrinterM LatexData := do
   let result ← latexPPFor e (getExprKind e) <|> defaultLatexPP e
   if hasUnresolvedTemplateSlot result.latex.1 then
     throwError "Unresolved notation template in mathematical output: {result.latex.1}"
-  if (← getOptions).getBool `LeanTeX.leanFallback false && result.isFallback then
-    return ← defaultLatexPP e
-  withReference e result
+  withReference e (← qualifyHiddenDictionaries e result)
 
 /-- Structured entry point. Ownership is part of the result, not encoded in TeX. -/
 def runLatexPP (e : Expr) (config : Config := {}) : MetaM LatexData := do

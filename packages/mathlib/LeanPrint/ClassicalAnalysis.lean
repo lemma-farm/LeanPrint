@@ -103,9 +103,20 @@ latex_pp_app_rules (const := Not)
     withLocalDeclD name lam.bindingDomain! fun x => do
       return atomTex ("\\{" ++ (← textOf x) ++ "\\in " ++ (← textOf lam.bindingDomain!) ++
         "\\mid " ++ (← textOf (lam.bindingBody!.instantiate1 x)) ++ "\\}")
-  | ``Set.Ici, #[x] => return atomTex tex!"[{← textOf x},\\infty)"
-  | ``Set.Iic, #[x] => return atomTex tex!"(-\\infty,{← textOf x}]"
+  | ``Set.Ici, #[x] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Ici}" #[x]
+    return atomTex tex!"[{← textOf x},\\infty)"
+  | ``Set.Iic, #[x] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{Iic}" #[x]
+    return atomTex tex!"(-\\infty,{← textOf x}]"
   | ``Set.uIcc, #[x, y] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{uIcc}" #[x, y]
     if ← linearLattice raw[0]! raw[1]! then
       return atomTex tex!"[\\min({← textOf x},{← textOf y}),\\max({← textOf x},{← textOf y})]"
     return atomTex ("[\\inf\\{" ++ (← textOf x) ++ "," ++ (← textOf y) ++ "\\},\\sup\\{" ++

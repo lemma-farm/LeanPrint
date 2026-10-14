@@ -7,7 +7,8 @@ private def binder : Binding := {
   display := {tex := "x : \\mathbb{N}", references := #["x"]} }
 
 private def fallback : Formula := {
-  tex := "\\LeanCode{opaque_rhs}", leanFallback := some "∀ α → ℝ" }
+  tex := "\\LeanCode{opaque_rhs}",
+  leanFallback := some "∀ α → ℝ x_<&>$ NavierStokes.GlobalSlowProfiles.radiusSquared" }
 
 private def hypothesis : Binding := {
   id := "h", name := "h", type := {tex := "P"},
@@ -46,9 +47,12 @@ private def output := renderWithTrace sample
 #guard match output with
   | .ok result =>
     let tex := result.asString
+    let withoutBreaks := tex.replace "\\allowbreak{}" ""
     (tex.splitOn "\\begin{PrintConditions}").length > 1 &&
     (tex.splitOn "\\PrintDisplay{x = x}").length > 1 &&
-    (tex.splitOn "∀ α → ℝ").length > 1 &&
+    (withoutBreaks.splitOn "∀ α → ℝ x\\_\\textless{}\\&\\textgreater{}\\$ NavierStokes.GlobalSlowProfiles.radiusSquared").length > 1 &&
+    (tex.splitOn "\\allowbreak{}").length > 20 &&
+    (tex.splitOn "\\-").length == 1 &&
     (tex.splitOn "x\\_\\textless{}\\&\\textgreater{}\\$").length > 1 &&
     (tex.splitOn "Cost \\$5; incomplete \\$\\$x").length > 1 &&
     (tex.splitOn "\\PrintIdentity{Lean}{\\textcolor{leanname}{\\textsf{statement}}}").length > 1 &&

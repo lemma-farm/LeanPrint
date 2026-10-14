@@ -17,9 +17,8 @@ private def indexedUnion (family : Expr) : LatexPrinterM LatexData := do
     let body ← latexPP (lam.bindingBody!.instantiate1 i)
     return rowTex tex!"\\bigcup_\{{← textOf i}\\in {← textOf lam.bindingDomain!}} {body.toAtom.render.1}"
 
-private def reconstructibleInstance (arg : Expr) : MetaM Bool := withoutModifyingState do
-  try isDefEq arg (← synthInstance (← inferType arg))
-  catch _ => return false
+private def reconstructibleInstance (arg : Expr) : MetaM Bool :=
+  ambientPresentationInstance arg
 
 @[latex_pp_app any] def analysisRelationsApp : LatexAppPrinter := fun f raw ks => do
   let .const name _ := f | failure
@@ -61,6 +60,7 @@ private def reconstructibleInstance (arg : Expr) : MetaM Bool := withoutModifyin
     latexPP (← etaExpand (mkAppN f raw))
   | ``Convex, #[k, s] => return rowTex tex!"{← textOf s}\\text\{ is convex over }{← textOf k}"
   | ``Filter.EventuallyEq, #[p, g, h] =>
+    guard ((lastArg? p ``MeasureTheory.ae).isNone)
     return rowTex tex!"{← textOf g}={← textOf h}\\text\{ eventually along }{← textOf p}"
   | ``TendstoUniformly, #[family, g, p] =>
     -- Uniformity on the whole actual domain, not merely on compact subsets.

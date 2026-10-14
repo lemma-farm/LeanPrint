@@ -111,13 +111,13 @@ def validateDeclaration (decl : Declaration) : Except String Unit := do
   if let some signature := decl.signature then validateFormula signature scope
   if let some source := decl.source then validateSource source
   if let some writtenAs := decl.writtenAs then validateFormula writtenAs scope
-  let mut fieldScope := scope
+  -- Constructor fields introduce parent receivers in their original telescope.
+  -- Inherited projection views can refer to those receivers but do not replace them.
+  let mut fieldScope ← validateFields decl.fields scope
   for parent in decl.parents do
     validateFormula parent.type fieldScope
     fieldScope ← validateFields parent.fields fieldScope
     if let some components := parent.components then validateFormula components fieldScope
-  -- Inherited fields can also appear in the original flattened field inventory.
-  fieldScope ← validateFields (decl.fields.filter (!·.parent)) fieldScope
   for field in decl.fieldPresentation do
     validateFormula field.binding fieldScope
     validateLogical field.type fieldScope

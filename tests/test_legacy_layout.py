@@ -63,6 +63,22 @@ def rekey(value, path: str):
     return result
 
 
+def canonical_rekey(value: dict, path: str, contract_version: int) -> dict:
+    result = rekey(value, path)
+    if contract_version == 2:
+        def strip_fragment_keys(node, inside_fragments: bool = False):
+            if isinstance(node, list):
+                for item in node:
+                    strip_fragment_keys(item, inside_fragments)
+            elif isinstance(node, dict):
+                if inside_fragments:
+                    node.pop("nodeKey", None)
+                for key, item in node.items():
+                    strip_fragment_keys(item, inside_fragments or key == "fragments")
+        strip_fragment_keys(result)
+    return result
+
+
 def declaration_blocks(blocks: list[dict]):
     for block in blocks:
         if block["kind"] == "declaration":
@@ -71,8 +87,30 @@ def declaration_blocks(blocks: list[dict]):
             yield from declaration_blocks(block.get("children", []))
 
 
+def seed_declarations(seed: dict) -> list[dict]:
+    """Derive v2's index from its ordered blocks; check v1 duplication."""
+    declarations = list(declaration_blocks(seed["blocks"]))
+    if seed["contractVersion"] == 1:
+        if seed.get("declarations") != declarations:
+            raise AssertionError("Held-out v1 index differs from its blocks")
+    elif seed["contractVersion"] == 2:
+        if "declarations" in seed:
+            raise AssertionError("Held-out v2 plan contains duplicate declarations")
+    else:
+        raise AssertionError("Held-out seed has an unknown plan contract")
+    return declarations
+
+
+def replace_single_declaration(plan: dict, declaration: dict) -> None:
+    plan["blocks"] = [{"kind": "declaration", "value": declaration}]
+    if plan["contractVersion"] == 1:
+        plan["declarations"] = [declaration]
+    else:
+        plan.pop("declarations", None)
+
+
 def single_declaration(seed: dict, kind: str = "theorem") -> dict:
-    candidates = [d for d in seed["declarations"] if d["kind"] == kind and
+    candidates = [d for d in seed_declarations(seed) if d["kind"] == kind and
                   (kind != "theorem" or d["id"] == "HeldOut.sum_comm")]
     if not candidates:
         raise AssertionError(f"Held-out seed lacks {kind} declaration")
@@ -82,13 +120,12 @@ def single_declaration(seed: dict, kind: str = "theorem") -> dict:
         d["body"] = leaf("a = a")
         d["signature"] = None
         d["logicalEvidence"]["signature"] = None
-    d = rekey(d, d["occurrenceKey"])
+    d = canonical_rekey(d, d["occurrenceKey"], seed["contractVersion"])
     entry = {"selectionKey": d["selectionKey"], "declarationId": d["id"],
              "occurrenceKey": d["occurrenceKey"]}
     plan = deepcopy(seed)
     plan["title"] = "Frozen layout regression ports"
-    plan["blocks"] = [{"kind": "declaration", "value": d}]
-    plan["declarations"] = [d]
+    replace_single_declaration(plan, d)
     plan["diagnostics"] = {"version": 1, "entries": []}
     plan["coverage"] = {"version": 1, "selectionKnown": True,
                         "selected": [{"key": d["selectionKey"],
@@ -102,7 +139,7 @@ def single_declaration(seed: dict, kind: str = "theorem") -> dict:
 
 
 def _binding(seed: dict, number: int, tex: str, ident: str) -> dict:
-    source_decl = next(d for d in seed["declarations"]
+    source_decl = next(d for d in seed_declarations(seed)
                        if d["id"] == "HeldOut.sum_comm" and d["kind"] == "theorem")
     source = source_decl["displayBody"]["bindings"][number]
     b = deepcopy(source)
@@ -139,8 +176,9 @@ class LegacyLayoutPorts(unittest.TestCase):
         if not SEED.is_file():
             raise unittest.SkipTest(f"BLOCKED: missing validated seed plan {SEED}")
         cls.seed = json.loads(SEED.read_text(encoding="utf-8"))
-        if cls.seed.get("schema") != 3 or cls.seed.get("contractVersion") != 1:
+        if cls.seed.get("schema") != 3 or cls.seed.get("contractVersion") not in (1, 2):
             raise AssertionError("Held-out seed has a stale plan contract")
+        seed_declarations(cls.seed)
         raw = os.environ.get("LEANPRINT_NATIVE_COMMAND")
         cls.native = json.loads(raw) if raw else None
         cls.oracle = os.environ.get("LEANPRINT_LAYOUT_ORACLE") == "1"
@@ -163,9 +201,8 @@ class LegacyLayoutPorts(unittest.TestCase):
         if display is not None:
             d["displayBody"] = display
             d["body"] = display
-        d = rekey(d, d["occurrenceKey"])
-        plan["blocks"][0]["value"] = d
-        plan["declarations"] = [d]
+        d = canonical_rekey(d, d["occurrenceKey"], plan["contractVersion"])
+        replace_single_declaration(plan, d)
         return plan
 
     def render(self, plan: dict, pdf: bool = False) -> tuple[str, list[dict], str, bytes]:
@@ -187,8 +224,12 @@ class LegacyLayoutPorts(unittest.TestCase):
                 command.append("--strict-layout")
             result = subprocess.run(command, cwd=ROOT, env=os.environ.copy(),
                                     text=True, capture_output=True, timeout=180)
+            log_path = output.with_suffix(".log")
+            log_tail = (log_path.read_text(encoding="utf-8", errors="replace")[-6000:]
+                        if pdf and log_path.is_file() else "<no TeX log was written>")
             self.assertEqual(result.returncode, 0,
-                             f"Native command failed: {result.stdout[-1000:]}\n{result.stderr[-2000:]}")
+                             f"Native command failed: {result.stdout[-1000:]}\n"
+                             f"{result.stderr[-2000:]}\nTeX log ({log_path}):\n{log_tail}")
             tex_path = output.with_suffix(".tex") if pdf else output
             tex = tex_path.read_text(encoding="utf-8")
             events = json.loads(trace.read_text(encoding="utf-8"))
@@ -375,9 +416,8 @@ class LegacyLayoutPorts(unittest.TestCase):
         d["logicalEvidence"]["fields"][0]["name"] = field["name"]
         d["logicalEvidence"]["fields"][0]["doc"] = field["doc"]
         d["logicalEvidence"]["fields"][0]["isProp"] = True
-        d = rekey(d, d["occurrenceKey"])
-        p["blocks"][0]["value"] = d
-        p["declarations"] = [d]
+        d = canonical_rekey(d, d["occurrenceKey"], p["contractVersion"])
+        replace_single_declaration(p, d)
         tex, _, _, _ = self.render(p)
         self.assertIn(r"\PrintFieldCaption{positive\_definite}", tex)
         self.assertIn("A repetitive description.", tex)

@@ -18,7 +18,8 @@ import tempfile
 import unittest
 from urllib.request import urlopen
 
-from python.leanprint.render_tex import RenderError, _declaration, _formula, _logical, _prose, render_tex
+from python.leanprint.render_tex import (RenderError, _declaration, _formula, _logical,
+                                         _prose, declarations_of, render_tex)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,11 +39,23 @@ def children(node: dict):
 
 
 def desc(plan: dict, name: str) -> dict:
-    return next(row for row in plan["declarations"] if row["id"] == name)
+    return next(row for row in declarations_of(plan) if row["id"] == name)
 
 
 def literal_evidence(declaration: dict) -> dict:
     return declaration["logicalEvidence"]["evidence"]
+
+
+def binding_name_tex(binding: dict) -> str:
+    """Read the binder name while checking the plan still displays its domain."""
+    domain = binding["typeTex"]
+    caption = binding["tex"].removesuffix(r"\text{ such that}")
+    suffix = r"\in " + domain
+    if caption.endswith(suffix):
+        return caption[:-len(suffix)]
+    if binding.get("isProp"):
+        return caption
+    raise AssertionError(f"Parameter caption lost its type: {caption!r}, {domain!r}")
 
 
 def without_evidence(value):
@@ -66,8 +79,9 @@ class LegacyBehaviorPorts(unittest.TestCase):
         cls.ckn_reference_raw = json.loads((ROOT / "output/pdf/ckn-reference.json").read_text())
         cls.probe = json.loads((PLANS / "plan-probe.json").read_text())
         cls.nested = json.loads((PLANS / "nested-assumption-probe.json").read_text())
-        for plan in (cls.renderer, cls.ckn, cls.reference, cls.ckn_reference):
+        for plan in (cls.renderer, cls.ckn, cls.reference, cls.ckn_reference, cls.nested):
             assert plan["schema"] == 3
+            assert declarations_of(plan)
 
     def test_single_conjunct_has_no_heading_or_bullet(self):
         """Port of test_document.CanonicalPresentation.test_single_conjunct_has_no_heading_or_bullet."""
@@ -90,7 +104,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_nested_assumptions_use_canonical_scopes(self):
         """Port of test_document.QuantifiedAssumptionPresentation.test_nested_assumptions_use_their_canonical_scopes."""
-        node = self.nested["declarations"][0]["body"]
+        node = declarations_of(self.nested)[0]["body"]
         self.assertEqual(node["kind"], "assumption")
         self.assertEqual(node["label"], "If")
         premise = node["premises"][0]
@@ -149,7 +163,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
     def test_native_record_uses_actual_fields(self):
         """Port of test_document.GenericRenderer.test_native_record_uses_actual_fields."""
         node = desc(self.renderer, "nativeRecord")["body"]
-        self.assertEqual(node["bindings"][0]["tex"], "((a),b)")
+        self.assertEqual(binding_name_tex(node["bindings"][0]), "((a),b)")
         lets = [item for item in children(node) if item["kind"] == "let"]
         self.assertEqual([b["originalBinding"]["name"] for b in lets[0]["bindings"]], ["total"])
         self.assertEqual(lets[0]["bindings"][0]["originalBinding"]["value"]["tex"], "a + b")
@@ -161,7 +175,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_ckn_uses_native_record_lets(self):
         """Port of test_document.GenericRenderer.test_ckn_uses_native_record_lets."""
-        for declaration in self.ckn["declarations"]:
+        for declaration in declarations_of(self.ckn):
             if declaration["kind"] != "theorem":
                 continue
             lets = [item for item in children(declaration["body"]) if item["kind"] == "let"]
@@ -203,7 +217,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
     def test_structure_unpack_is_shared_across_fields(self):
         """Port of test_document.GenericRenderer.test_structure_unpack_is_shared_across_fields."""
         declaration = desc(self.renderer, "UnpackedBounds")
-        self.assertEqual(declaration["context"][0]["tex"], "(a,b)")
+        self.assertEqual(binding_name_tex(declaration["context"][0]), "(a,b)")
         self.assertEqual([f["body"]["expr"]["tex"] for f in declaration["fields"]],
                          ["0 < a", r"a \leq b"])
         self.assertTrue(all(f["body"]["kind"] == "formula" for f in declaration["fields"]))
@@ -212,7 +226,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
         """Port of test_document.GenericRenderer.test_product_pattern_becomes_one_parameter."""
         declaration = desc(self.renderer, "foldedProduct")
         self.assertEqual(len(declaration["context"]), 1)
-        self.assertEqual(declaration["context"][0]["tex"], "(a,b)")
+        self.assertEqual(binding_name_tex(declaration["context"][0]), "(a,b)")
         self.assertIn("(a,b)", declaration["lhs"]["tex"])
         self.assertEqual(declaration["body"]["expr"]["tex"], "a + b")
 
@@ -220,14 +234,14 @@ class LegacyBehaviorPorts(unittest.TestCase):
         """Port of test_document.GenericRenderer.test_product_pattern_keeps_unsafe_lets."""
         for name in ("reusedProduct", "dependentProduct", "discardedProduct"):
             declaration = desc(self.renderer, name)
-            self.assertEqual(declaration["context"][0]["tex"], "z", name)
+            self.assertEqual(binding_name_tex(declaration["context"][0]), "z", name)
             self.assertEqual(declaration["body"]["kind"], "let", name)
 
     def test_product_pattern_avoids_capture(self):
         """Port of test_document.GenericRenderer.test_product_pattern_avoids_capture."""
         declaration = desc(self.renderer, "shadowedProduct")
-        self.assertEqual(declaration["context"][0]["tex"], "a")
-        self.assertNotEqual(declaration["context"][1]["tex"], "(a,b)")
+        self.assertEqual(binding_name_tex(declaration["context"][0]), "a")
+        self.assertNotEqual(binding_name_tex(declaration["context"][1]), "(a,b)")
         self.assertNotEqual(declaration["body"]["expr"]["tex"], "a + b")
 
     def test_product_pattern_in_quantifiers(self):
@@ -236,27 +250,28 @@ class LegacyBehaviorPorts(unittest.TestCase):
                             ("existentialProduct", "There exists")):
             node = desc(self.renderer, name)["body"]
             self.assertEqual(node["label"], label)
-            self.assertEqual(node["bindings"][0]["tex"], "(a,b)")
+            self.assertEqual(binding_name_tex(node["bindings"][0]), "(a,b)")
             self.assertEqual(node["body"]["kind"], "formula")
 
     def test_structure_patterns_retain_certified_and_dependent_types(self):
         """Port of test_document.GenericRenderer.test_structure_patterns_retain_certified_and_dependent_types."""
         certified = desc(self.renderer, "certifiedPattern")["body"]
-        self.assertEqual(certified["bindings"][0]["tex"], "(p,u)")
+        self.assertEqual(binding_name_tex(certified["bindings"][0]), "(p,u)")
         self.assertEqual(certified["bindings"][0]["typeTex"], r"\mathcal C")
         self.assertEqual(certified["body"]["expr"]["tex"], "p = u")
         self.assertEqual([f["name"] for f in desc(self.renderer, "CertifiedPair")["fields"]],
                          ["first", "second", "certificate"])
         dependent = desc(self.renderer, "dependentPattern")["body"]
-        self.assertEqual(dependent["bindings"][0]["tex"], "(n,i)")
+        self.assertEqual(binding_name_tex(dependent["bindings"][0]), "(n,i)")
         self.assertEqual(dependent["bindings"][0]["typeTex"], r"\mathcal D")
-        self.assertEqual(desc(self.renderer, "DependentPayload")["fields"][1]["body"]["expr"]["tex"],
-                         r"[\mathit{size}]")
+        dependent_field = desc(self.renderer, "DependentPayload")["fields"][1]
+        self.assertEqual(dependent_field["body"]["expr"]["tex"],
+                         r"\mathit{index}\in [\mathit{size}]")
 
     def test_pattern_can_fold_earlier_independent_binder(self):
         """Port of test_document.GenericRenderer.test_pattern_can_fold_an_earlier_independent_binder."""
         node = desc(self.renderer, "earlierProduct")["body"]
-        self.assertEqual([b["tex"] for b in node["bindings"]], ["(a,b)", "c"])
+        self.assertEqual([binding_name_tex(b) for b in node["bindings"]], ["(a,b)", "c"])
         self.assertEqual(node["body"]["kind"], "formula")
 
     def test_checked_coordinates_and_nested_grouping(self):
@@ -268,7 +283,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
             ("coordinatesSpaceTime", "((x,y,z),t)", "x + y + z + t"),
         ):
             declaration = desc(self.renderer, name)
-            self.assertEqual(declaration["context"][0]["tex"], binder)
+            self.assertEqual(binding_name_tex(declaration["context"][0]), binder)
             self.assertIn(binder, declaration["lhs"]["tex"])
             self.assertEqual(declaration["body"]["expr"]["tex"], body)
 
@@ -276,7 +291,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
         """Port of test_document.GenericRenderer.test_coordinate_folding_rejects_loss_and_receiver_dependence."""
         for name in ("lossyPattern", "receiverDependentPattern", "discardedCoordinate"):
             declaration = desc(self.renderer, name)
-            self.assertEqual(declaration["context"][0]["tex"], "p")
+            self.assertEqual(binding_name_tex(declaration["context"][0]), "p")
             self.assertEqual(declaration["body"]["kind"], "let")
 
     def test_native_notation_keeps_declaration_scope(self):
@@ -288,8 +303,8 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_local_attributes_keep_declaration_scope(self):
         """Port of test_document.GenericRenderer.test_local_attributes_keep_declaration_scope."""
-        first = desc(self.renderer, "localAttributeFirst")["signature"]["tex"]
-        second = desc(self.renderer, "localAttributeSecond")["signature"]["tex"]
+        first = desc(self.renderer, "localAttributeFirst")["body"]["body"]["expr"]["tex"]
+        second = desc(self.renderer, "localAttributeSecond")["body"]["body"]["expr"]["tex"]
         self.assertIn("SineA", first)
         self.assertNotIn("SineB", first)
         self.assertIn("SineB", second)
@@ -314,7 +329,9 @@ class LegacyBehaviorPorts(unittest.TestCase):
         unannotated = _declaration(desc(self.renderer, "alternating"), 1, {}, None, "unannotated")
         self.assertIn(r"\PrintIdentity{Lean}", unannotated)
         self.assertNotIn(r"\PrintIdentity{Notation}", unannotated)
-        annotated = _declaration(desc(self.renderer, "nativeNotationFirst"), 2, {}, None, "annotated")
+        decorated = copy.deepcopy(desc(self.renderer, "alternating"))
+        decorated["signature"] = {"tex": r"\mathcal T"}
+        annotated = _declaration(decorated, 2, {}, None, "annotated")
         self.assertIn(r"\PrintIdentity{Notation}", annotated)
 
     def test_ckn_definitions_unchanged(self):
@@ -392,11 +409,13 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_added_fields_automatically_appear(self):
         """Port of test_document.GenericRenderer.test_added_fields_automatically_appear."""
-        declarations = self.renderer["declarations"]
+        declarations = declarations_of(self.renderer)
         self.assertEqual(sum(len(d["logicalEvidence"].get("fields", [])) for d in declarations), 10)
         parcel = desc(self.renderer, "Parcel")
-        self.assertIn("Parcel.upper", [f["id"] for f in parcel["fields"]])
-        self.assertEqual(parcel["logicalEvidence"]["fields"][1]["type"]["tex"], r"0 \leq w")
+        self.assertIn("upper", [f["id"] for f in parcel["fields"]])
+        self.assertIn("Parcel.upper", [parcel["id"] + "." + f["id"] for f in parcel["fields"]])
+        self.assertIn(r"\PrintFieldCaption{upper}", _declaration(parcel, 1, {}, None, "parcel"))
+        self.assertEqual(parcel["fields"][1]["body"]["expr"]["tex"], r"0 \leq w")
 
     def test_native_let_stays_inside_existential(self):
         """Port of test_document.GenericRenderer.test_native_let_stays_inside_existential."""
@@ -415,13 +434,18 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_complete_ckn_coverage(self):
         """Port of test_document.GenericRenderer.test_complete_ckn_coverage."""
-        declarations = self.ckn["declarations"]
+        declarations = declarations_of(self.ckn)
         self.assertEqual(len(declarations), 17)
         self.assertEqual(sum(len(d["logicalEvidence"].get("fields", [])) for d in declarations), 22)
         self.assertEqual(sum(d["hasSorry"] for d in declarations), 3)
         expected = {"CKNChallenge.epsilonRegularityL3", "CKNChallenge.epsilonRegularityGradient",
                     "CKNChallenge.caffarelliKohnNirenberg"}
         self.assertEqual({d["id"] for d in declarations if d["kind"] == "theorem"}, expected)
+        local = desc(self.ckn, "CKNChallenge.LocalWeakNSESolution")
+        self.assertIn("toNSEData", [f["name"] for f in local["logicalEvidence"]["fields"]])
+        self.assertEqual(len(local["parents"]), 1)
+        self.assertEqual(local["parents"][0]["name"], "CKNChallenge.NSEData")
+        self.assertEqual(len(local["parents"][0]["fields"]), 8)
 
     def test_native_definition_keeps_default_name(self):
         """Port of test_document.GenericRenderer.test_native_definition_keeps_lets_and_default_name."""
@@ -434,20 +458,21 @@ class LegacyBehaviorPorts(unittest.TestCase):
         self.assertEqual(outer["body"]["kind"], "let")
         self.assertEqual([outer["bindings"][0]["originalBinding"]["name"],
                           outer["body"]["bindings"][0]["originalBinding"]["name"]], ["x", "y"])
-        self.assertEqual(definition["logicalEvidence"]["name"], "nativeDefault")
+        self.assertEqual(definition["name"], "nativeDefault")
+        self.assertEqual(definition["logicalEvidence"]["evidence"]["name"], "nativeDefault")
 
     def test_reference_theorems_match_pretty_selection(self):
         """Port of test_reference.ReferenceExport.test_a_b_c_in_both_modes."""
         expected = {"CKNChallenge.epsilonRegularityL3", "CKNChallenge.epsilonRegularityGradient",
                     "CKNChallenge.caffarelliKohnNirenberg"}
-        pretty = {d["id"] for d in self.ckn["declarations"] if d["kind"] == "theorem"}
-        literal = {d["id"] for d in self.ckn_reference["declarations"] if d["sourceKind"] == "theorem"}
+        pretty = {d["id"] for d in declarations_of(self.ckn) if d["kind"] == "theorem"}
+        literal = {d["id"] for d in declarations_of(self.ckn_reference) if d["sourceKind"] == "theorem"}
         self.assertEqual(pretty, expected)
         self.assertEqual(literal, expected)
 
     def test_reference_selection_is_not_pretty_selection(self):
         """Port of test_reference.ReferenceExport.test_reference_not_filtered_by_pretty_selection."""
-        declarations = self.ckn_reference["declarations"]
+        declarations = declarations_of(self.ckn_reference)
         self.assertEqual(len(declarations), 31)
         self.assertEqual(sum(d["sourceKind"] == "notation" for d in declarations), 11)
         self.assertIn("CKNChallenge.Rpar", {d["id"] for d in declarations})
@@ -455,25 +480,31 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_literal_spans_and_source_order(self):
         """Port of test_reference.ReferenceExport.test_literal_fragments_and_source_order."""
-        source = (ROOT / "tests/corpus/analysisdefs/examples/CKN.lean").read_text()
+        from scripts.migration_sources import verify_provenance
+        source_path = ROOT / ".local/migration-source/examples/CKN.lean"
+        provenance = verify_provenance(source_path)
+        self.assertEqual(provenance["original"], "tests/corpus/analysisdefs/examples/CKN.lean")
+        source = source_path.read_text()
         self.assertEqual(self.ckn_reference_raw["source"], source)
         previous = 0
         encoded = source.encode()
-        for declaration in self.ckn_reference["declarations"]:
+        for declaration in declarations_of(self.ckn_reference):
             original = literal_evidence(declaration)
             span = declaration["source"]
             self.assertEqual(span["text"], original["source"])
             self.assertEqual(encoded[span["startByte"]:span["endByte"]].decode(), span["text"])
             self.assertGreater(original["line"], previous)
             previous = original["line"]
-        self.assertEqual([literal_evidence(d)["label"] for d in self.ckn_reference["declarations"]
+        self.assertEqual([literal_evidence(d)["label"] for d in declarations_of(self.ckn_reference)
                           if "local infix" in d["source"]["text"]], ["⊗ᵣ", "⋐"])
 
     def test_reference_retains_every_structure_field(self):
         """Port of test_reference.ReferenceExport.test_every_structure_field_retained."""
-        expected = {d["id"] + "." + f["name"] for d in self.ckn["declarations"]
-                    for f in d.get("fields", [])}
-        fields = [f for d in self.ckn_reference["declarations"]
+        expected = {d["id"] + "." + f["name"] for d in declarations_of(self.ckn)
+                    for f in literal_evidence(d).get("fields", [])}
+        self.assertEqual(sum(len(literal_evidence(d).get("fields", []))
+                             for d in declarations_of(self.ckn)), 22)
+        fields = [f for d in declarations_of(self.ckn_reference)
                   for f in literal_evidence(d)["fields"]]
         self.assertEqual({f["name"] for f in fields}, expected)
         self.assertEqual(len(fields), 22)
@@ -481,7 +512,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_notation_preview_and_rhs(self):
         """Port of test_reference.ReferenceExport.test_notation_preview_and_full_rhs."""
-        declaration = next(d for d in self.ckn_reference["declarations"]
+        declaration = next(d for d in declarations_of(self.ckn_reference)
                            if 'local notation "Dₓ"' in d["source"]["text"])
         self.assertEqual(declaration["writtenAs"]["tex"],
                          r"\ensuremath{\operatorname{D}_x g (z)}")
@@ -491,7 +522,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_all_notation_previews_are_present(self):
         """Port of test_reference.ReferenceExport.test_all_ckn_notations_have_previews."""
-        notations = [d for d in self.ckn_reference["declarations"] if d["sourceKind"] == "notation"]
+        notations = [d for d in declarations_of(self.ckn_reference) if d["sourceKind"] == "notation"]
         self.assertEqual(len(notations), 11)
         for declaration in notations:
             preview = declaration["writtenAs"]["tex"]
@@ -501,7 +532,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_default_literal_without_math_profile(self):
         """Port of test_reference.ReferenceExport.test_default_literal_without_math_library."""
-        declarations = self.reference["declarations"]
+        declarations = declarations_of(self.reference)
         self.assertEqual(len(declarations), 8)
         self.assertTrue(all(d["writtenAs"] is None for d in declarations))
         packet = next(d for d in declarations if d["id"].endswith(".Packet"))
@@ -511,7 +542,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_private_name_and_section_context(self):
         """Port of test_reference.ReferenceExport.test_private_name_and_section_context."""
-        declarations = {d["id"]: d for d in self.reference["declarations"]}
+        declarations = {d["id"]: d for d in declarations_of(self.reference)}
         self.assertEqual(declarations["ReferenceFixture.privateText"]["leanType"], "String")
         self.assertIn("<script>alert('literal')</script>",
                       declarations["ReferenceFixture.privateText"]["source"]["text"])
@@ -521,7 +552,7 @@ class LegacyBehaviorPorts(unittest.TestCase):
 
     def test_reference_keeps_proof_placeholders(self):
         """Port of test_reference.ReferenceExport.test_reference_keeps_original_proof_placeholders."""
-        theorems = [d for d in self.ckn_reference["declarations"] if d["sourceKind"] == "theorem"]
+        theorems = [d for d in declarations_of(self.ckn_reference) if d["sourceKind"] == "theorem"]
         self.assertEqual(len(theorems), 3)
         self.assertTrue(all("by sorry" in d["source"]["text"] for d in theorems))
 

@@ -19,7 +19,7 @@ PLAN = ROOT / "output/acceptance/heldout-plan.json"
 REFERENCE = ROOT / "output/acceptance/heldout-reference-plan.json"
 IMPORTED = ROOT / "output/acceptance/heldout-imported-plan.json"
 sys.path.insert(0, str(ROOT / "python"))
-from leanprint.render_tex import render_tex_with_trace  # noqa: E402
+from leanprint.render_tex import declarations_of, render_tex_with_trace  # noqa: E402
 
 ORDER = [
     "HeldOut.IndexedChoice",
@@ -71,7 +71,7 @@ def find_fallback(node: dict) -> str | None:
 
 def check_plan(plan: dict, reference: dict) -> None:
     require(plan["schema"] == reference["schema"] == 3, "both exports must use schema 3")
-    declarations = plan["declarations"]
+    declarations = declarations_of(plan)
     require([d["id"] for d in declarations] == ORDER, "selected identities or order changed")
     require([d["title"] for d in declarations] == TITLES, "document titles or order changed")
     require(len(set(d["occurrenceKey"] for d in declarations)) == 5,
@@ -132,7 +132,7 @@ def check_plan(plan: dict, reference: dict) -> None:
         require(metadata["owner"]["declaration"] == d["id"] and
                 metadata["owner"]["moduleName"] == "tests.HeldOut",
                 f"{d['id']} lost its original owner")
-    literal = {d["id"]: d for d in reference["declarations"]}
+    literal = {d["id"]: d for d in declarations_of(reference)}
     require(set(ORDER).issubset(literal), "literal reference omits held-out declarations")
     for identity in set(ORDER):
         d = literal[identity]
@@ -186,9 +186,9 @@ def check_renderers(plan: dict) -> None:
 
 
 def check_imported(plan: dict) -> None:
-    require(plan["schema"] == 3 and len(plan["declarations"]) == 1,
+    require(plan["schema"] == 3 and len(declarations_of(plan)) == 1,
             "imported selection did not produce one schema-3 declaration")
-    declaration = plan["declarations"][0]
+    declaration = declarations_of(plan)[0]
     require(declaration["id"] == "Nat.add_comm", "imported theorem identity changed")
     require(declaration["source"] is None,
             "imported theorem was assigned a fabricated local source span")

@@ -32,6 +32,11 @@ and notices remain applicable. The repository's collection license does not
 relicense those sources. See tests/corpus/manifest.json, retained source
 headers, tests/corpus/licenses/, and docs/ATTRIBUTION.md for provenance.
 
+Generated browser bundles and standalone HTML embed KaTeX code and/or CSS
+and fonts, licensed under the MIT License. Their generated license banner or
+HTML comment retains the complete notice from the installed KaTeX package.
+Preserve those notices with distributed artifacts.
+
 Lean, Mathlib and Verso are external dependencies, not code reauthored by this
 project. Their original authors and contributors retain their copyrights.
 Use of these projects and acknowledgement of related research imply no

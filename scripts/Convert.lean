@@ -32,7 +32,7 @@ def convert (input output : String) : IO UInt32 := do
           unless plan.coverage.accountingComplete do
             IO.eprintln s!"{input}: selection coverage is incomplete"
             return 1
-          IO.FS.writeFile output (plan.toJson.pretty ++ "\n")
+          IO.FS.writeFile output (plan.toJson.compress ++ "\n")
           return 0
 
 def main (args : List String) : IO UInt32 := do

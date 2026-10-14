@@ -44,9 +44,8 @@ private partial def finsetLiteral? (e : Expr) : MetaM (Option (Array Expr)) := d
     return some (#[args[3]!] ++ tail)
   return none
 
-private def ambientInstance (arg : Expr) : MetaM Bool := withoutModifyingState do
-  try isDefEq arg (← synthInstance (← inferType arg))
-  catch _ => return false
+private def ambientInstance (arg : Expr) : MetaM Bool :=
+  ambientPresentationInstance arg
 
 /-- The normalized interval Fourier coefficient, using the exact convention in
 `fourierCoeffOn_eq_integral` and `fourier_coe_apply`: period b-a, phase n*x
@@ -224,11 +223,9 @@ latex_pp_const_rule Complex.ofReal := do
   | ``Norm.norm, #[] =>
     guard (raw.size >= 2)
     let given := raw[raw.size - 1]!
-    let ambient ← if given.hasFVar then pure false else
-      isDefEq given (← synthInstance (← inferType given))
+    let ambient ← ambientPresentationInstance given
     if !ambient then
-      let label := escapeLeanText (← PrettyPrinter.ppExpr given).pretty
-      return atomTex ("\\operatorname{norm}_{\\LeanCode{" ++ label ++ "}}")
+      return atom "\\operatorname{norm}"
     return atom "\\lVert\\cdot\\rVert"
   | ``Compl.compl, #[] => return atom "\\operatorname{compl}"
   | ``Compl.compl, #[x] =>
@@ -242,6 +239,9 @@ latex_pp_const_rule Complex.ofReal := do
   | ``Nat.choose, #[n, k] => return atomTex tex!"\\binom\{{← textOf n}}\{{← textOf k}}"
   | ``Nat.ceil, #[x] => return atomTex tex!"\\lceil {← textOf x}\\rceil_+"
   | ``Metric.closedBall, #[x, r] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw kinds
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{closedBall}" #[x, r]
     return applied (atom "\\overline B") (← applicationArguments #[x, r])
   | ``WithTop, #[space] => return rowTex tex!"{(← latexPP space).toAtom.render.1}\\sqcup\\\{\\top\\}"
   | _, _ => failure

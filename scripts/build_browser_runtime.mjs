@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {readKatexNotice, katexJsBanner} from '../web/katex-notice.ts';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const webRoot = path.join(projectRoot, 'web');
@@ -19,6 +20,12 @@ try {
   process.exit(2);
 }
 const cssPath = process.env.KATEX_CSS || path.join(path.dirname(katexModule), 'katex.min.css');
+let licenseBanner;
+try { licenseBanner = katexJsBanner(readKatexNotice(katexModule)); }
+catch (error) {
+  process.stderr.write(`KaTeX license notice is unavailable: ${error.message}\n`);
+  process.exit(2);
+}
 let css;
 try {
   css = fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
@@ -39,5 +46,6 @@ fs.mkdirSync(path.dirname(output), {recursive: true});
 await esbuild.build({entryPoints: [path.join(webRoot, 'mount.ts')], outfile: output,
   bundle: true, platform: 'browser', format: 'iife', globalName: 'LeanPrintRuntime',
   target: ['es2020'], minify: true, alias: {katex: katexModule},
+  banner: {js: licenseBanner}, legalComments: 'inline',
   define: {__LEANPRINT_KATEX_CSS__: JSON.stringify(css)}});
 process.stdout.write(`${output} ${fs.statSync(output).size} bytes\n`);

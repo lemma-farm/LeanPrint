@@ -19,10 +19,15 @@ private def formula : Formula :=
   { tex := "x+y", source := some
       { file := "Blueprint.lean", startByte := 10, endByte := 13, text := "x+y" } }
 
+private def fallback : Formula :=
+  { tex := "\\LeanCode{unknown_reference}",
+    leanFallback := some "unknown_reference" }
+
 def run : IO Unit := do
   let part ← IO.ofExcept <| LeanPrint.Reference.document referenceJson
-  let part := { part with content :=
-    (part.content.push (LeanPrintVerso.Manual.formulaBlock formula)) }
+  let part := { part with content := part.content ++ #[
+    LeanPrintVerso.Manual.formulaBlock formula,
+    LeanPrintVerso.Manual.formulaBlock fallback] }
   let out : System.FilePath :=
     "/home/jaume/Projects/LeanPrint/experiments/verso/output/blueprint-test"
   let status ← manualMain part (by exact extension_impls%) []
@@ -34,7 +39,10 @@ def run : IO Unit := do
   unless (html.splitOn "Example.theorem").length > 1 &&
       (html.splitOn "leanprint-math").length > 1 &&
       (html.splitOn "data-source=\"x+y\"").length > 1 &&
-      (tex.splitOn "x+y").length > 1 do
+      (html.splitOn "<code class=\"leanprint-fallback\">unknown_reference</code>").length > 1 &&
+      (tex.splitOn "x+y").length > 1 &&
+      (tex.splitOn "unknown_reference").length > 1 &&
+      !(tex.splitOn "LeanCode").length > 1 do
     throw <| IO.userError "Reference and LeanPrint extensions did not coexist"
   IO.println "Blueprint-style Reference Manual and native formula HTML/TeX passed"
 

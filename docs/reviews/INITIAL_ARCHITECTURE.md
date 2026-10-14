@@ -10,7 +10,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-01 [P1] Mathematical instances disappear from formulas and evidence
 
-**Latest status:** STATIC REPAIR — final mathematical-printer regression unverified. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** NORM PATH VERIFIED; BROADER INSTANCE FIDELITY OPEN — see current G-01 custom inner-product failure. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `packages/mathlib/LeanPrint/Mathematics.lean:613–630` filters application arguments through `explicitArgs`, then renders `Norm.norm` using only its operand and carrier. `LeanPrint/Export.lean:182` excludes instance arguments from full expression export.
 
@@ -22,7 +22,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-02 [P1] Explicit real annotations remain visually erased
 
-**Latest status:** STATIC REPAIR — compiler-to-consumer annotation/coercion verification pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** FINAL PRINTER VERIFIED for explicit Real/NNReal cases; complete output parity remains separate. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `packages/mathlib/LeanPrint/Mathematics.lean:1316–1326` deliberately removes the visible effect of `LeanPrint.explicitType` when the type reduces to `Real`. `tests/corpus/analysisdefs/tests/ExplicitTypes.lean:14–18` blesses that older behavior; its later `typedTex` assertion only checks hidden metadata.
 
@@ -34,7 +34,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-03 [P1] Compact export loses binder identity before reference collection
 
-**Latest status:** PARTIALLY VERIFIED — isolated full/compact bridge reference probe passes; actual extraction pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** PARTIALLY VERIFIED — bridge references and actual local/pattern fixture pass. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Export.lean:174–176` replaces ordinary application arguments with `[]` in compact mode. `LeanPrint/Bridge/LegacyDocument.lean:26–52`, `referencedIds`/`formulaData`, subsequently discovers references only by traversing the reduced JSON.
 
@@ -46,7 +46,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-04 [P1] Lets, destructuring and predicate scopes omit introduced IDs
 
-**Latest status:** STATIC REPAIR — actual exporter-to-validator scope cases unverified. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** PARTIALLY VERIFIED — actual pair/nested patterns pass; other extraction branches remain bounded. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Export.lean:164–166` and `210–212` omit fresh IDs from destructured/let bindings. Predicate scopes at `Export.lean:146–149` also introduce a local without exporting its ID. `LeanPrint/Bridge/Legacy.lean:111–119` rejects an ordinary binding without an ID.
 
@@ -58,7 +58,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-05 [P1] Record field scope is not represented as a dependent telescope
 
-**Latest status:** PARTIALLY VERIFIED — isolated core dependent-record tests pass; extraction/inheritance pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** DEPENDENT CORE AND ACTUAL HELD-OUT RECORD VERIFIED; inherited case unverified here. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Core/Validate.lean:57–65` originally validates all fields against declaration parameters only. `Core/Model.lean:75–90` lacks a semantic field binder distinct from projection identity. `Bridge/Legacy.lean:176–179` derives field IDs from declaration names.
 
@@ -70,7 +70,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-06 [P1] Planning drops proof/instance lets still used downstream
 
-**Latest status:** REPAIRED AND VERIFIED — core used-proof-let regression passes. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED — core used-proof-let regression passes. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Core/Plan.lean:58–64`, the `.letBindings` branch, filters all bindings whose kind is not `.variable`.
 
@@ -82,7 +82,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-07 [P1] HTML macro assets disappear at the schema boundary
 
-**Latest status:** PARTIALLY VERIFIED — scoped consumer macros pass; extraction-to-both-consumers pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** PARTIALLY VERIFIED — scoped consumer macros pass; full capture-to-output gate remains separate. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Export.lean:534–536` emits declaration `htmlMacros`. `LeanPrint/Bridge/Legacy.lean:263–275` originally copies only `texPreamble`/`glyphs`, leaving `Core.Assets.htmlMacros` at `{}`.
 
@@ -94,7 +94,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-08 [P2] Declaration capture omits parts of the presentation environment
 
-**Latest status:** STATIC REPAIR — upstream dispatcher capture/restoration wired; execution pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED for actual selected late expression/application dispatch rules. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Export.lean:540–547`, `592–594` and `631–635` capture/restore notation rules, scoped overrides and field names. `LeanPrint/Registry.lean:183–188` still consults global `tex_name`, `tex_notation` and `views` in the final environment.
 
@@ -106,7 +106,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-09 [P2] Imported inclusion loses original source provenance
 
-**Latest status:** STATIC REPAIR — persistent ownership implemented; two-module exact-source test pending. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED — two-module exact source and local reference filtering pass. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Source.lean:37–42` discards imported `sourceEntries` with `addImportedFn := fun _ => #[]`. `LeanPrint/Export.lean:637–641` looks only in that collection when attaching source spans.
 
@@ -118,7 +118,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-10 [P2] Formula contract cannot support precise atom hover
 
-**Latest status:** OPEN END-TO-END — fragment plumbing exists; extracted local targets and Lean host absent. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** STRUCTURED EXTRACTION AND CONCRETE HOST VERIFIED separately; combined live UI/performance gate remains separate. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `LeanPrint/Core/Model.lean:28–35` represents a formula using flat TeX and binder references without occurrence locations or constant targets. `packages/verso/LeanPrintVerso/Generic.lean:13–14` projects it to a plain TeX math node.
 
@@ -132,7 +132,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-11 [P1] Installed Python package cannot provide advertised HTML CLI
 
-**Latest status:** REPAIRED AND VERIFIED (interim Python distribution only) — installed wheel renders all formats with documented external KaTeX. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED for interim Python distribution; native CLI tracked separately. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `python/leanprint/__main__.py:52–60` locates `web/render-cli.ts` relative to the source checkout using `Path(__file__).resolve().parents[2]`. `pyproject.toml:15–19` packages only the Python namespace and `*.css`. The initial `tests/test_acceptance.py:308–315` CLI check injects checkout `PYTHONPATH`, so it cannot establish installed-package behavior. The function remains named `check_cli_contract` as lines move.
 
@@ -144,7 +144,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-12 [P1] Literal fallback is rejected unless mathematical TeX is supplied
 
-**Latest status:** REPAIRED AND VERIFIED (Python/TypeScript consumers) — empty-TeX escaped fallback succeeds. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED in extracted plans and Python/TypeScript consumers. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** In the initial `python/leanprint/render_tex.py:43–58`, `_inline`/`_display` call `_formula` before testing `leanFallback`; `_formula` at lines 24–34 rejects empty TeX. Initial `web/render.ts:32–39` similarly validates TeX before fallback handling. The independent CLI fixture supplies `{ "tex": "", "leanFallback": "<img src=x onerror=alert(1)> & Ω" }`.
 
@@ -156,7 +156,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-13 [P2] Consumer ignores short-quantifier planning hints
 
-**Latest status:** REPAIRED AND VERIFIED — real narrow/wide targeted quantifier geometry passes. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED — real narrow/wide targeted quantifier geometry passes. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** Initial `web/render.ts:50–58`, the `scope` branch, always emits separate block body elements. Initial `BASE_CSS` at line 131 has no measurement/compaction mechanism. Planned `compactBody` and `joinNextScope` are not consumed there.
 
@@ -168,7 +168,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-14 [P2] Mathematical docstring markup differs across consumers
 
-**Latest status:** REPAIRED AND VERIFIED — paired prose/escaped-delimiter regressions pass. See the [recheck](ARCHITECTURE_RECHECK.md); the evidence below is the original finding.
+**Latest status:** REPAIRED AND VERIFIED — paired prose/escaped-delimiter regressions pass. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** Initial `python/leanprint/render_tex.py:63–75`, `_prose`, recognizes explicitly delimited mathematics and backticks. Initial `web/render.ts:74–78`, `field`, uses `escapeHtml(value.doc)` directly; declaration prose follows the same plain-text pattern.
 

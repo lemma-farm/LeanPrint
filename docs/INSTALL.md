@@ -1,49 +1,142 @@
-# Install and runtime dependencies
+# Install LeanPrint
 
-The `leanprint` Python wheel is an interim reference and test renderer for an
-already exported schema-3 plan; it is not the primary production authoring
-interface. The wheel includes the Python TeX renderer and the TypeScript HTML renderer under
-`share/leanprint/web` in the Python environment. It does not include Lean,
-Mathlib, Verso, KaTeX, a browser, or a TeX distribution.
+LeanPrint's authoring, planning, validation, and native TeX command are Lean
+programs. The core needs only the pinned Lean toolchain. Verso, Mathlib, Slides,
+and ProofWidgets are separate optional packages; installing the core does not
+fetch them.
 
-Build and install with Python 3.11 or newer. Building from source requires a
-PEP 517 frontend and setuptools 68 or newer. The Python renderers use only the
-standard library at runtime:
+## Core Lean package
+
+Install [Elan](https://github.com/leanprover/elan), then run from the repository
+root:
+
+```sh
+lake build
+```
+
+The repository pins `leanprover/lean4:v4.35.0-rc2` in `lean-toolchain`.
+`lake build` builds the `LeanPrint` library and the vendored `LeanTeX` modules
+it imports. It does not require Python, Node, Verso, Mathlib, or a TeX
+distribution. Import
+`LeanPrint.Core.Model` and `LeanPrint.Core.Plan` for the typed document and
+plan APIs; compiler and exporter modules are available under `LeanPrint`.
+
+## Native Verso and TeX package
+
+The optional `packages/verso` package pins Verso at
+`9f8096e40b31715b1d8d5997f15a0bd832f7e37d`. It provides the
+`LeanPrintVerso` library (generic document projection, Manual and Blog
+adapters, and opt-in interactive Manual panels) and the `leanprint-tex`
+executable. From a normal checkout with network access:
+
+```sh
+cd packages/verso
+lake update
+lake build leanprint-tex
+lake build
+lake exe leanprint-tex --help
+```
+
+The first build targets only the CLI's imports; the second builds the complete
+optional adapter library, including Blog. Lake resolves Verso's own transitive
+dependencies. None of these dependencies are added to the root core package.
+
+Render a schema-3 planned document with the compiled Lean executable:
+
+```sh
+lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
+  --format tex --output ../../output/native/sample/sample.tex \
+  --trace ../../output/native/sample/sample.trace.json --strict-layout
+```
+
+`--format pdf` runs **LuaLaTeX twice** and writes the companion `.tex` and
+`.log` files. It requires a TeX installation with `fontspec`, `luaotfload`,
+DejaVu Serif/Sans/Mono fonts, and the LaTeX packages `geometry`, `microtype`,
+`xcolor`, `amsmath`, `amssymb`, `fancyhdr`, `enumitem`, `hyperref`, `needspace`,
+and `mdframed`. The native renderer uses `Verso.Output.TeX` for TeX syntax and
+Verso's document extension callbacks for Manual integration. `--trace FILE`
+writes ordered traversal events; `--strict-layout` fails on layout diagnostics.
+See [native TeX evidence](experiments/LEAN_TEX.md).
+
+The `leanprint-tex` binary can also be run directly after the build:
+
+```sh
+./.lake/build/bin/leanprint-tex --help
+```
+
+The Manual adapter's HTML output registers its own CSS through Verso. Static
+mathematics uses the host's KaTeX assets. For opt-in interactive declaration
+panels, build `web/dist/leanprint-runtime.js` from the repository root with:
+
+```sh
+node scripts/build_browser_runtime.mjs
+```
+
+Use compatible installed `ESBUILD_MODULE`, `KATEX_MODULE`, and `KATEX_CSS`
+paths. Register that
+single asset with `LeanPrintVerso.Interactive.withRuntimeAsset`, then mount each
+panel with its own navigation callbacks. The browser bundle is optional; the
+native static content remains readable without it. See
+[extension APIs](EXTENDING.md) and [Verso experiments](experiments/VERSO.md).
+
+## Other optional packages
+
+Build only the profile or host integration you use:
+
+| Package | Additional dependency | Build directory |
+| --- | --- | --- |
+| `packages/mathlib` | Pinned Mathlib | `packages/mathlib` |
+| `packages/analysisdefs` | Mathlib profile and the local AnalysisDefs fixture | `packages/analysisdefs` |
+| `packages/slides` | Verso adapter and pinned `verso-slides` | `packages/slides` |
+| `packages/proofwidgets` | Pinned ProofWidgets | `packages/proofwidgets` |
+
+For example, `cd packages/slides && lake update && lake build` adds the Slides
+dependency only to that package. The Slides adapter has a compiled and browser
+checked HTML path; its complete authoring and asset workflow is not yet a
+general compatibility claim. The AnalysisDefs package is a local integration
+fixture, not a published dependency or part of core installation.
+
+## What was verified here
+
+On 2026-10-14 with Lean `v4.35.0-rc2`, the root `lake build` passed (25 jobs).
+The optional `leanprint-tex` target passed (304 jobs),
+`lake exe leanprint-tex --help` exited successfully, and both `lake exe` and
+the direct binary rendered the sample to byte-identical TeX and a byte-identical
+20-event trace. The full optional `LeanPrintVerso` library build also passed.
+
+Those optional checks reused an already built LiveVerso dependency tree
+through a temporary path manifest rather than downloading another tree:
+
+```sh
+python3 experiments/verso/lake_reuse.py \
+  --backend /path/to/existing/LiveVerso/backend build leanprint-tex
+```
+
+This helper is **only for validation with an existing built checkout**. A
+`--no-build` preflight rejects stale upstream targets before a build or exe
+command. It removes its temporary manifest on exit and leaves no duplicate
+dependency tree. Lake warns that the temporary path entry differs from the
+package's pinned Git dependency. The first complete optional-library build
+refreshed several VersoBlog build artifacts in that shared dependency tree,
+so it is not
+evidence of a no-write dependency build. A fresh network install of the
+optional package has not been tested here. The normal commands above are the
+declared installation path.
+
+## Interim reference tools
+
+Python 3.11+ and Node are used for migration checks and the interim
+schema-3 reference renderers. They are not production prerequisites for the
+Lean core or native TeX executable. To install the reference Python wheel:
 
 ```sh
 python3 -m pip install .
 leanprint render plan.json --format tex --output document.tex
 ```
 
-PDF output additionally requires `pdflatex` on `PATH` and the TeX packages
-`geometry`, `microtype`, `xcolor`, `amsmath`, `amssymb`, `fancyhdr`, `enumitem`,
-`hyperref`, `needspace`, and `mdframed`. The command runs `pdflatex` twice and
-keeps a `.log` beside the PDF if compilation fails:
-
-```sh
-leanprint render plan.json --format pdf --output document.pdf
-```
-
-HTML output requires Node 24 or newer and KaTeX 0.18.10, including its CSS
-and fonts. Install the npm dependency into the installed wheel's web directory
-so Node can resolve it relative to the packaged script:
-
-```sh
-LEANPRINT_WEB="$(python3 -c 'import sys; print(sys.prefix + "/share/leanprint/web")')"
-npm install --prefix "$LEANPRINT_WEB" --omit=dev
-leanprint render plan.json --format html --output document.html
-```
-
-When KaTeX is already installed elsewhere, set `KATEX_MODULE` to its
-`dist/katex.js` and `KATEX_CSS` to its `dist/katex.min.css`. The HTML command
-embeds the CSS and referenced font files into the output; both paths must
-belong to the same KaTeX installation. A missing dependency produces a
-diagnostic naming `KATEX_MODULE` or `KATEX_CSS` and exits nonzero.
-
-All formats reject unsupported plan schema versions. Use `--trace PATH` to
-record the renderer's actual traversal events as JSON; TeX, PDF, and HTML
-traces should agree for the same plan. `python3 -m unittest tests.test_install`
-builds a wheel from a small temporary source copy, installs it in an isolated
-virtual environment, renders all three formats from outside the checkout, and
-checks version rejection and missing dependency errors. Its temporary files
-are removed when the test exits.
+This separate reference CLI also supports PDF with `pdflatex`, and HTML with
+Node 24+ and KaTeX 0.18.10. It has different runtime requirements from the
+native LuaLaTeX command. For HTML, install KaTeX in the wheel's web directory
+or set `KATEX_MODULE` and `KATEX_CSS` to matching files from one KaTeX
+installation. `python3 -m unittest tests.test_install` validates that wheel
+and its renderer dependencies in an isolated temporary environment.

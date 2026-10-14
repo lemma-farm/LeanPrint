@@ -14,8 +14,9 @@ output was copied, and the upstream checkouts were not edited. The optional
 Lake package in `packages/verso` pins Verso and requires the root LeanPrint
 package through `../..`. The separate `packages/slides` pins verso-slides and
 requires `../verso`, so Manual and TeX consumers do not inherit Slides
-dependencies. These experiments compiled with the existing backend
-environment rather than running `lake update` or building shared dependencies.
+dependencies. The initial adapter probes compiled with the existing backend
+environment without running `lake update` or building shared dependencies. A
+later normal Lake package check is recorded below separately.
 
 The reproducible checks from the repository root are:
 
@@ -40,6 +41,18 @@ read-only AnalysisDefs `tools/leanprint/Reference.lean` into the experiment
 output and ran `tests/NativeBlueprintReference.lean`. It also ran
 `tests/NativeInteractive.lean` when the opt-in browser bundle was present.
 All five passed with the bundle built.
+
+The literate probe now puts math, a nonempty legacy placeholder with
+`leanFallback`, and exact source text **inside** a serialized Verso docstring.
+It passes that docstring through the public `VersoLiterate.modToPage` API for
+both Manual and Blog Page. Manual HTML/TeX and Blog's native `Page.toHtml`
+contain visible `x+y` math, `<code>unknown_x</code>` fallback, and the literal
+source `x+y`. The Blog fragment is saved as
+`experiments/verso/output/blog-literate.html`. Verso's `LoadLiterate` instances
+discard the opaque `.data` wrapper during conversion, so this is an explicit
+visible fallback, not preservation of typed source/navigation metadata in the
+converted genre.
+
 `compile_slides.py` compiled the pinned
 Slides modules, the shared adapter modules, and ran `tests/NativeSlides.lean`;
 it passed. The browser command uses Playwright installed in the existing
@@ -68,7 +81,7 @@ and reached the host callback intact.
 | Genre-independent | `Generic.formulaInline`, `formulaBlock`, `projectDocument`, `projectFlatDocument` | Built-in Verso math/code nodes typecheck for Manual and Blog Page/Post. The plan projection preserves core-chosen labels, scope continuation, numbered alternatives, and an equivalence arrow; it does no Lean-expression or notation inference. A `leanFallback` wins over even nonempty placeholder TeX. The explicit flat projection preserves interleaved section/content order when a native `Part` tree cannot. |
 | Manual | `Manual.formulaBlock`, `formulaInline`, `embedDeclaration`, `projectDocument`, `projectFlatDocument` | A native external `block_extension` and `inline_extension` registered through Verso's API rendered actual single-page HTML and TeX via `manualMain`. The JSON payload round-tripped `Formula` provenance, exact literal source, structured reference fragments, and references. The CSS asset was emitted. TeX contains display/inline math and escaped `\LeanVerb` fallback, including a mixed TeX-left/Lean-right equation. Browser KaTeX activation passed. |
 | Slides | `Slides.formulaBlock`, `formulaInline`, `config`, `projectDocument` | Pinned `VersoSlides.slidesMain` emitted HTML and CSS, and the browser rendered the math. The Slides extension type is closed, so this uses its public `ofHtml` constructor with escaped HTML and an embedded formula payload. Block formulas now use a block wrapper so successive formulas remain separate. No Slides TeX backend is exposed by this adapter. |
-| Blog Page/Post | `Blog.formulaBlock`, `formulaInline`, `components`, `projectDocument` | Native `BlockComponent` and `InlineComponent` registration rendered both Page and Post through their real component methods. Page traversal collected the CSS asset. Blog's source has KaTeX selectors for `code.math.inline`/`.display` and its generated template includes KaTeX, but a complete Blog site build/browser run was not performed. |
+| Blog Page/Post | `Blog.formulaBlock`, `formulaInline`, `components`, `projectDocument` | Native `BlockComponent` and `InlineComponent` registration rendered both Page and Post through their real component methods. Page traversal collected the CSS asset. A separate public `VersoLiterate.modToPage` Blog Page conversion rendered a docstring's math, code fallback and exact source. Blog's source has KaTeX selectors for `code.math.inline`/`.display` and its generated template includes KaTeX, but a complete Blog site build/browser run was not performed. |
 
 The generic nodes are useful where a host renderer supports Verso's built-in
 math and code nodes. The native adapters add host dispatch, serialized formula
@@ -78,6 +91,40 @@ the escaped `data-formula` HTML attribute or native component data carries it.
 The original `PlannedDocument` also remains in `Generic.Projection.plan` so a
 downstream host can retain source and identity information that Verso's
 built-in math node does not encode. No genre dispatcher was copied or shadowed.
+The assumption projection renders its planned premise once, even when a proof
+binding identifies that premise; `NativeManual` checks the actual block nodes
+for this case. The proof binding ID remains in the original typed plan.
+
+## Normal Lake package check
+
+The independent root `lake build` passed (25 jobs). The optional Verso package
+was then built with Lake using a temporary path manifest for the already-built
+backend dependency tree. No second dependency tree remained after the check.
+From the repository root, the checked command was:
+
+```sh
+python3 experiments/verso/lake_reuse.py \
+  --backend /home/jaume/Projects/Research/ChatGPT/LiveVerso/backend \
+  build leanprint-tex
+```
+
+The native target passed (304 jobs). `lake exe leanprint-tex --help` exited 0;
+the built binary also ran directly without Python. Both routes produced
+byte-identical TeX and a byte-identical 20-event trace from
+`experiments/core/sample-plan.json` under `--strict-layout`. The optional
+package's default `lake build` passed again after explicit library globs
+(648 jobs), compiling the complete `LeanPrintVerso` umbrella library. This
+established the library globs and
+public imports, not just individually compiled source files.
+
+The default build unexpectedly refreshed several VersoBlog build artifacts in
+the reused backend tree. Its source was not edited, but that run did write to
+shared dependency build output. The validation helper now runs a `--no-build`
+preflight and rejects any stale dependency target before build/exe commands.
+Lake also warns that the temporary path dependency differs from the declared
+pinned Git dependency. A fresh network install of this optional package was
+not tested. See [installation](../INSTALL.md) for the normal Lake commands and
+the exact development-check distinction.
 
 The public `Generic.embedDeclarationWith` and Manual/Slides/Blog
 `embedDeclaration` functions return complete declaration blocks with a
@@ -123,16 +170,40 @@ AnalysisDefs' `tools/leanprint/Reference.lean` imports `VersoManual`. The
 one actual `LeanPrint.Reference.document` together with the new native formula
 extension via Verso's `extension_impls%`. Its HTML and TeX both contained the
 reference entry and formula. This tests coexistence in the Blueprint-style
-reference document path; it is not a rebuilt full AnalysisDefs Blueprint.
+reference document path, including exact source text and a nonempty
+`\\LeanCode` placeholder that renders its Lean fallback in HTML and TeX. It is
+not a rebuilt full AnalysisDefs Blueprint.
 The `NativeLiterate` probe passed a synthetic module docstring through
-`VersoLiterate.modToPage` with the Manual `LoadLiterate` instance, then rendered
-the resulting part with the formula extension in HTML and TeX. It does not
-test a real source module export or Blog's literate converter. LiveVerso's
+`VersoLiterate.modToPage` with both Manual and Blog Page `LoadLiterate`
+instances, then rendered the resulting parts with their actual HTML callbacks
+and Manual TeX renderer. The math/source/fallback nodes were inside the
+docstring before conversion. This does not test a real source module export;
+opaque custom `.data` metadata is not retained by either loader. LiveVerso's
 `backend/LiveVerso/Exact.lean` obtains Manual extension implementations from
 `extension_impls%`; importing the adapter should make its callbacks available,
-but the live backend was not run end to end. Blog's literate converter and
+but the live backend was not run end to end. Blog's complete site pipeline and
 unknown genres still need their own rendering and asset checks; generic
 typechecking alone is insufficient.
+
+The [official verso-blueprint source](https://github.com/leanprover/verso-blueprint/tree/5a5bfc7e17ddba0cbce176d0fe3bfe6a257b16ec)
+was inspected at commit `5a5bfc7e17ddba0cbce176d0fe3bfe6a257b16ec` via a
+source-only 879,864-byte archive in a Python `TemporaryDirectory`, which was
+removed afterward. Its v4.35 branch at that commit pins Lean
+`v4.35.0-rc4`, Verso/Slides `v4.35.0-rc4`, ProofWidgets, subverso, and
+lean-vir. No compatible rc2 Blueprint package is installed here. The official
+v4.35 branch's `lean-toolchain` history was checked: commit `ed7f665fb8e2`
+started that release line on rc4 after the previous v4.34.1 entry; no rc2
+entry or v4.35 rc2 tag was found. Its public
+`withBlueprintAssets` and `Informal.Graft.renderNodeFromManifestCache` APIs
+were identified, but neither was compiled or rendered at the repository's rc2
+pin. Thus `NativeBlueprintReference` remains a Reference Manual coexistence
+fallback, and actual Verso Blueprint package acceptance is incomplete.
+Blueprint's [public `blueprintMain` source](https://github.com/leanprover/verso-blueprint/blob/5a5bfc7e17ddba0cbce176d0fe3bfe6a257b16ec/src/VersoBlueprint/PreviewManifest.lean#L2715-L2723)
+takes `ExtensionImpls` through the same public
+`extension_impls%` registry that `NativeBlueprintReference` compiled and used
+with native Manual output. That checks the common Manual composition boundary;
+it does not check Blueprint's labels, preview cache, graph, generator, or
+asset pipeline.
 
 The generated Manual TeX uses Verso's normal document TeX pipeline and native
 extension `toTeX` callbacks for mathematical leaves. The formula callback is

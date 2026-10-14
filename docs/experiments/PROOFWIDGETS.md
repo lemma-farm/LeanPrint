@@ -12,8 +12,8 @@ The optional package in `packages/proofwidgets` registers one presenter. It
 calls the ordinary `LeanPrint.render` compiler with the same `Expr` and MetaM
 context as the RPC supplies. The resulting TeX is passed to the existing
 `MarkdownDisplay` component, which renders math through MathJax. A failed
-compile, unsupported formula, or `\LeanCode{...}` fallback is shown as Lean source in
-an escaped HTML text node. No ProofWidgets module is imported by the core,
+compile or a typed `Tex.hasFallback` result is shown as Lean source in an
+escaped HTML text node. No ProofWidgets module is imported by the core,
 and the adapter does not duplicate notation rules or rebuild the expression's
 meaning from printed text.
 

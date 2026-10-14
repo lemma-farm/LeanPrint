@@ -6,6 +6,7 @@ import katex from 'katex';
 import {renderPlan} from './render.ts';
 import {katexRenderer} from './katex.ts';
 import {attachNavigation, type NavigationBindings} from './navigation.ts';
+export {declarationsOf} from './plan.ts';
 
 declare const __LEANPRINT_KATEX_CSS__: string;
 

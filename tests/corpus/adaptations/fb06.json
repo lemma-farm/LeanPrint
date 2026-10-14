@@ -2,8 +2,16 @@
   "schema": 1,
   "policy": "FB-06: source-authored explicit annotations or coercions receive a visible type indication; inferred types do not",
   "feedback": "docs/FEEDBACK.md#fb-06--explicit-type-annotations-require-source-provenance",
-  "status": "provisional named differences from the frozen fixtures; each new expectation requires a fresh compiler check",
+  "status": "nine narrow source-authored marker expectations; original assertions remain executed and any other difference fails",
   "cases": [
+    {
+      "fixture": "tests/AnalysisPresentationRepairs.lean",
+      "line": 36,
+      "sourceExpression": "(Set.univ : Set ℝ) ×ˢ (Set.Icc 0 1 : Set ℝ)",
+      "oldExpectedFragment": "\\mathbb R\\times",
+      "newExpectedFragment": "\\mathbb R_{(\\mathcal P(\\mathbb R))}\\times [0,1]_{(\\mathcal P(\\mathbb R))}",
+      "justification": "Both set operands have authored Set ℝ ascriptions, so both type markers are visible."
+    },
     {
       "fixture": "tests/AnalysisPresentationRepairs.lean",
       "line": 101,
@@ -59,6 +67,14 @@
       "oldExpectedFragment": "[0,1]",
       "newExpectedFragment": "[0_{(\\mathbb R)},1]",
       "justification": "The first endpoint is annotated (0 : ℝ); the second endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/Renderer.lean",
+      "line": 48,
+      "sourceExpression": "EuclideanSpace.single (0 : Fin 3) (2 : ℝ)",
+      "oldExpectedFragment": "2\\,e_{0}",
+      "newExpectedFragment": "2_{(\\mathbb R)}\\,e_{0}",
+      "justification": "Only the scalar numeral has an authored ℝ ascription; the basis vector is inferred."
     }
   ]
 }

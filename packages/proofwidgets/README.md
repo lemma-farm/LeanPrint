@@ -1,6 +1,6 @@
 # LeanPrint ProofWidgets adapter
 
-This optional Lake package registers an `ExprPresenter` named **LeanPrint mathematics**. Import `LeanPrintProofWidgets` in a Lean file, then select that presentation for an expression in a ProofWidgets expression presentation panel. It calls `LeanPrint.render` in the expression's original local context, and displays the resulting TeX through ProofWidgets' `MarkdownDisplay` component. If printing fails or returns an unsupported formula or Lean code fallback, the presenter shows escaped Lean source as code.
+This optional Lake package registers an `ExprPresenter` named **LeanPrint mathematics**. Import `LeanPrintProofWidgets` in a Lean file, then select that presentation for an expression in a ProofWidgets expression presentation panel. It calls `LeanPrint.renderTex` in the expression's original local context, and displays the resulting TeX through ProofWidgets' `MarkdownDisplay` component. If printing fails or returns a typed `Tex.hasFallback` result, the presenter shows escaped Lean source as code.
 
 For example, a file can import `ProofWidgets.Component.Panel.SelectionPanel`, open `ProofWidgets`, and wrap a tactic block in `with_panel_widgets [SelectionPanel]`. Shift-click an expression in the goal and choose **LeanPrint mathematics** in that panel.
 

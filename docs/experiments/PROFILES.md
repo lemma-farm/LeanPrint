@@ -55,7 +55,9 @@ attribute phase. Name/notation metadata runs at `afterTypeChecking`, so both
 `@[tex, tex_name ...]` and `@[tex_name ..., tex]` capture the complete sibling
 metadata before selection, while later separate annotation commands remain
 nonretroactive. `tests/profiles/SelectionOrder.lean` checks actual exported names
-and binders for both orders and for a later annotation. The standalone compound
+and binders for both orders and for a later annotation; it passed against the
+coordinated compiler checkpoint with `LeanPrint.Presentation` supplying the
+mathematical free-variable printer. The standalone compound
 command `attribute [tex, tex_name ...] declaration` follows Lean's ordinary
 left-to-right attribute command behavior; put metadata before selection in that
 form. No command dispatcher replacement is needed for declaration annotations.

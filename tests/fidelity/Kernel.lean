@@ -25,19 +25,27 @@ private def addKernelEquality (name : Name) (levels : List Name) (left right : E
 
 /-- A self-test rejects a deliberately false equality at the same kernel boundary. -/
 def negativeControl : MetaM Unit := do
-  let rejected ← try
-    addKernelEquality `LeanPrintFidelity.invalidControl [] (mkNatLit 0) (mkNatLit 1)
-    pure false
-  catch _ => pure true
-  unless rejected do throwError "Kernel accepted the deliberately false fidelity control"
+  let left := mkNatLit 0
+  let right := mkNatLit 1
+  let declaration : Declaration := .thmDecl {
+    name := `LeanPrintFidelity.invalidControl
+    levelParams := []
+    type := ← mkEq left right
+    value := ← mkEqRefl left }
+  let options ← getOptions
+  let result := (← getEnv).addDeclCore
+    (Core.getMaxHeartbeats options).toUSize (maxRecDepth.get options).toUSize
+    declaration none
+  if result.isOk then throwError "Kernel accepted the deliberately false fidelity control"
 
 /-- Record direct project dependencies on intentionally excluded historical APIs.
 These are not certified equivalent merely because a renamed constant is present. -/
 private def excludedDependencies (env : Environment) (start : Name)
-    (excluded : Array Name) : Array Name := Id.run do
+    (excluded : Array Name) : Array Name × Array Name := Id.run do
   let mut queue := #[start]
   let mut seen : NameSet := {}
   let mut found : Array Name := #[]
+  let mut generated : Array Name := #[]
   while !queue.isEmpty do
     let name := queue.back!
     queue := queue.pop
@@ -45,12 +53,15 @@ private def excludedDependencies (env : Environment) (start : Name)
     seen := seen.insert name
     let user := privateToUserName name
     for exception in excluded do
-      if exception.isPrefixOf user && !found.contains exception then found := found.push exception
+      if exception.isPrefixOf user then
+        if (user.toString.splitOn "._proof_").length > 1 then
+          if !generated.contains exception then generated := generated.push exception
+        else if !found.contains exception then found := found.push exception
     unless (`AnalysisDefsTargets).isPrefixOf user || (`Targets).isPrefixOf user do continue
     if let some info := env.find? name then
       queue := queue ++ info.type.getUsedConstants
       if let some value := info.value? then queue := queue ++ value.getUsedConstants
-  return found
+  return (found, generated)
 
 def check (targets : Array Name) (excluded : Array Name := #[]) : MetaM Json := do
   negativeControl
@@ -93,10 +104,12 @@ def check (targets : Array Name) (excluded : Array Name := #[]) : MetaM Json := 
       addKernelEquality (`LeanPrintFidelity.bodies ++ user) actual.levelParams actualDef.value (normalize snapshotDef.value)
       bodyChecked := true
       bodyCount := bodyCount + 1
+    let (excludedDirect, excludedGenerated) := excludedDependencies env actualName excluded
     result := result.push (Json.mkObj [
       ("declaration", toJson user.toString), ("typeKernelChecked", toJson true),
       ("bodyKernelChecked", toJson bodyChecked),
-      ("dependsOnExcluded", toJson ((excludedDependencies env actualName excluded).map Name.toString))])
+      ("dependsOnExcluded", toJson (excludedDirect.map Name.toString)),
+      ("generatedHelpersFromExcluded", toJson (excludedGenerated.map Name.toString))])
   return Json.mkObj [
     ("status", toJson "pass"), ("negativeControlRejected", toJson true),
     ("selected", toJson (targets.map Name.toString)), ("typeEqualities", toJson checks.size),

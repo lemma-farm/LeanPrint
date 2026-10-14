@@ -37,7 +37,9 @@ def main():
         compile_module(name, ROOT)
     blog = VERSO / "src/verso-blog"
     for name in [
-        "VersoBlog.LexedText", "VersoBlog.Basic", "VersoBlog.Component.Ext",
+        "VersoBlog.LexedText", "VersoBlog.Basic",
+        "VersoBlog.LiterateLeanPage.Options", "VersoBlog.LiterateModuleDocs",
+        "VersoBlog.Component.Ext",
         "VersoBlog.Component", "VersoBlog.Traverse", "VersoBlog.Site",
         "VersoBlog.Template",
     ]:

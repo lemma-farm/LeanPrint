@@ -176,7 +176,7 @@ Independent review identified source identity, compact references, proof-valued 
 
 ### Transitional boundaries and open evidence
 
-The structured navigation model is implemented, but the existing expression-printer bridge initially obtains its fragments by decoding printer-owned `\htmlData` markers once inside Lean. This removes backend decoding without yet providing direct semantic occurrence structure from every printer. It is a declared migration boundary, not full satisfaction of the direct provenance requirement. Direct printer-owned structure and precise browser/genre hover behavior need independent evidence.
+The production expression printer now composes structured `Tex.reference` and typed fallback nodes; the exporter converts these directly into `MathFragment` values. The initial marker decoder remains only for historical ingress, not the current compiler identity transport. Actual repeated/shadowed binder extraction, selected dispatcher capture and host browser routing have focused independent evidence in [ARCHITECTURE_RECHECK.md](reviews/ARCHITECTURE_RECHECK.md). That does not establish every mathematical rule or complete host/source-preview interaction; the final acceptance matrix retains those limits.
 
 Source/coverage metadata, live host integration, fresh corpus builds and all native genre capabilities must be assessed against the latest implementation and validation reports. A source-level repair is not a passed regression. [The independent Sol review](reviews/SOL_REVIEW.md) records defects and concurrent repairs; [the acceptance checklist](ACCEPTANCE.md) identifies the next executable evidence without turning incomplete capabilities into roadmap scope.
 

@@ -91,12 +91,19 @@ The test fails if the required compiler artifacts are absent or change during it
 run; build them through the normal coordinated build first.
 
 The seven transport tests and full `npm test --prefix web` suite (thirteen tests)
-passed on 14 October 2026 with Node 24.20.0. One real integration run passed in
-approximately seven seconds against Lean 4.35.0-rc2, but this result is provisional:
-a later run during shared artifact rebuilding encountered a Lean subprocess
-SIGSEGV. The cause is not yet established. A coordinated run against frozen
-compiler artifacts is required before treating the real integration gate as
-passed. These test-run durations are not responsiveness benchmarks.
+passed on 14 October 2026 with Node 24.20.0. The coordinated real integration run
+against the compiler's read-only checkpoint passed in 7.69 seconds with Lean
+4.35.0-rc2; dependency checks passed before and after every compilation. An earlier
+run during shared artifact rebuilding encountered a Lean subprocess SIGSEGV and
+is excluded from acceptance evidence; its cause was not established. These
+test-run durations are not responsiveness benchmarks.
+
+An additional accepted mathematical unsaved-buffer request produced
+`output/acceptance/live-plan.json` (schema 3, one declaration) and
+`output/acceptance/live-snapshot.json` for browser projection. It passed through
+the actual stdin compiler and live gate with `mathematics-pretty-v1`, including
+a declaration-local displayed parameter name, and retained the configured
+dependency fingerprint in its immutable snapshot.
 
 This experiment establishes transport/compiler behavior. Editor UI integration,
 whole-document interaction and responsiveness measurements are separate gates.

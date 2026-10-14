@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'python'))
-from leanprint.render_tex import RenderError, _prose, render_tex_with_trace  # noqa: E402
+from leanprint.render_tex import RenderError, _prose, declarations_of, render_tex_with_trace  # noqa: E402
 
 
 def formula(tex: str, fallback: str | None = None) -> dict:
@@ -65,7 +65,8 @@ def specimen() -> dict:
                 'startByte': 1, 'endByte': 22})
     values = [theorem, definition, structure, literal]
     return {'schema': 3, 'contractVersion': 1, 'title': 'Specimen & scope',
-            'assets': {'texPreamble': r'\newcommand{\foo}{z}',
+            'assets': {'texPreamble': r'\newcommand{\foo}{z}' + '\n'
+                       + r'\newcommand{\PrintDisplay}[1]{\[\displaystyle #1\]}',
                        'htmlMacros': {'\\foo': 'x'},
                        'glyphs': {'Ω': r'\ensuremath{\Omega}'}},
             'blocks': [{'kind': 'section', 'id': 'sample', 'title': 'Sample section',
@@ -121,7 +122,7 @@ def test_bad_formula():
     else:
         raise AssertionError('unresolved formula was accepted')
 
-    plan['contractVersion'] = 2
+    plan['contractVersion'] = 3
     try:
         render_tex_with_trace(plan)
     except RenderError as error:
@@ -161,6 +162,32 @@ def test_occurrence_keys_and_placeholder_fallback():
         'document/0/Sample.same', 'document/1/Sample.same']
 
 
+def test_contract_two_structural_index_and_legacy_consistency():
+    plan = specimen()
+    first = plan['blocks'][0]['children'][0]['value']
+    assert declarations_of(plan)[0] is first
+    v1_trace = render_tex_with_trace(plan)[1]
+    plan['declarations'] = [{**plan['declarations'][0], 'title': 'Contradictory'},
+                            *plan['declarations'][1:]]
+    try:
+        declarations_of(plan)
+    except RenderError as error:
+        assert 'contradicts ordered blocks' in str(error)
+    else:
+        raise AssertionError('contradictory legacy index was accepted')
+    del plan['declarations']
+    plan['contractVersion'] = 2
+    assert declarations_of(plan)[0] is first
+    assert render_tex_with_trace(plan)[1] == v1_trace
+    plan['declarations'] = [first]
+    try:
+        declarations_of(plan)
+    except RenderError as error:
+        assert 'must not serialize' in str(error)
+    else:
+        raise AssertionError('v2 duplicate index was accepted')
+
+
 def test_escaped_prose_delimiters():
     value = r'Plain $x^2$ and `name` plus escaped \$$x$$.'
     tex = _prose(value, {})
@@ -198,6 +225,7 @@ if __name__ == '__main__':
     test_renderers()
     test_bad_formula()
     test_occurrence_keys_and_placeholder_fallback()
+    test_contract_two_structural_index_and_legacy_consistency()
     test_escaped_prose_delimiters()
     test_current_core_assumption_and_nested_fallback()
     print('renderer tests passed')

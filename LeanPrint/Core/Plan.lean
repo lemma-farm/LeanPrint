@@ -223,13 +223,14 @@ def DeclarationKind.wireName : DeclarationKind → String
 
 /-- Keys follow declaration identity and structural path, not displayed text.
 They are stable for an unchanged plan, not promised stable across arbitrary edits. -/
-private partial def identifyNodes (value : Json) (path : String) : Json :=
+private partial def identifyNodes (value : Json) (path : String) (fragmentKeys : Bool) : Json :=
   match value with
-  | .arr values => .arr (values.mapIdx fun i child => identifyNodes child s!"{path}/{i}")
+  | .arr values => .arr (values.mapIdx fun i child => identifyNodes child s!"{path}/{i}" fragmentKeys)
   | .obj fields =>
     let result := Json.mkObj (fields.toList.map fun (key, child) =>
-      (key, if ["evidence", "logicalEvidence", "originalBinding", "provenance", "source"].contains key then child
-        else identifyNodes child (path ++ "/" ++ key)))
+      (key, if ["evidence", "logicalEvidence", "originalBinding", "provenance", "source"].contains key ||
+          (key == "fragments" && !fragmentKeys) then child
+        else identifyNodes child (path ++ "/" ++ key) fragmentKeys))
     if (value.getObjVal? "kind").isOk || (value.getObjVal? "tex").isOk then
       result.setObjVal! "nodeKey" (Lean.toJson path)
     else result
@@ -243,7 +244,7 @@ private def sourceMetadata (decl : Declaration) : Json :=
   Json.mkObj [("version", Lean.toJson (1 : Nat)), ("owner", Lean.toJson decl.owner),
     ("availability", Lean.toJson availability), ("reason", Lean.toJson reason)]
 
-def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
+private def declarationJson (d : PlannedDeclaration) (fragmentKeys : Bool) : Json :=
   let key := d.occurrenceKey
   identifyNodes (Json.mkObj [
   ("id", Lean.toJson d.original.id), ("name", Lean.toJson d.original.id),
@@ -269,7 +270,9 @@ def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
     ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map fieldJson))])),
   ("source", Lean.toJson d.original.source), ("writtenAs", Lean.toJson d.original.writtenAs),
   ("sourceMetadata", sourceMetadata d.original),
-  ("logicalEvidence", Lean.toJson d.original)]) key
+  ("logicalEvidence", Lean.toJson d.original)]) key fragmentKeys
+
+def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json := declarationJson d false
 
 instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
 
@@ -282,16 +285,18 @@ inductive PlannedBlock where
   | inclusion (id : String) (children : Array PlannedBlock)
   deriving Inhabited
 
-partial def PlannedBlock.toJson : PlannedBlock → Json
-  | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", Lean.toJson value)]
+private partial def blockJson (fragmentKeys : Bool) : PlannedBlock → Json
+  | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", declarationJson value fragmentKeys)]
   | .paragraph text => Json.mkObj [("kind", Lean.toJson "paragraph"), ("text", Lean.toJson text)]
   | .formula value => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson value)]
   | .literal source => Json.mkObj [("kind", Lean.toJson "literal"), ("source", Lean.toJson source)]
   | .section id title level children => Json.mkObj [
       ("kind", Lean.toJson "section"), ("id", Lean.toJson id), ("title", Lean.toJson title),
-      ("level", Lean.toJson level), ("children", Json.arr (children.map PlannedBlock.toJson))]
+      ("level", Lean.toJson level), ("children", Json.arr (children.map (blockJson fragmentKeys)))]
   | .inclusion id children => Json.mkObj [("kind", Lean.toJson "inclusion"), ("id", Lean.toJson id),
-      ("children", Json.arr (children.map PlannedBlock.toJson))]
+      ("children", Json.arr (children.map (blockJson fragmentKeys)))]
+
+def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson false block
 
 partial def PlannedBlock.declarations : PlannedBlock → Array PlannedDeclaration
   | .declaration value => #[value]
@@ -408,13 +413,23 @@ private def coverageJson (report : CoverageReport) : Json :=
     ("rendered", Lean.toJson report.rendered.size), ("fallback", Lean.toJson report.fallback.size),
     ("unavailable", Lean.toJson report.unavailable.size), ("omitted", Lean.toJson report.omitted.size)])
 
-def PlannedDocument.toJson (doc : PlannedDocument) : Json := Json.mkObj [
-  ("schema", Lean.toJson (3 : Nat)), ("contractVersion", Lean.toJson (1 : Nat)),
+private def documentJson (doc : PlannedDocument) (version : Nat) : Json :=
+  let fragmentKeys := version == 1
+  Json.mkObj ([
+  ("schema", Lean.toJson (3 : Nat)), ("contractVersion", Lean.toJson version),
   ("title", Lean.toJson doc.title), ("assets", Lean.toJson doc.assets),
   ("coverage", coverageJson doc.coverage),
   ("diagnostics", Json.mkObj [("version", Lean.toJson (1 : Nat)), ("entries", Lean.toJson doc.diagnostics)]),
-  ("blocks", Json.arr (doc.blocks.map PlannedBlock.toJson)),
-  ("declarations", Lean.toJson (doc.blocks.flatMap PlannedBlock.declarations))]
+  ("blocks", Json.arr (doc.blocks.map (blockJson fragmentKeys)))] ++
+  if version == 1 then [("declarations", Json.arr ((doc.blocks.flatMap PlannedBlock.declarations).map
+    (fun declaration => declarationJson declaration true)))] else [])
+
+/-- Canonical wire version 2 stores declarations only in ordered document blocks. -/
+def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc 2
+
+/-- Version-1 canonical reconstruction for strict backwards-compatible reading.
+New producers should use `toJson`; this retains the historical duplicate index. -/
+def PlannedDocument.toJsonV1 (doc : PlannedDocument) : Json := documentJson doc 1
 
 instance : ToJson PlannedDocument := ⟨PlannedDocument.toJson⟩
 

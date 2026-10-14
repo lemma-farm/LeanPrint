@@ -16,10 +16,11 @@ import re
 import subprocess
 import sys
 import time
+import migration_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / '.local/build/lib/lean'
-SOURCE_ROOTS = [ROOT, ROOT / 'vendor', ROOT / 'packages/mathlib',
+SOURCE_ROOTS = [migration_sources.OUTPUT_ROOT, ROOT, ROOT / 'vendor', ROOT / 'packages/mathlib',
                 ROOT / 'packages/analysisdefs', ROOT / 'packages/verso', ROOT / 'packages/slides',
                 ROOT / 'packages/proofwidgets',
                 ROOT / 'tests/corpus/projects/analysisdefs']
@@ -59,6 +60,9 @@ def environment() -> dict[str, str]:
 
 
 def source_for(module: str) -> Path | None:
+    migrated = migration_sources.source_for(module)
+    if migrated is not None:
+        return migrated
     rel = Path(*module.split('.')).with_suffix('.lean')
     return next((base / rel for base in SOURCE_ROOTS if (base / rel).is_file()), None)
 
@@ -113,6 +117,7 @@ class Builder:
         return digest
 
     def run_file(self, source: Path, args: list[str], run: bool = False) -> int:
+        source = migration_sources.path_for_source(source)
         for module in imports(source):
             self.module(module)
         command = ['lean', *(['--run'] if run else []), str(source), *args]

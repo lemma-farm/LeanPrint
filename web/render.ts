@@ -4,6 +4,8 @@
  * browser, a static builder, or a test without owning the live transport.
  */
 import type {NavigationContext, NavigationTarget} from './navigation.ts';
+import {declarationsOf, PlanContractError as RenderError} from './plan.ts';
+export {declarationsOf, PlanContractError as RenderError} from './plan.ts';
 
 export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
 export type MathRenderer = (tex: string, display: boolean, macros: Record<string, string>,
@@ -16,8 +18,6 @@ export interface RenderOptions {
   resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined;
 }
 export interface RenderResult { html: string; trace: TraceEvent[] }
-export class RenderError extends Error {}
-
 export const escapeHtml = (value: string): string => String(value).replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[c]!);
@@ -38,40 +38,63 @@ export function referenceTex(fragments: any[],
   context: NavigationContext = {}): {tex: string; plain: string; ids: Set<string>; hasStop: boolean; hrefs: Set<string>} {
   const ids = new Set<string>();
   const hrefs = new Set<string>();
+  const links = new Map<any, string | null>();
   let hasStop = false;
-  const visit = (items: any[]): {tex: string; plain: string} => {
-    let tex = '', plain = '';
+  const scan = (items: any[]): void => {
     for (const item of items) {
       if (item?.kind === 'text' && typeof item.tex === 'string') {
-        // Interactive KaTeX trust is reserved for wrappers created from typed
-        // fragments. A raw text fragment cannot supply its own HTML annotation.
         if (HTML_ANNOTATION.test(item.tex))
           throw new RenderError('Untrusted HTML annotation in mathematical text fragment');
-        tex += item.tex; plain += item.tex;
       } else if (item?.kind === 'reference' && Array.isArray(item.children)) {
         const id = item.target?.id;
         if (typeof id !== 'string' || !/^[0-9_]+$/.test(id))
           throw new RenderError('Invalid structured reference ID');
         ids.add(id);
-        const child = visit(item.children);
-        const wrapped = `\\htmlData{lean-ref=${id}}{${child.tex}}`;
         const href = resolveLink?.(item.target as NavigationTarget, context);
-        if (href != null) {
-          const safe = safeHref(href);
-          hrefs.add(safe);
-          tex += `\\href{${safe}}{${wrapped}}`;
-        } else tex += wrapped;
-        plain += child.plain;
+        links.set(item, href == null ? null : safeHref(href));
+        scan(item.children);
       } else if (item?.kind === 'group' && Array.isArray(item.children)) {
-        const child = visit(item.children);
         hasStop = true;
-        tex += `\\htmlData{lean-stop=1}{${child.tex}}`;
-        plain += child.plain;
+        scan(item.children);
       } else if (item?.kind === 'fallback' && typeof item.tex === 'string'
           && typeof item.generatedLean === 'string') {
         if (HTML_ANNOTATION.test(item.tex))
           throw new RenderError('Untrusted HTML annotation in mathematical fallback fragment');
         hasStop = true;
+      } else throw new RenderError('Invalid mathematical reference fragment');
+    }
+  };
+  scan(fragments);
+  const hasOwnershipBoundary = (items: any[]) => items.some(item =>
+    item?.kind === 'reference' || item?.kind === 'group' || item?.kind === 'fallback');
+  // A complete simple text fragment can be linked inside a parent reference
+  // whose children have their own owners. TeX command/brace fragments stay
+  // unlinked to avoid changing how KaTeX parses the surrounding expression.
+  const linkableText = /^[\p{L}\p{N}\s()[\]+\-*=<>.,;:!?|]+$/u;
+  const link = (href: string, tex: string): string => {
+    hrefs.add(href);
+    return `\\href{${href}}{${tex}}`;
+  };
+  const visit = (items: any[], ownerHref: string | null = null): {tex: string; plain: string} => {
+    let tex = '', plain = '';
+    for (const item of items) {
+      if (item?.kind === 'text' && typeof item.tex === 'string') {
+        tex += ownerHref && linkableText.test(item.tex) ? link(ownerHref, item.tex) : item.tex;
+        plain += item.tex;
+      } else if (item?.kind === 'reference' && Array.isArray(item.children)) {
+        const id = item.target?.id;
+        const href = links.get(item) ?? null;
+        const boundary = hasOwnershipBoundary(item.children);
+        const child = visit(item.children, boundary ? href : null);
+        const wrapped = `\\htmlData{lean-ref=${id}}{${child.tex}}`;
+        tex += href && !boundary ? link(href, wrapped) : wrapped;
+        plain += child.plain;
+      } else if (item?.kind === 'group' && Array.isArray(item.children)) {
+        const child = visit(item.children);
+        tex += `\\htmlData{lean-stop=1}{${child.tex}}`;
+        plain += child.plain;
+      } else if (item?.kind === 'fallback' && typeof item.tex === 'string'
+          && typeof item.generatedLean === 'string') {
         tex += `\\htmlData{lean-stop=1}{${item.tex}}`;
         plain += item.tex;
       } else {
@@ -85,8 +108,7 @@ export function referenceTex(fragments: any[],
 
 /** A renderer never follows expr arguments or reinterprets a connective. */
 export function renderPlan(plan: any, options: RenderOptions): RenderResult {
-  if (plan?.schema !== 3) throw new RenderError('Expected LeanPrint plan schema 3');
-  if (plan.contractVersion !== 1) throw new RenderError('Unsupported LeanPrint plan contract version');
+  const declarations = declarationsOf(plan);
   if (!options?.renderMath) throw new RenderError('A KaTeX renderer is required');
   const macros = plan.assets?.htmlMacros ?? {};
   if (typeof macros !== 'object' || Array.isArray(macros)) throw new RenderError('Invalid HTML macro asset map');
@@ -257,8 +279,8 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
     }
   };
   const contents = plan.blocks.map((b: any, i: number) => block(b, `block/${i}`)).join('');
-  if (declarationCount !== plan.declarations.length)
-    throw new RenderError('Flat declaration index does not match ordered blocks');
+  if (declarationCount !== declarations.length)
+    throw new RenderError('Declaration traversal does not match ordered blocks');
   const css = options.css ?? '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
   return {html, trace};

@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
+import {declarationsOf} from '../web/plan.ts';
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -38,6 +39,7 @@ try {
       continue;
     }
     const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+    const expectedDeclarations = declarationsOf(plan).length;
     const views = {};
     for (const [name, width] of [['htmlNarrow', 360], ['htmlWide', 1200]]) {
       const page = await browser.newPage({viewport: {width, height: 900}, deviceScaleFactor: 1});
@@ -70,8 +72,8 @@ try {
         }
         views[name] = {status: metrics.documentScrollWidth <= width && metrics.bodyScrollWidth <= width
           && pageErrors.length === 0
-          && metrics.katexErrors === 0 && metrics.declarations === plan.declarations.length ? 'pass' : 'fail',
-          expectedDeclarations: plan.declarations.length, metrics, pageErrors,
+          && metrics.katexErrors === 0 && metrics.declarations === expectedDeclarations ? 'pass' : 'fail',
+          expectedDeclarations, metrics, pageErrors,
           screenshot: path.relative(ROOT, screenshot),
           scopeScreenshot: scopeScreenshot ? path.relative(ROOT, scopeScreenshot) : null};
       } catch (error) {

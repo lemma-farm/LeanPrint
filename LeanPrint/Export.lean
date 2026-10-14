@@ -20,6 +20,10 @@ register_option LeanPrint.compact : Bool := {
 -- macro is needed even when only a nested fragment falls back.
 print_html_macro "\\LeanCode" := "\\texttt{#1}"
 
+/-- Explicit TeX counterpart of the compiler-owned fallback fragment. -/
+private def fallbackPreamble : String :=
+  "\\providecommand{\\LeanCode}[1]{\\texttt{#1}}\n"
+
 namespace LeanPrint
 
 def obj (xs : List (String × Json)) : Json := Json.mkObj xs
@@ -112,17 +116,21 @@ partial def withExplicitUnpacks (body : Expr) (k : LatexPrinterM α) : LatexPrin
   let .mdata md inner := body | return ← k
   unless md.getBool `LeanPrint.unpack false do return ← k
   let some m ← recordMatch? inner | return ← k
-  let some printer ← binderPatternPrinter.get | return ← k
   unless m.value.isFVar do return ← k
   withRecordFields m (freshNames := false) fun fields rest => do
     let all := fields.map (·.1)
-    let tex ← printer m.shape all
     let id := m.value.fvarId!
     let env := binderPatterns.modifyState (← getEnv)
       (fun patterns => patterns.insert id.name (m.shape, all))
-    let env := views.addEntry env (`localName ++ id.name, {kind := "symbol", tex := tex.plain})
-    let env := localPresentation.modifyState env
-      (·.insert (`localName ++ id.name) tex)
+    -- The unpack is a source-level binder introduction even when no optional
+    -- profile supplies tuple typography. Keep its identities independently.
+    let env ← match ← binderPatternPrinter.get with
+      | none => pure env
+      | some printer => do
+        let tex ← printer m.shape all
+        let env := views.addEntry env (`localName ++ id.name, {kind := "symbol", tex := tex.plain})
+        pure <| localPresentation.modifyState env
+          (·.insert (`localName ++ id.name) tex)
     withEnv env <| withExplicitUnpacks rest k
 
 /-- A checked record pattern introduces its component FVars alongside the
@@ -143,6 +151,12 @@ partial def patternSourceEntries (x : Expr) (seen : Array Name := #[]) :
     entries := entries ++ (← patternSourceEntries component seen)
   return entries
 
+/-- Generated Lean evidence keeps proof arguments visible. The ordinary Lean
+pretty printer omits them by default, which can erase a source-written proof
+such as `d.coefficients.epsilon_pos` from a mathematical fallback. -/
+def generatedLeanSource (e : Expr) : LatexPrinterM String := do
+  return (← withOptions (·.setBool `pp.proofs true) <| PrettyPrinter.ppExpr e).pretty
+
 mutual
 partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json := do
   if let .mdata md inner := e then
@@ -151,7 +165,54 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
         if m.value.isFVar then
           if let some (_, fields) := (binderPatterns.getState (← getEnv)).find? m.value.fvarId!.name then
             return ← expression (m.alternative.beta fields) needsTex
-        return ← withRecordFields m (freshNames := false) fun _ body => expression body needsTex
+        -- An authored unpack introduces actual local identities at this point
+        -- in the formula. Keep one visible group for its named components and
+        -- every checked component ID (including `_` intermediates) as sources.
+        -- The expression body is elaborated in this same local context.
+        return ← withRecordFields m (freshNames := false) fun fields body => do
+          let mut sources := #[]
+          let mut shown : Array Tex := #[]
+          for (x, value, field) in fields do
+            let decl ← x.fvarId!.getDecl
+            sources := sources.push <| obj [
+              ("id", str x.fvarId!.name.toString),
+              ("name", str decl.userName.toString),
+              ("field", str field.toString)]
+            -- Wildcards receive hygienic field-shaped kernel names. They are
+            -- not source-written component captions.
+            if !decl.userName.isAnonymous && decl.userName != `_ &&
+                decl.userName == decl.userName.simpMacroScopes then
+              shown := shown.push <|
+                (← renderTex x) ++ ":=" ++ (← renderTex value)
+          let receiverTex ← renderTex m.value
+          let display := if shown.isEmpty then
+            ("\\text{unpack }" : Tex) ++ receiverTex
+            else Tex.intercalate ",\\;" shown
+          let sourceBinding := obj [
+            ("id", str ""), ("name", str ""),
+            ("nameTex", str ""),
+            ("type", ← expression (← inferType m.value) false),
+            ("bindingTex", str display.plain),
+            ("bindingFragments", texFragmentsJson display),
+            ("sources", toJson sources),
+            ("isProp", toJson false), ("instance", toJson false)]
+          let result := obj [
+            ("kind", str "destructure"),
+            ("receiver", ← expression m.value false),
+            ("bindings", toJson #[sourceBinding]),
+            ("body", ← expression body false),
+            ("references", toJson ((Lean.collectFVars {} e).fvarIds.map (·.name.toString)))]
+          if LeanPrint.compact.get (← getOptions) && !needsTex then
+            return result.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
+          let printed ← latexPP e
+          let (printedTex, printedSize) := printed.render
+          let result := result.setObjVal! "tex" (str printedTex.plain)
+            |>.setObjVal! "fragments" (texFragmentsJson printedTex)
+            |>.setObjVal! "display" (toJson (decide (printedSize > 1)))
+          if printedTex.hasFallback then
+            return result.setObjVal! "leanSource" (str (← generatedLeanSource e))
+              |>.setObjVal! "fallbackSources" (toJson printedTex.fallbackSources)
+          return result
   let mut j ← expressionCore e
   -- Keep free-variable identity even when compact mode omits ordinary
   -- application arguments. A renderer must never guess dependencies from TeX.
@@ -187,7 +248,7 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
   j := if (match e with | .mdata md _ => md.getBool `LeanPrint.explicitType false | _ => false) then
     j.setObjVal! "typedTex" (str printedTex.plain) else j
   if printedTex.hasFallback then
-    let source := (← PrettyPrinter.ppExpr e).pretty
+    let source ← generatedLeanSource e
     j := j.setObjVal! "leanSource" (str source)
       |>.setObjVal! "fallbackSources" (toJson printedTex.fallbackSources)
   return j
@@ -247,7 +308,7 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
           let a := args[i]!
           let references := (Lean.collectFVars {} a).fvarIds.map (·.name.toString)
           let instanceEvidence := obj [("kind", str "instance"),
-            ("leanSource", str (← PrettyPrinter.ppExpr a).pretty),
+            ("leanSource", str (← generatedLeanSource a)),
             ("constant", str (a.getAppFn.constName?.getD .anonymous).toString),
             ("references", toJson references)]
           instanceArgs := instanceArgs.push <| obj [("index", toJson i),
@@ -264,7 +325,7 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
         -- Instances can change mathematical meaning (for example two norms on
         -- one carrier). Keep their exact elaborated identity as evidence even
         -- though they are not ordinary visible application arguments.
-        let pretty := (← PrettyPrinter.ppExpr a).pretty
+        let pretty ← generatedLeanSource a
         let references := (Lean.collectFVars {} a).fvarIds.map (·.name.toString)
         let instanceEvidence := obj [("kind", str "instance"), ("leanSource", str pretty),
           ("constant", str (a.getAppFn.constName?.getD .anonymous).toString),
@@ -303,7 +364,8 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
       return obj [("kind", str "let"), ("name", str n.toString),
         ("id", str x.fvarId!.name.toString),
         ("nameTex", str (← render x)), ("type", ty), ("value", value),
-        ("isProp", toJson (← isProp t)), ("body", ← expression (b.instantiate1 x) false)]
+        ("isProp", toJson (← isProp t)), ("instance", toJson false),
+        ("body", ← expression (b.instantiate1 x) false)]
   | .proj n i e =>
     return obj [("kind", str "projection"), ("structure", str n.toString),
       ("index", toJson i), ("expr", ← expression e)]
@@ -439,6 +501,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
               ("id", str x.fvarId!.name.toString),
               ("bindingTex", str binderTex.plain),
               ("bindingFragments", texFragmentsJson binderTex),
+              ("sources", toJson (← patternSourceEntries x)),
               ("body", ← expression body false)]
     return obj [("presentation", presentation), ("parameters", toJson (← contextParameters params)), ("lhs", str lhs),
       ("body", ← expression value (!(← isProp value))), ("isProp", toJson (← isProp value)),
@@ -653,9 +716,23 @@ structure Entry where
   overrides : NameMap View := {}
   fieldNames : NameMap String := {}
   viewsState : NameMap View := {}
-  profileSnapshot : ProfileSnapshot := {}
-  printerSnapshot : PrinterSnapshot := {}
+  profileSnapshot : ProfileSnapshot
+  printerSnapshot : PrinterSnapshot
   deriving Inhabited
+
+/-- Capture all presentation state at the instant an existing declaration is
+selected. External document drivers should use this rather than constructing
+an `Entry` with incomplete printer state. -/
+def captureEntry (env : Environment) (name : Name) (title sectionTitle : String)
+    (newPage : Bool := false) : Entry := {
+  name, title, sectionTitle, newPage
+  notations := notationRules.getState env
+  overrides := presentationOverrides.getState env
+  fieldNames := schemaFieldNames.getState env
+  viewsState := views.getState env
+  profileSnapshot := captureProfileSnapshot env
+  printerSnapshot := capturePrinterSnapshot env
+}
 initialize entries : SimplePersistentEnvExtension Entry (Array Entry) ←
   registerSimplePersistentEnvExtension {
     name := `LeanPrint.entries
@@ -695,18 +772,8 @@ initialize texDecl : ParametricAttribute Entry ← registerParametricAttribute {
   getParam := fun name stx => do
     let `(attr| tex $[$title:str]?) := stx | throwError "Expected tex with an optional title"
     let sectionInfo := (← sectionHeading).getD (heading.getState (← getEnv))
-    return {
-      name := name
-      title := title.map (·.getString) |>.getD name.getString!
-      sectionTitle := sectionInfo.1
-      newPage := sectionInfo.2
-      notations := notationRules.getState (← getEnv)
-      overrides := presentationOverrides.getState (← getEnv)
-      fieldNames := schemaFieldNames.getState (← getEnv)
-      viewsState := views.getState (← getEnv)
-      profileSnapshot := captureProfileSnapshot (← getEnv)
-      printerSnapshot := capturePrinterSnapshot (← getEnv)
-    }
+    return captureEntry (← getEnv) name
+      (title.map (·.getString) |>.getD name.getString!) sectionInfo.1 sectionInfo.2
   afterSet := fun name entry => modifyEnv fun env =>
     views.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) (`exposed ++ name, {kind := "exposed", tex := ""})
 }
@@ -722,18 +789,9 @@ def elabRenderCommand : CommandElab := fun stx => do
   unless (isStructure (← getEnv) name) || (ci matches .defnInfo _ | .thmInfo _) do
     throwErrorAt id "#render expects a definition, structure, or theorem"
   let sectionInfo := (← liftCoreM sectionHeading).getD (heading.getState (← getEnv))
-  let entry : Entry := {
-    name
-    title := title.map (·.getString) |>.getD ((texDecl.getParam? (← getEnv) name).map (·.title) |>.getD name.getString!)
-    sectionTitle := sectionInfo.1
-    newPage := sectionInfo.2
-    notations := notationRules.getState (← getEnv)
-    overrides := presentationOverrides.getState (← getEnv)
-    fieldNames := schemaFieldNames.getState (← getEnv)
-    viewsState := views.getState (← getEnv)
-    profileSnapshot := captureProfileSnapshot (← getEnv)
-    printerSnapshot := capturePrinterSnapshot (← getEnv)
-  }
+  let entry := captureEntry (← getEnv) name
+    (title.map (·.getString) |>.getD ((texDecl.getParam? (← getEnv) name).map (·.title) |>.getD name.getString!))
+    sectionInfo.1 sectionInfo.2
   modifyEnv fun env => views.addEntry
     (curatedDocument.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) true)
     (`exposed ++ name, {kind := "exposed", tex := ""})
@@ -771,7 +829,8 @@ def prettyDocument (title : String) : CommandElabM Json := do
   return obj [
     ("schema", toJson (2 : Nat)), ("mode", str "pretty"),
     ("leanVersion", str Lean.versionString), ("title", str title),
-    ("preamble", str ((settings.find? `_preamble).map (·.tex) |>.getD "")),
+    ("preamble", str (fallbackPreamble ++
+      ((settings.find? `_preamble).map (·.tex) |>.getD ""))),
     ("glyphs", obj glyphs), ("declarations", toJson declarations)]
 
 def exportPretty (path title : String) : CommandElabM Unit := do

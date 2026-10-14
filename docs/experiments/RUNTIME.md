@@ -84,8 +84,15 @@ does not prove current editor state.
 The production emitters now consume the same schema-3 plan:
 `python/leanprint/render_tex.py` exports `render_tex_with_trace`, and
 `web/render.ts` exports `renderPlan`. Their CLIs emit independently observed
-ordered traces. Both require `contractVersion: 1` and reject absent or
-unsupported versions before projection. On the current
+ordered traces. Both require `contractVersion: 1` or `2` and reject absent or
+unsupported versions before projection. The current canonical contract is
+version 2: its ordered block tree is the only serialized declaration source;
+both receivers index the original block values by reference. The browser and
+Node compiler boundary share a dependency-free `web/plan.ts` indexer, so
+accepting a plan does not load KaTeX or clone the mathematics. The explicit
+version-1 compatibility reader checks that every redundant flat declaration
+matches the corresponding block value, ignoring JSON object-key order, and
+rejects contradictory indices. On the current
 `experiments/core/sample-plan.json`, the traces match exactly (20 events)
 and interactive KaTeX renders a fraction with a nested typed fallback as one
 compositional formula. The current TeX also compiles with `pdflatex` to a
@@ -122,10 +129,15 @@ screenshots of all eight target outputs; those outputs are not yet present in
 `output/targets`, so full-corpus visual judgment remains open.
 
 The opt-in browser mount uses the same HTML projection and KaTeX renderer
-inside each panel. `npm ci --prefix web` followed by
-`npm run --prefix web build:browser` succeeded when launched from `/tmp`,
+inside each panel. `npm ci --prefix /home/jaume/Projects/LeanPrint/web`
+followed by `npm run --prefix /home/jaume/Projects/LeanPrint/web build:browser`
+succeeded when launched from `/tmp`,
 producing an approximately 1.7 MB self-contained IIFE (generated output,
-ignored by Git). On a fresh source-extracted held-out plan,
+ignored by Git). The builder now preserves the installed KaTeX `LICENSE` text as the IIFE's
+opening JS banner, so native adapters that copy the complete bundle also
+carry its notice. The standalone HTML CLI embeds the same notice after its
+doctype alongside its embedded KaTeX CSS and fonts.
+On a fresh source-extracted held-out plan,
 `experiments/runtime/host_mount_probe.mjs` mounted three panels
 at once. Two host bindings resolved the same compiler-extracted binder to
 different `href`s and received their own preview/activation callbacks; the
@@ -139,9 +151,70 @@ targets retain native anchor keyboard behavior; the browser probe checks both
 and verifies focus attributes are restored on disposal. A separate browser
 probe on the actual `PrinterIntegration.literalBoundary` extraction observed a
 non-navigable group boundary and nested constant references, with zero KaTeX
-errors and the correct inner/outer target IDs. The full printer-integration
-plan currently needs its compiler-owned `\LeanCode` HTML macro asset for
-compositional fallback fragments; the renderer correctly rejects that missing
-asset rather than inventing one. This establishes a working per-instance host
+errors and the correct inner/outer target IDs. The full 14-declaration
+printer-integration plan also renders without KaTeX errors after the compiler
+registered `\LeanCode` as a declaration-scoped asset: its grouped fallback
+stays one math expression with three stop boundaries. The same probe clicks
+two visually identical `x` constants extracted from Lean and receives
+different `PrinterIntegration.leftX` and `PrinterIntegration.rightX` targets.
+It also clicks the shadowed local binders and receives separate `_uniq.1802`
+and `_uniq.1801` identities.
+`experiments/runtime/static_link_probe.mjs` renders the same typed-link
+mechanism to standalone KaTeX HTML, disables page JavaScript in Chromium,
+then follows the parent `=` operator's ordinary anchor to a locally fulfilled
+URL. Child `x` anchors retain their separate destination with no nested
+anchors. Parent-owned TeX command fragments that cannot be independently
+wrapped stay callback-only in interactive mounts; `web/README.md` records
+that bounded hyperlink limitation.
+This establishes a
+working per-instance host
 contract; it does not implement a graph or require an editor in the standalone
 document.
+
+The actual live compiler/client integration produced an accepted unsaved
+schema-3 plan at `output/acceptance/live-plan.json` for source hash
+`45b3f33973c54e1fc2e1aa4b0ae009f2cfb1584886ced53e5b2c4a9412956858`
+and dependency fingerprint
+`6dd9413a8d29b6973b079b6e13495b29db4bb1f882876296ae341dd5a0029d89`.
+`experiments/runtime/live_projection_probe.mjs` mounted it in Chromium,
+verified visible `u+0=u`, dispatched the extracted `_uniq.107` binder target
+with its declaration context, and observed zero KaTeX errors or nested links.
+This is an unsaved-buffer compiler/client/browser chain; a production editor
+host and source-range-to-editor-URI navigation remain separate integration
+work.
+
+## Browser timing evidence
+
+`scripts/browser_performance.mjs` records SHA-256 hashes of the plan, browser
+bundle, source wrapper, and frozen Navier source snapshot. Each case has three
+fresh Chromium contexts and five remounts in one reused context after a warmup.
+Plans are streamed over a task-local HTTP server and parsed inside Chromium,
+so a large plan object never crosses Playwright's control channel. The report
+separates browser fetch/parse, bundle-load wall time, synchronous
+KaTeX/render/DOM mount, time through font readiness and two animation frames,
+and CDP-inclusive wall time. It checkpoints each attempt, including failures.
+Fresh contexts reuse one browser process and possibly warm OS caches; none of
+these numbers include Lean compilation, live transport, or editor startup.
+
+An interim run on the current five-declaration Core sample and actual
+14-declaration printer-integration plan passed all 16 measured mounts. The
+printer plan has a 1,277,222-byte input and median mount/visible times of
+61.2/141.7 ms in fresh contexts and 20.0/53.0 ms in the reused context in
+the latest run. These are observed values under current machine load, not a
+latency guarantee. The
+machine-readable run, individual values and hashes are at
+`output/acceptance/browser/performance-printer.json`. The default Navier run
+currently records its plan as missing in
+`output/acceptance/browser/performance.json`; no Navier timing claim is made
+until `output/targets/navier-stokes/plan.json` exists.
+
+An additional full-document run used the source-extracted 31-declaration
+CKN reference plan (`output/targets/ckn-reference/plan.json`, SHA-256
+`4e749601eaaa45b120335587b2964a4dd804cf7f81f394957ad367ebeb2a8843`)
+and its 14,403-byte Lean source (SHA-256
+`7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825`).
+All three fresh-context and five reused-context mounts passed. Median
+mount/visible times were 43.7/82.3 ms fresh and 26.9/49.9 ms reused. The
+individual runs and environment hashes are in
+`output/acceptance/browser/performance-ckn-reference.json`; this CKN run is
+additional evidence and does not substitute for the pending Navier plan.

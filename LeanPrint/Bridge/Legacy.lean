@@ -176,6 +176,19 @@ private partial def hasNestedPremise : Logical → Bool
   | .group _ _ children => children.any hasNestedPremise
   | .scope .. | .letBindings .. | .assumption .. => true
 
+/-- An older schema-2 exporter appended this exact existential continuation to
+`bindingTex` without appending its text fragment. Repair that recorded compiler
+suffix only at existential scope ingress; any other mismatch remains an error. -/
+private def archivedExistentialBinding (j : Json) : Json := Id.run do
+  let some (.str shown) := optional j "bindingTex" | return j
+  let some (.arr raw) := optional j "bindingFragments" | return j
+  let some fragments := (raw.mapM MathFragment.fromJson).toOption | return j
+  let plain := String.join (fragments.toList.map MathFragment.plainTex)
+  let suffix := "\\text{ such that}"
+  unless shown == plain ++ suffix do return j
+  return j.setObjVal! "bindingFragments" (toJson (raw.push <|
+    Json.mkObj [("kind", toJson "text"), ("tex", toJson suffix)]))
+
 private partial def logical (j : Json) (declaration path : String) : Except String Logical := do
   match ← requiredString j "kind" path with
   | "formula" =>
@@ -189,6 +202,9 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
       else .custom
     let continuation := (← optionalString j "continuation" path).getD ""
     let rawBindings ← requiredArray j "bindings" path
+    let rawBindings := if kind == .existential && !rawBindings.isEmpty then
+      rawBindings.set! (rawBindings.size - 1) (archivedExistentialBinding rawBindings.back!)
+    else rawBindings
     let bs ← bindings (toJson rawBindings) declaration s!"{path}.bindings"
     let body ← logical (← member j "body" path) declaration s!"{path}.body"
     let header : ScopeHeader := {kind, label, continuation, inferContinuation := false}
@@ -209,7 +225,14 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
         return .assumption header bs premises body
     return .scope header bs body
   | "let" =>
-    let bs ← bindings (← member j "bindings" path) declaration s!"{path}.bindings"
+    -- Archived schema-2 lets omitted the instance flag before it was part of
+    -- the wire format. The logical node proves this is a let, never an
+    -- instance binder; all other binding kinds still require the flag.
+    let raw ← requiredArray j "bindings" path
+    let normalized := raw.map fun value =>
+      if (value.getObjVal? "instance").isOk then value
+      else value.setObjVal! "instance" (toJson false)
+    let bs ← bindings (toJson normalized) declaration s!"{path}.bindings"
     let body ← logical (← member j "body" path) declaration s!"{path}.body"
     return .letBindings bs body
   | "group" =>

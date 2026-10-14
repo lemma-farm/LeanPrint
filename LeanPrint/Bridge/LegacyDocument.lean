@@ -65,7 +65,12 @@ private partial def formulaData (e : Json) : Json :=
     fields ++ [("fn", obj [("name", field fn "name")])] else fields
   let fields := if let some sources := (e.getObjVal? "sources").toOption then
     fields ++ [("sources", toJson ((array sources).map formulaData))] else fields
-  obj (fields ++ [("references", toJson (referencedIds e))])
+  let refs := referencedIds e
+  -- A summary authored without reference evidence stays that exact summary.
+  -- Preserve an explicit empty list, but do not fabricate one on ingress.
+  let refsField := if (e.getObjVal? "references").isOk || !refs.isEmpty then
+    [("references", toJson refs)] else []
+  obj (fields ++ refsField)
 private def binderData (e : Json) : Json := obj <| ["name", "id", "nameTex", "bindingTex", "bindingFragments", "sources", "type", "isProp", "instance", "value"].filterMap fun key =>
   (e.getObjVal? key).toOption.map fun value =>
     (key, if key == "type" || key == "value" then formulaData value else value)
@@ -91,13 +96,22 @@ private partial def flatten (e : Json) (role : String) : Array Json :=
 partial def logicalTree (input : Json) : Json := Id.run do
   let mut e := input
   if kind e == "let" || kind e == "destructure" then
-    return obj [("kind", toJson "let"), ("bindings", if kind e == "let" then toJson #[binderData e] else toJson ((array (field e "bindings")).map binderData)),
+    -- Historical schema-2 lets predate the `instance` flag. A kernel let is
+    -- never an instance binder; fill only this known shape at legacy ingress.
+    let bindings := if kind e == "let" then
+      let binding := binderData e
+      let binding := if (e.getObjVal? "instance").isOk then binding else
+        binding.setObjVal! "instance" (toJson false)
+      toJson #[binding]
+    else toJson ((array (field e "bindings")).map binderData)
+    return obj [("kind", toJson "let"), ("bindings", bindings),
       ("body", logicalTree (field e "body"))]
   if kind e == "scope" then
     return obj [("kind", toJson "scope"), ("label", field e "label"), ("assumptions", toJson false),
       ("bindings", toJson #[obj [("id", field e "id"), ("nameTex", toJson ""),
         ("type", toJson ""), ("bindingTex", field e "bindingTex"),
         ("bindingFragments", field e "bindingFragments"),
+        ("sources", field e "sources"),
         ("isProp", toJson false), ("instance", toJson false)]]),
       ("body", logicalTree (field e "body"))]
   -- Archived summary-only expressions have no binder tree to decompose. Their
@@ -170,8 +184,12 @@ partial def logicalTree (input : Json) : Json := Id.run do
       if (label == "There exists" || label == "There exist") &&
           ["formula", "scope"].contains (kind body) then
         let last := bindings.size - 1
-        bindings := bindings.set! last (bindings[last]!.setObjVal! "bindingTex"
-          (toJson (binding bindings[last]! ++ "\\text{ such that}")))
+        let current := bindings[last]!
+        let suffix := "\\text{ such that}"
+        let fragments := (fragmentsOrText current "bindingFragments" "bindingTex").push
+          (fragmentText suffix)
+        bindings := bindings.set! last (current.setObjVal! "bindingTex"
+          (toJson (binding current ++ suffix)) |>.setObjVal! "bindingFragments" (toJson fragments))
       let continuation := if (label == "There exists" || label == "There exist") &&
           kind body == "group" && text body "role" == "sequence" then
         "such that " ++ (text body "label").toLower else ""

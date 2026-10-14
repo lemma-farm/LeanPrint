@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {compilerResult, sourceHash, SnapshotMismatchError,
   type CompilerResult, type RequestSnapshot} from './live.ts';
+import {declarationsOf} from './plan.ts';
 
 export interface LeanCompilerOptions {
   readonly cwd: string;
@@ -23,7 +24,8 @@ export interface LeanCompilerOptions {
 }
 export interface LeanPlan {
   schema: number;
-  declarations: unknown[];
+  contractVersion: number;
+  blocks: unknown[];
   [key: string]: unknown;
 }
 export class CompilerContextChangedError extends Error {}
@@ -136,8 +138,11 @@ export async function createLeanCompiler(options: LeanCompilerOptions) {
       if (await dependencyIdentity(configured) !== dependencyFingerprint)
         throw new CompilerContextChangedError('Compiler dependencies changed during compilation');
       const plan = JSON.parse(await readFile(output, 'utf8')) as LeanPlan;
-      if (plan.schema !== 3 || !Array.isArray(plan.declarations))
-        throw new Error('Lean returned an unsupported or malformed plan');
+      try { declarationsOf(plan); }
+      catch (error) {
+        throw new Error(`Lean returned an unsupported or malformed plan: ${String(error)}`,
+          {cause: error});
+      }
       return compilerResult(consumed, plan);
     } finally {
       await rm(scratch, {recursive: true, force: true});

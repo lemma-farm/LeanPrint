@@ -14,6 +14,39 @@ class RenderError(ValueError):
     pass
 
 
+def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """Index existing block declaration objects without cloning or replanning.
+
+    Contract v1 carries a redundant flat index and must prove exact value
+    consistency. Contract v2 has only the canonical ordered block tree.
+    """
+    if plan.get('schema') != 3:
+        raise RenderError('Expected LeanPrint plan schema 3')
+    if plan.get('contractVersion') not in (1, 2):
+        raise RenderError('Unsupported LeanPrint plan contract version')
+    if not isinstance(plan.get('blocks'), list):
+        raise RenderError('Plan blocks must be an array')
+    declarations: list[dict[str, Any]] = []
+
+    def visit(blocks: list[dict[str, Any]]) -> None:
+        for block in blocks:
+            kind = block.get('kind')
+            if kind == 'declaration':
+                declarations.append(block['value'])
+            elif kind in ('section', 'inclusion'):
+                if not isinstance(block.get('children'), list):
+                    raise RenderError('Nested block children must be an array')
+                visit(block['children'])
+
+    visit(plan['blocks'])
+    if plan['contractVersion'] == 1:
+        if not isinstance(plan.get('declarations'), list) or plan['declarations'] != declarations:
+            raise RenderError('Flat declaration index contradicts ordered blocks')
+    elif 'declarations' in plan:
+        raise RenderError('Contract version 2 must not serialize a duplicate declaration index')
+    return declarations
+
+
 def _text(value: str, glyphs: dict[str, str] | None = None) -> str:
     escapes = {'\\': r'\textbackslash{}', '&': r'\&', '%': r'\%', '$': r'\$',
                '#': r'\#', '_': r'\_', '{': r'\{', '}': r'\}',
@@ -247,7 +280,7 @@ PRESENTATION_PACKAGES
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
 \newcommand{\PrintRow}[2]{\par\addvspace{3pt}\nointerlineskip\noindent\llap{\parbox[t]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}\begin{minipage}[t]{\linewidth}\vspace{0pt}\raggedright #2\par\end{minipage}\par}
-\newcommand{\PrintDisplay}[1]{\[\displaystyle #1\]}
+\providecommand{\PrintDisplay}[1]{\[\displaystyle #1\]}
 \newcommand{\PrintFieldCaption}[1]{\par\addvspace{7pt}\noindent{\small\bfseries #1\par}\nobreak}
 \newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}
@@ -266,10 +299,7 @@ PRESENTATION_PACKAGES
 
 def render_tex_with_trace(plan: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
     """Return TeX and its independently observed semantic traversal trace."""
-    if plan.get('schema') != 3:
-        raise RenderError('Expected LeanPrint plan schema 3')
-    if plan.get('contractVersion') != 1:
-        raise RenderError('Unsupported LeanPrint plan contract version')
+    declarations = declarations_of(plan)
     assets = plan['assets']
     glyphs = assets.get('glyphs') or {}
     if not isinstance(glyphs, dict):
@@ -304,8 +334,8 @@ def render_tex_with_trace(plan: dict[str, Any]) -> tuple[str, list[dict[str, Any
         raise RenderError(f'Unsupported document block: {kind}')
 
     out += ''.join(block(b, f'block/{i}') for i, b in enumerate(plan['blocks']))
-    if count != len(plan['declarations']):
-        raise RenderError('Flat declaration index does not match ordered blocks')
+    if count != len(declarations):
+        raise RenderError('Declaration traversal does not match ordered blocks')
     return out + r'\end{document}' + '\n', trace
 
 

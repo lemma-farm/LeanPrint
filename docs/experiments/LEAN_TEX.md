@@ -18,12 +18,15 @@ leanprint-tex render PLAN.json --format pdf --output document.pdf --trace trace.
 ```
 
 PDF mode also writes `document.tex` and `document.log`. `--strict-layout`
-fails if LuaLaTeX reports an overfull box. The executable decodes canonical
-schema-3/contract-version-1 plans with `LeanPrint.Core.Decode`; schema 1 and 2
-enter through the existing Lean bridge and planner. Rendering a typed plan
+fails if LuaLaTeX reports an overfull box or a missing character. The executable
+decodes canonical schema-3/contract-version-1 plans with `LeanPrint.Core.Decode`;
+schema 1 and 2 enter through the existing Lean bridge and planner. Rendering a typed plan
 does not need JSON or a CLI. The production PDF path needs LuaLaTeX with
-`fontspec`, `luaotfload`, and DejaVu Serif/Sans/Mono. It runs LuaLaTeX twice
-without shell escape. Python is only an independent regression oracle.
+`fontspec`, `luaotfload`, DejaVu Serif/Sans/Mono, and Latin Modern Math. LuaOTFLoad
+uses DejaVu Sans and Latin Modern Math as font fallbacks when the primary text
+face lacks a Unicode symbol; the renderer does not substitute source text.
+It runs LuaLaTeX twice without shell escape. Python is only an independent
+regression oracle.
 
 The TeX tree uses Verso's `TeX.command`, `TeX.environment`, `TeX.seq`, and
 `TeX.raw` nodes. Structural prose, headings, condition lists, scoped blocks,
@@ -39,6 +42,9 @@ existing binary operators without shrinking. Nested scopes use the pinned
 AnalysisDefs strategy: one outer framed scope and nested list insets, so a
 long theorem can split across pages. Lean identity and field names retain
 the pinned blue `leanname` color; field captions use regular sans serif.
+Full Lean fallback text gains invisible break opportunities between complete
+source characters. Verso escapes each character first, preserving Unicode and
+special characters without adding visible hyphens or rewriting the source.
 
 `packages/verso/tests/RenderTeX.lean` checks typed scope/group/assumption traversal,
 explicit fallback, special-character escaping, a legitimate registered macro

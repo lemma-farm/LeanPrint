@@ -12,7 +12,9 @@ import subprocess
 import sys
 import time
 
-from build import Builder, ROOT
+from build import Builder, ROOT, source_for
+import migration_sources
+from validation_environment import with_optional_tex_runtime
 
 CORPUS = ROOT / 'tests/corpus/analysisdefs'
 TARGETS = {
@@ -25,6 +27,19 @@ TARGETS = {
     'coarse-de-giorgi-mathlib': CORPUS / 'targets/CoarseDeGiorgiMathlib.lean',
     'navier-stokes': CORPUS / 'targets/NavierStokes.lean',
 }
+EXAMPLES = {
+    'coordinate-patterns': CORPUS / 'examples/Coordinates.lean',
+    'render-guide': ROOT / 'tests/examples/RenderGuide.lean',
+}
+
+PRODUCTS = ('legacy.json', 'plan.json', 'document.pdf', 'document.tex',
+            'document.log', 'document.html', 'document.tex.trace.json',
+            'document.html.trace.json')
+
+
+def file_digest(path: Path) -> str:
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def main() -> int:
@@ -34,9 +49,15 @@ def main() -> int:
     parser.add_argument('--reuse-exports', action='store_true',
                         help='Replay explicit previously regenerated exports; does not certify fresh compilation')
     parser.add_argument('--strict-layout', action='store_true')
+    parser.add_argument('--examples', action='store_true',
+                        help='Include Coordinates and the executable RenderGuide adaptation')
+    parser.add_argument('--report', type=Path, default=ROOT / 'output/acceptance/targets.json')
     args = parser.parse_args()
     targets = args.targets or list(TARGETS)
-    unknown = set(targets) - TARGETS.keys()
+    if args.examples:
+        targets = list(dict.fromkeys([*targets, *EXAMPLES]))
+    sources = TARGETS | EXAMPLES
+    unknown = set(targets) - sources.keys()
     if unknown:
         parser.error('Unknown target(s): ' + ', '.join(sorted(unknown)))
     builder = Builder()
@@ -45,35 +66,31 @@ def main() -> int:
               'toolchain': (ROOT / 'lean-toolchain').read_text().strip(),
               'corpusManifestSha256': hashlib.sha256((ROOT / 'tests/corpus/manifest.json').read_bytes()).hexdigest(),
               'targets': {}}
-    env = os.environ.copy()
+    env = with_optional_tex_runtime(os.environ, ROOT)
     env['PYTHONPATH'] = str(ROOT / 'python')
-    # Optional task-local validation installation. Production users provide a
-    # normal TeX installation; the native renderer has no checkout-path logic.
-    tex_runtime = ROOT / '.local/tex-runtime'
-    if tex_runtime.is_dir():
-        env.setdefault('TEXMFHOME', str(tex_runtime / 'usr/share/texlive/texmf-dist'))
-        env['PATH'] = str(tex_runtime / 'usr/bin') + os.pathsep + env.get('PATH', '')
-        local_libraries = [tex_runtime / 'usr/lib/x86_64-linux-gnu',
-                           ROOT / '.local/browser-libs/usr/lib/x86_64-linux-gnu']
-        env['LD_LIBRARY_PATH'] = os.pathsep.join([str(p) for p in local_libraries if p.is_dir()] +
-                                               [env.get('LD_LIBRARY_PATH', '')])
-        for key in ('TEXMFHOME', 'PATH', 'LD_LIBRARY_PATH'):
+    for key in ('TEXMFHOME', 'PATH', 'LD_LIBRARY_PATH'):
+        if key in env:
             builder.env[key] = env[key]
-    report_path = ROOT / 'output/acceptance/targets.json'
+    report_path = args.report
     report_path.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / 'output/pdf').mkdir(parents=True, exist_ok=True)
     for target in targets:
         directory = ROOT / 'output/targets' / target
         directory.mkdir(parents=True, exist_ok=True)
+        for name in PRODUCTS:
+            (directory / name).unlink(missing_ok=True)
         started = time.monotonic()
-        record = {'status': 'running', 'source': str(TARGETS[target].relative_to(ROOT)),
-                  'sourceSha256': hashlib.sha256(TARGETS[target].read_bytes()).hexdigest(),
+        record = {'status': 'running', 'source': str(sources[target].relative_to(ROOT)),
+                  'sourceSha256': hashlib.sha256(sources[target].read_bytes()).hexdigest(),
                   'commands': [], 'mode': report['mode'], 'stages': {}}
         report['targets'][target] = record
         try:
-            source = TARGETS[target]
+            source = sources[target]
             stage_start = time.monotonic()
             if not args.reuse_exports and source not in executed:
+                for name, producer in sources.items():
+                    if producer == source:
+                        (ROOT / 'output/pdf' / (name + '.json')).unlink(missing_ok=True)
                 code = builder.run_file(source, [])
                 if code:
                     raise RuntimeError(f'Lean export failed (exit {code})')
@@ -93,6 +110,7 @@ def main() -> int:
             record['coverage'] = plan.get('coverage')
             record['diagnostics'] = plan.get('diagnostics')
             if not args.export_only:
+                renderer_errors = []
                 stage_start = time.monotonic()
                 native_args = ['render', str(directory / 'plan.json'), '--format', 'pdf',
                                '--output', str(directory / 'document.pdf'),
@@ -102,22 +120,40 @@ def main() -> int:
                 record['commands'].append(['lean', '--run', 'packages/verso/Main.lean', *native_args])
                 code = builder.run_file(ROOT / 'packages/verso/Main.lean', native_args, run=True)
                 if code:
-                    raise RuntimeError(f'Native Verso TeX/PDF rendering failed (exit {code})')
+                    renderer_errors.append(f'Native Verso TeX/PDF rendering failed (exit {code})')
                 record['stages']['nativeTeXAndPDF'] = time.monotonic() - stage_start
                 stage_start = time.monotonic()
                 command = ['node', str(ROOT / 'web/render-cli.ts'), str(directory / 'plan.json'),
                            str(directory / 'document.html'), str(directory / 'document.html.trace.json')]
                 record['commands'].append(command)
-                subprocess.run(command, cwd=ROOT, env=env, check=True)
+                html_result = subprocess.run(command, cwd=ROOT, env=env, check=False)
+                if html_result.returncode:
+                    renderer_errors.append(f'HTML rendering failed (exit {html_result.returncode})')
                 record['stages']['html'] = time.monotonic() - stage_start
-            record['artifacts'] = {path.name: {'bytes': path.stat().st_size,
-                                   'sha256': hashlib.sha256(path.read_bytes()).hexdigest()}
-                                   for path in sorted(directory.iterdir()) if path.is_file()}
+                if renderer_errors:
+                    raise RuntimeError('; '.join(renderer_errors))
             record['sourceModuleFingerprints'] = dict(builder.done)
             record['status'] = 'pass'
         except (RuntimeError, subprocess.CalledProcessError) as error:
             record.update(status='fail', error=str(error))
         finally:
+            record['artifacts'] = {name: {'bytes': path.stat().st_size,
+                                   'sha256': file_digest(path)}
+                                   for name in PRODUCTS
+                                   if (path := directory / name).is_file()}
+            record['sourceModuleFingerprints'] = dict(builder.done)
+            migrated = []
+            direct_source = migration_sources.path_for_source(sources[target])
+            candidates = [direct_source, *(source_for(name) for name in builder.done)]
+            seen = set()
+            for candidate in candidates:
+                if candidate is None or candidate in seen:
+                    continue
+                seen.add(candidate)
+                provenance = migration_sources.verify_provenance(candidate)
+                if provenance is not None:
+                    migrated.append(provenance)
+            record['sourceMigrations'] = migrated
             record['seconds'] = time.monotonic() - started
             report_path.write_text(json.dumps(report, indent=2) + '\n')
         print(f'{target}: {record["status"]} ({record["seconds"]:.1f}s)', flush=True)

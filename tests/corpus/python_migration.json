@@ -19,10 +19,10 @@
       "originalTest": "test_pdf_consumes_exported_layout_without_reconstructing_it",
       "originalLine": 36,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_pdf_consumes_exported_layout_without_reconstructing_it",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -80,10 +80,10 @@
       "originalTest": "test_explicit_inline_math_and_escaped_prose",
       "originalLine": 126,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_explicit_inline_math_and_escaped_prose",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -91,10 +91,10 @@
       "originalTest": "test_backticks_keep_math_delimiters_literal",
       "originalLine": 131,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_backticks_keep_math_delimiters_literal",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -102,10 +102,10 @@
       "originalTest": "test_multiline_display_math_preserves_whitespace",
       "originalLine": 136,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_multiline_display_math_preserves_whitespace",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -113,10 +113,10 @@
       "originalTest": "test_multiline_inline_math_preserves_whitespace",
       "originalLine": 142,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_multiline_inline_math_preserves_whitespace",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -124,10 +124,10 @@
       "originalTest": "test_unmatched_or_escaped_dollars_remain_prose",
       "originalLine": 146,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_unmatched_or_escaped_dollars_remain_prose",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -135,10 +135,10 @@
       "originalTest": "test_math_is_never_inferred_from_prose",
       "originalLine": 152,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_math_is_never_inferred_from_prose",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -156,10 +156,10 @@
       "originalTest": "test_consecutive_scopes_share_a_frame",
       "originalLine": 170,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_consecutive_scopes_share_a_frame",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -217,10 +217,10 @@
       "originalTest": "test_existential_condition_heading_is_joined_once",
       "originalLine": 213,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_existential_condition_heading_is_joined_once",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -228,10 +228,10 @@
       "originalTest": "test_conjunction_conditions_have_separate_rows",
       "originalLine": 227,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_conjunction_conditions_have_separate_rows",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -239,10 +239,10 @@
       "originalTest": "test_compound_siblings_are_separated_without_reordering",
       "originalLine": 237,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_compound_siblings_are_separated_without_reordering",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -250,10 +250,10 @@
       "originalTest": "test_scope_header_stays_with_its_body",
       "originalLine": 250,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_scope_header_stays_with_its_body",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -261,10 +261,10 @@
       "originalTest": "test_lean_identity_and_data_field_names_are_blue",
       "originalLine": 258,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_lean_identity_and_data_field_names_are_blue",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -272,10 +272,10 @@
       "originalTest": "test_continuation_names_registered_outside_measurement",
       "originalLine": 265,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_continuation_names_registered_outside_measurement",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -303,10 +303,10 @@
       "originalTest": "test_comments_only_change_prose",
       "originalLine": 306,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_comments_only_change_prose",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -366,10 +366,10 @@
       "originalTest": "test_literal_ensuremath_in_text_and_math",
       "originalLine": 365,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_literal_ensuremath_in_text_and_math",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -377,10 +377,10 @@
       "originalTest": "test_long_logic_rows_wrap_without_shrinking",
       "originalLine": 382,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_long_logic_rows_wrap_without_shrinking",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -388,10 +388,10 @@
       "originalTest": "test_long_scope_splits_across_pages",
       "originalLine": 411,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_long_scope_splits_across_pages",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -509,10 +509,10 @@
       "originalTest": "test_heading_intro_reserves_measured_description_and_body_space",
       "originalLine": 537,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_heading_intro_reserves_measured_description_and_body_space",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -530,10 +530,10 @@
       "originalTest": "test_description_precedes_identity_and_context",
       "originalLine": 556,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_description_precedes_identity_and_context",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -541,10 +541,10 @@
       "originalTest": "test_documented_proposition_fields_use_lean_names",
       "originalLine": 567,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_documented_proposition_fields_use_lean_names",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -552,10 +552,10 @@
       "originalTest": "test_literal_field_names_use_regular_sans_serif",
       "originalLine": 576,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_literal_field_names_use_regular_sans_serif",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -563,10 +563,10 @@
       "originalTest": "test_default_layout_matches_scoped",
       "originalLine": 584,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_default_layout_matches_scoped",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -574,10 +574,10 @@
       "originalTest": "test_scoped_layout_keeps_logic_in_body",
       "originalLine": 594,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_scoped_layout_keeps_logic_in_body",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_document.py",
@@ -685,10 +685,10 @@
       "originalTest": "test_deterministic_document",
       "originalLine": 689,
       "originalFileSha256": "c877ecc73cd77410455bbcaf2616217c2a8e3844e6478976b709c0ed1c98cf0c",
-      "disposition": "pending-genuine-gap",
-      "requiredComponent": "tex-layout",
-      "reason": "Requires a new TeX/PDF adapter assertion, with real measurement where geometry is part of the claim.",
-      "assertionCategory": "tex-layout"
+      "disposition": "ported-executable",
+      "assertionCategory": "tex-layout",
+      "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_deterministic_document",
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
     },
     {
       "originalFile": "tests/test_implications.py",
@@ -813,7 +813,7 @@
   ],
   "counts": {
     "original": 78,
-    "portedExecutable": 53,
-    "pendingGenuineGap": 25
+    "portedExecutable": 78,
+    "pendingGenuineGap": 0
   }
 }

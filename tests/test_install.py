@@ -42,12 +42,11 @@ def specimen() -> dict:
                         "body": {"kind": "formula", "expr": {"tex": "x = x"}}},
     }
     return {
-        "schema": 3, "contractVersion": 1, "title": "Installed LeanPrint", "assets": {
+        "schema": 3, "contractVersion": 2, "title": "Installed LeanPrint", "assets": {
             "texPreamble": "", "htmlMacros": {}, "glyphs": {"Ω": r"\ensuremath{\Omega}"}},
         "blocks": [{"kind": "declaration", "value": theorem},
                    {"kind": "formula", "expr": {"tex": "",
                                                 "leanFallback": "<img src=x onerror=alert(1)> & Ω"}}],
-        "declarations": [theorem],
     }
 
 
@@ -85,7 +84,7 @@ class InstallTests(unittest.TestCase):
             wheel = wheel_files[0]
             with zipfile.ZipFile(wheel) as archive:
                 names = archive.namelist()
-            for name in ("render-cli.ts", "render.ts", "package.json"):
+            for name in ("render-cli.ts", "render.ts", "plan.ts", "katex-notice.ts", "package.json"):
                 self.assertTrue(any(p.endswith("share/leanprint/web/" + name) for p in names),
                                 f"Wheel omits packaged web dependency {name}")
 
@@ -134,7 +133,7 @@ class InstallTests(unittest.TestCase):
             self.assertNotEqual(rejected.returncode, 0)
             self.assertIn("schema", (rejected.stdout + rejected.stderr).lower())
 
-            for version in (None, 2):
+            for version in (None, 999):
                 invalid = specimen()
                 if version is None:
                     invalid.pop("contractVersion")

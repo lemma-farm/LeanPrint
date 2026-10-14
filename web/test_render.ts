@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {renderPlan, referenceTex} from './render.ts';
+import {renderPlan, referenceTex, declarationsOf} from './render.ts';
 
 const formula = (tex: string) => ({kind: 'formula', expr: {tex}});
 const declaration = (id: string, macros: Record<string, string>) => ({
@@ -145,6 +145,19 @@ test('links are resolved per render instance from typed targets, with no default
   assert.throws(() => renderPlan(plan, {renderMath, resolveLink: () => 'javascript:alert(1)'}), /unsafe href/);
 });
 
+test('nested linked references keep parent-owned text linked without nested anchors', () => {
+  const child = (tex: string) => ({kind: 'reference', target: {id: '2', declaration: 'Example.x'},
+    children: [{kind: 'text', tex}]});
+  const outer = [{kind: 'reference', target: {id: '1', declaration: 'Eq'},
+    children: [child('x'), {kind: 'text', tex: '='}, child('x')]}];
+  const result = referenceTex(outer, target => `/${target.id}`);
+  assert.equal(result.plain, 'x=x');
+  assert.deepEqual([...result.hrefs].sort(), ['/1', '/2']);
+  assert.ok(result.tex.includes('\\href{/1}{=}'));
+  assert.ok(result.tex.includes('\\href{/2}{\\htmlData{lean-ref=2}{x}}'));
+  assert.ok(!result.tex.includes('\\href{/1}{\\htmlData{lean-ref=1}'));
+});
+
 test('occurrence keys distinguish repeated declaration IDs and mixed equations keep source fallback', () => {
   const first = declaration('Repeated', {});
   const second = declaration('Repeated', {});
@@ -186,12 +199,41 @@ test('escaped display delimiters stay prose while explicit inline math is typese
 
 test('unsupported plan contract versions fail before projection', () => {
   const d = declaration('Version', {});
-  assert.throws(() => renderPlan({schema: 3, contractVersion: 2, title: 'Version',
+  assert.throws(() => renderPlan({schema: 3, contractVersion: 3, title: 'Version',
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
     {renderMath: tex => tex}), /contract version/);
   assert.throws(() => renderPlan({schema: 3, title: 'Version',
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
     {renderMath: tex => tex}), /contract version/);
+});
+
+test('contract v2 indexes nested block declarations by reference without serializing them', () => {
+  const a = declaration('Nested.A', {});
+  const b = declaration('Nested.B', {});
+  const plan = {schema: 3, contractVersion: 2, title: 'Nested', assets: {htmlMacros: {}},
+    blocks: [{kind: 'section', title: 'Section', level: 1, children: [
+      {kind: 'declaration', value: a},
+      {kind: 'inclusion', id: 'included', children: [{kind: 'declaration', value: b}]},
+    ]}]};
+  const index = declarationsOf(plan);
+  assert.equal(index[0], a);
+  assert.equal(index[1], b);
+  const {trace} = renderPlan(plan, {renderMath: tex => `<span>${tex}</span>`});
+  assert.deepEqual(trace.filter(event => event.kind === 'declaration').map(event => event.path),
+    ['block/0/child/0/declaration', 'block/0/child/1/child/0/declaration']);
+  assert.throws(() => declarationsOf({...plan, declarations: [a, b]}),
+    /must not serialize a duplicate declaration index/);
+});
+
+test('contract v1 rejects a contradictory flat index even when counts match', () => {
+  const a = declaration('Legacy.A', {});
+  const block = {kind: 'declaration', value: a};
+  const base = {schema: 3, contractVersion: 1, title: 'Legacy',
+    assets: {htmlMacros: {}}, blocks: [block]};
+  const reordered = Object.fromEntries(Object.entries(a).reverse());
+  assert.equal(declarationsOf({...base, declarations: [reordered]})[0], a);
+  assert.throws(() => declarationsOf({...base, declarations: [{...a, title: 'Wrong title'}]}),
+    /contradicts ordered blocks/);
 });
 
 test('theorem context precedes an assumption with canonical premise order and no summary duplicate', () => {

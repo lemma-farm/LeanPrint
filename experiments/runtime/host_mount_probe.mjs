@@ -5,13 +5,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
+import {declarationsOf} from '../../web/plan.ts';
 
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const root = path.resolve(import.meta.dirname, '../..');
 const plan = JSON.parse(fs.readFileSync(path.resolve(process.argv[2]
   || path.join(root, 'output/acceptance/heldout-plan.json')), 'utf8'));
-const first = plan.declarations.find(value => value.id === 'HeldOut.sum_comm');
+const declarations = declarationsOf(plan);
+const first = declarations.find(value => value.id === 'HeldOut.sum_comm');
 assert.ok(first, 'fresh held-out plan lacks the selected repeated lemma');
 const binder = first.displayBody.bindings[0].formula.fragments.find(f => f.kind === 'reference');
 assert.ok(binder?.target?.bindingId, 'fresh held-out plan lacks an extracted binder target');
@@ -47,7 +49,7 @@ try {
     });
   }, {plan, bindingId});
   for (const item of setup) {
-    assert.equal(item.declarations, plan.declarations.length);
+    assert.equal(item.declarations, declarations.length);
     assert.equal(item.documentTitles, 0);
     assert.equal(item.styleSheets, 1);
     assert.ok(item.refs > 0);
@@ -107,7 +109,7 @@ try {
       sharedStyle: document.getElementById('one').shadowRoot.adoptedStyleSheets[0]
         === document.getElementById('two').shadowRoot.adoptedStyleSheets[0]};
   }, {plan});
-  assert.equal(lifecycle.remained, plan.declarations.length);
+  assert.equal(lifecycle.remained, declarations.length);
   assert.equal(lifecycle.restored, true);
   assert.equal(lifecycle.oldRestored, true);
   assert.equal(lifecycle.currentRestored, true);

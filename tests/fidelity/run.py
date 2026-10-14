@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from build import environment as lean_environment  # noqa: E402
+import migration_sources  # noqa: E402
 
 CHALLENGE = HERE / "inputs/Challenge.lean.source"
 CHALLENGE_SHA256 = "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a"
@@ -74,6 +75,7 @@ def ckn_source() -> tuple[str, dict]:
         f"(`CKNChallenge.{name}, `CKNChallenge.reference_{name})" for name in names
     )
     command = (
+        "open Lean Meta Elab Command\n"
         "run_elab do\n"
         f"  let report ← LeanPrintFidelity.checkStatementTypes #[{pairs}]\n"
         '  logInfo m!"FIDELITY_JSON:{report.compress}"\n'
@@ -120,23 +122,33 @@ def target_source() -> tuple[str, dict]:
     selected_names = ", ".join("`" + name for name in checked)
     excluded_names = ", ".join("`" + name for name in EXCLUDED)
     command = (
+        "open Lean Meta Elab Command\n"
         "run_elab do\n"
         f"  let report ← LeanPrintFidelity.check #[{selected_names}] #[{excluded_names}]\n"
         '  logInfo m!"FIDELITY_JSON:{report.compress}"\n'
     )
     source = (
-        "import AnalysisDefsTargets\nimport Lean\n\n" + "\n".join(snapshots) +
+        "import AnalysisDefsTargets.CKN\nimport AnalysisDefsTargets.Heat\n"
+        "import AnalysisDefsTargets.KdV\nimport Lean\n\n" + "\n".join(snapshots) +
         "\n" + kernel_source() + "\n" + command
     )
     current_root = ROOT / "tests/corpus/projects/analysisdefs"
-    current_hashes = {
-        path: hashlib.sha256((current_root / path).read_bytes()).hexdigest()
-        for path in baseline
-    }
+    current_hashes = {}
+    compiled_source_hashes = {}
+    for path in baseline:
+        frozen = (current_root / path).read_bytes()
+        module = path.removesuffix(".lean").replace("/", ".")
+        generated, _, _ = migration_sources.transform(module, frozen)
+        overlay = migration_sources.OUTPUT_ROOT / path
+        if not overlay.is_file() or overlay.read_bytes() != generated:
+            raise ValueError(f"Compiled target source overlay is missing or stale: {overlay}")
+        current_hashes[path] = hashlib.sha256(frozen).hexdigest()
+        compiled_source_hashes[path] = hashlib.sha256(generated).hexdigest()
     return source, {
         "baselineSha256": BASELINE_SHA256,
         "baselineFiles": list(baseline),
         "currentSourceSha256": current_hashes,
+        "compiledSourceSha256": compiled_source_hashes,
         "selectedDeclarations": checked,
         "excludedApiChanges": EXCLUDED,
     }
@@ -144,13 +156,16 @@ def target_source() -> tuple[str, dict]:
 
 def run_case(label: str, source: str, inputs: dict) -> dict:
     started = time.monotonic()
-    module = "Math" if label == "ckn" else "AnalysisDefsTargets"
-    imported_artifact = ROOT / ".local/build/lib/lean" / f"{module}.olean"
-    if not imported_artifact.is_file():
-        raise OSError(f"Required compiled import is absent: {imported_artifact}")
-    inputs = {**inputs, "compiledImportSha256": {
-        module: hashlib.sha256(imported_artifact.read_bytes()).hexdigest(),
-    }}
+    modules = ("Math",) if label == "ckn" else (
+        "AnalysisDefsTargets.CKN", "AnalysisDefsTargets.Heat", "AnalysisDefsTargets.KdV",
+    )
+    artifact_hashes = {}
+    for module in modules:
+        imported_artifact = ROOT / ".local/build/lib/lean" / Path(*module.split(".")).with_suffix(".olean")
+        if not imported_artifact.is_file():
+            raise OSError(f"Required compiled import is absent: {imported_artifact}")
+        artifact_hashes[module] = hashlib.sha256(imported_artifact.read_bytes()).hexdigest()
+    inputs = {**inputs, "compiledImportSha256": artifact_hashes}
     with tempfile.TemporaryDirectory(prefix=f"leanprint-fidelity-{label}-") as scratch:
         source_file = Path(scratch) / f"{label}.lean"
         source_file.write_text(source)

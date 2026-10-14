@@ -28,7 +28,7 @@ Acceptance A01–A04, A13, A16–A18 and independent architecture review enforce
 
 The profile feasibility experiment replaced eleven mutable callback authorities with typed scoped environment hooks. `ProfileSnapshot` freezes callback declaration names/priorities and annotation maps for each selected occurrence, including absence of later annotations. This is the accepted registry implementation; process-global mutable callback state is no longer a required compatibility exception. See [the experiment](../experiments/PROFILES.md).
 
-The plan now distinguishes declaration identity from `occurrenceKey`; consumers must use occurrence keys for document targets. Structured equation operands prevent mixed TeX/Lean fallback text. Navigation fragments preserve target nesting and plain-TeX equality. Ingress decoding of printer-owned legacy navigation markers remains a transitional boundary; it is not permission for emitters to infer identity from TeX or evidence that direct semantic navigation extraction is complete.
+The plan now distinguishes declaration identity from `occurrenceKey`; consumers must use occurrence keys for document targets. Structured equation operands prevent mixed TeX/Lean fallback text. Navigation fragments preserve target nesting and plain-TeX equality. The production printer now supplies structured ownership directly through `Tex.reference`; legacy marker decoding remains historical ingress only. This is not permission for emitters to infer identity from TeX. Actual extracted-reference/browser checks are recorded in the independent review; complete target/host acceptance remains separate.
 
 ## Future publication views
 

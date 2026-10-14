@@ -23,9 +23,9 @@ def presenter : ExprPresenter where
     let e ← instantiateMVars e
     let source := (← PrettyPrinter.ppExpr e).pretty
     try
-      let tex ← ((LeanPrint.render e).run {}).run' {}
-      if tex.isEmpty || (tex.splitOn "\\LeanCode{").length > 1 ||
-          LeanTeX.hasUnsupportedPresentation tex then
+      let rendered ← ((LeanPrint.renderTex e).run {}).run' {}
+      let tex := rendered.plain
+      if tex.isEmpty || rendered.hasFallback then
         return sourceCode source
       return .ofComponent MarkdownDisplay { contents := "$$" ++ tex ++ "$$" } #[]
     catch _ =>

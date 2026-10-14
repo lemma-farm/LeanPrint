@@ -1,7 +1,7 @@
 import LeanPrint.Core.Plan
 import LeanPrint.Core.Validate
 
-/-! Strict decoder for the canonical schema-3 contract, version 1. This reads
+/-! Strict decoder for the canonical schema-3 contracts, versions 1 and 2. This reads
 the chosen plan; it never re-runs presentation planning or infers missing flags.
 Schema-1/2 migration belongs to `LeanPrint.Bridge`, not this module. -/
 namespace LeanPrint.Core
@@ -128,14 +128,13 @@ private def checkDeclaration (decl : PlannedDeclaration) : Except String Unit :=
     throw "Context rows omit, duplicate or reorder planned bindings"
   if decl.original.kind == .theorem || decl.original.kind == .definition then
     checkLogical decl.displayBody scope
-  let mut fieldScope := scope
+  let mut fieldScope ← validateFields decl.original.fields scope
   for parent in decl.parents do
     validateFormula parent.original.type fieldScope
     for f in parent.fields do
       fieldScope ← validateFields #[f.original] fieldScope
       checkLogical f.body fieldScope
     if let some components := parent.original.components then validateFormula components fieldScope
-  fieldScope ← validateFields (decl.original.fields.filter (!·.parent)) fieldScope
   for f in decl.fields do checkLogical f.body fieldScope
 
 private partial def checkBlock : PlannedBlock → Except String Unit
@@ -149,7 +148,8 @@ private partial def checkBlock : PlannedBlock → Except String Unit
 counts and node keys must agree with the canonical typed value. -/
 def decodePlan (json : Json) : Except String PlannedDocument := do
   unless (← required (α := Nat) json "schema") == 3 do throw "Expected LeanPrint schema 3"
-  unless (← required (α := Nat) json "contractVersion") == 1 do throw "Unsupported schema-3 contract version"
+  let version ← required (α := Nat) json "contractVersion"
+  unless version == 1 || version == 2 do throw "Unsupported schema-3 contract version"
   let diagnostics ← required (α := Json) json "diagnostics"
   unless (← required (α := Nat) diagnostics "version") == 1 do throw "Unsupported diagnostic contract version"
   let result : PlannedDocument := {
@@ -160,7 +160,10 @@ def decodePlan (json : Json) : Except String PlannedDocument := do
     diagnostics := ← required diagnostics "entries" }
   validatePlannedDocument result
   result.blocks.forM checkBlock
-  unless equivalentJson result.toJson json do
+  -- Reconstructing v1 verifies its duplicate declaration index and historical
+  -- fragment keys against the same authoritative block tree.
+  let canonical := if version == 1 then result.toJsonV1 else result.toJson
+  unless equivalentJson canonical json do
     throw "Schema-3 plan has missing, conflicting or noncanonical contract fields"
   return result
 

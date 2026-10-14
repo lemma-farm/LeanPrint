@@ -6,6 +6,9 @@ it. For a regular checkout, run `npm ci --prefix web`, then invoke
 `node web/render-cli.ts PLAN.json DOCUMENT.html [TRACE.json]` from the project
 root. `web/package.json` pins the tested KaTeX version. The generated HTML
 embeds its stylesheet and fonts and needs no JavaScript to display math.
+The current schema-3 contract is version 2, with ordered declarations in
+`blocks` and no duplicated flat index. Version-1 input remains supported only
+when its `declarations` array exactly agrees with the block values.
 
 For a preinstalled compatible KaTeX tree, set `KATEX_MODULE` to the absolute
 path of its `dist/katex.js` and `KATEX_CSS` to its `dist/katex.min.css`.
@@ -13,6 +16,9 @@ This is how repository tests reuse the existing LiveVerso dependency tree.
 The CLI reads CSS and font files from that installation and embeds them in
 the resulting HTML, so the output itself has no runtime asset dependency.
 It fails if KaTeX is unavailable or cannot parse a mathematical leaf.
+Because the output includes KaTeX CSS and fonts, it also embeds the installed
+KaTeX package's full `LICENSE` text as an HTML comment after the doctype.
+Keep that comment when publishing or transforming the document.
 
 `LEANPRINT_INTERACTIVE_REFERENCES=1` additionally generates controlled
 KaTeX `data-lean-ref` spans from typed `Formula.fragments`. The host can call
@@ -25,9 +31,13 @@ build-time use of pinned `esbuild`; the generated
 `web/dist/leanprint-runtime.js` contains KaTeX and its font assets, with no
 other browser dependency. The bundle is generated and ignored by Git; native
 adapters receive its bytes from the caller after the build. Ordinary static
-HTML output does not need this bundle. The command resolves its source and
+HTML output does not need this bundle. The builder resolves its source and
 dependencies from this checkout even when invoked from a different working
-directory.
+directory; from elsewhere, pass the absolute checkout path to `--prefix`.
+The bundle starts with the installed KaTeX `LICENSE` text in a preserved JS
+banner. Distribute the complete generated file, including that banner, when
+embedding it through a native adapter. The builder fails if the matching
+installed license file is absent.
 An existing compatible installation can instead be selected with
 `ESBUILD_MODULE`, `KATEX_MODULE`, and `KATEX_CSS`; no dependency directory is
 copied. The native Verso `Interactive.withRuntimeAsset` opt-in helper accepts
@@ -58,6 +68,11 @@ Enter and Space activate them. Linked references retain native anchor keyboard
 behavior. `onPreview` handles hover and keyboard focus. `dispose()` reveals
 the original light-DOM fallback through a slot; an obsolete mount handle
 cannot dispose a newer mount.
+For a reference that contains another reference or a non-navigable group,
+the renderer emits anchors only around parent-owned text fragments that are
+complete, simple TeX units. This prevents invalid nested anchors and avoids
+changing TeX grouping. Command-shaped parent fragments can remain unlinked;
+their typed marker still reaches the host preview/activation callbacks.
 Single-declaration panels omit the redundant document H1 by default;
 `showDocumentTitle: true` retains it. Supported browsers share one constructed
 KaTeX stylesheet across panels, with a style-element fallback elsewhere.

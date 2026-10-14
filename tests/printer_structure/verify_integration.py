@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Independent expectations for the source-to-plan printer fixture."""
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'python'))
+from leanprint.render_tex import declarations_of
+
 plan = json.loads((ROOT / 'output/acceptance/printer-integration-plan.json').read_text())
-declarations = {d['id'].split('.')[-1]: d for d in plan['declarations']}
+declarations = {d['id'].split('.')[-1]: d for d in declarations_of(plan)}
 checks = []
 
 def require(condition, label):
@@ -104,11 +108,14 @@ for earlier, later, declaration in [
 
 for name in ('unsupported', 'groupedFallback', 'unknownBinder'):
     nodes = visible(name)
+    require('\\LeanCode' in declarations[name]['htmlMacros'],
+            f'{name}: generated-source macro travels with the declaration')
     require(any(n.get('leanFallback') is not None or n.get('kind') == 'fallback' for n in nodes),
             f'{name}: generated Lean fallback survives canonical planning')
     for n in nodes:
         if n.get('kind') == 'fallback':
             require(isinstance(n.get('generatedLean'), str), f'{name}: fallback retains generated Lean evidence')
+            require(n['tex'].startswith('\\LeanCode{'), f'{name}: fallback has safe compositional typography')
 
 formula_count = 0
 for name in declarations:
@@ -118,6 +125,10 @@ for name in declarations:
                     f'{name}: visible formula fragments reconstruct exact terminal TeX #{formula_count}')
             formula_count += 1
 require(formula_count >= 10, 'checks cover actual rendered formula fragments')
+
+require(plan['coverage']['accountingComplete'] and plan['coverage']['counts'] ==
+        {'selected': 14, 'rendered': 11, 'fallback': 3, 'omitted': 0, 'unavailable': 0},
+        'all selected declarations are accounted for, including grouped and binder fallback')
 
 result = {'passed': len(checks), 'checks': checks, 'formulaCount': formula_count}
 (ROOT / 'output/acceptance/printer-integration-results.json').write_text(json.dumps(result, indent=2) + '\n')

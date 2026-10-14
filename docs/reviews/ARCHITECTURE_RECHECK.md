@@ -1,8 +1,108 @@
 # Independent architecture reverification
 
+**Current disposition:** use the latest checkpoint below. The later historical checkpoint preserves earlier evidence; its then-open descriptions do not describe the current structured printer or concrete host.
+
 Review date: 14 October 2026. This follows [IA-01–IA-14](INITIAL_ARCHITECTURE.md). `/root/feedback` independently inspected the changes, ran the core/consumer/package checks below, and asked the original independent Astra reviewer to re-inspect extraction, source ownership, rule capture and navigation. The worktree was still changing; this is a bounded verification record, not a claim that every later edit has passed. Initial line references are retained in the original report; references below describe the rechecked implementations.
 
 No shared `.local` Lean build output was written. The final core check froze only Model, Plan, Validate, Decode, LegacyDocument and the core test source, then compiled to one task-owned temporary output tree; the package check copied only 66,802 bytes of Python/TypeScript/configuration source into another temporary directory. All task-created temporary trees were removed. External dependency packages were reused read-only; no dependency tree was copied or rebuilt.
+
+## Latest checkpoint: structured printer and concrete host
+
+The resumed review inspected uncommitted changes on `codex/initial-architecture`, based on `f8fa5005ff13d2756a87512b6150e92075e4d8d6`. This reviewer used the `referee-lean-library` global rubric and deterministic inventory, read the current implementation, and executed the checks below independently. Shared artifacts were supplied by the compiler owner's checkpoint and used read-only. No project/dependency rebuild was launched. Source-only printer/provenance fixtures and one tiny live-test import were compiled into automatically removed temporary directories. Concurrent source edits mean these results identify bounded checks, not an immutable release candidate.
+
+### Independently executed at this checkpoint
+
+| Check | Observed result | Scope and limit |
+| --- | --- | --- |
+| `node --test web/test_render.ts web/test_live.ts` | 18 pass initially; 19 pass after nested-link repair; zero failures/skips | Actual current projection and bounded transport; compiler callbacks in these tests remain doubles. |
+| `node --test web/test_live_integration.ts` | 1 passes, 8.45 seconds | Actual Lean stdin consumes unsaved source; obsolete real response suppressed; pretty/reference profile switch; imported artifact change rejected; real elaboration-error recovery; source disk file untouched. This is elapsed test time, not a responsiveness benchmark. Its publication callback records JSON rather than mounting a browser. |
+| `tests/printer_structure/verify_integration.py`, executed in memory with only its result-file write removed | 49 assertions, 22 actual extracted formulas | Fresh compiler-produced plan checks distinct same-spelled constants, repeated/shadowed locals, literal ownership boundaries, pair/nested pattern identities, renamed binders, late expression/application dispatcher snapshots, typed fallback and exact fragment-to-TeX reconstruction. This reviewer reran assertions, not the source export. |
+| `python3 tests/test_heldout.py`, bytecode disabled and external KaTeX configured | Pass | Fresh held-out local source byte spans, dependent field identity, repeated selection anchors, plan/TeX/HTML traversal and fallback; imported `Nat.add_comm` has honest source absence plus module owner. TeX here is the Python oracle, not native CLI. |
+| Chromium `experiments/runtime/host_mount_probe.mjs` against fresh held-out plan and built runtime | Pass | Three real mounts; independently extracted binder `_uniq.687`; two distinct host URLs and inert default; four callbacks; two keyboard activations; shared stylesheet; stale disposal safe. This is actual extracted identity through browser event routing. |
+| Temporary final-`latexPP` probe importing current `LeanPrint.Presentation` | Norm and authored-annotation cases pass; custom inner-product case fails | Different explicit Real norms print distinct labels in full and partial applications; ambient norm prints absolute-value bars. Explicit Real zero prints `0_{(\mathbb R)}` while inferred zero prints `0`; explicit NNReal coercions to Real/ENNReal retain target annotations. Custom inner products still collapse, detailed below. This check exercises the final dispatcher, not just one rule. |
+| Temporary two-module captured-source probe | Pass | Module A captures `@[tex] theorem foo` and unrelated theorem; module B imports A and selects only `foo`. Output preserves exact file and UTF-8 span `[47,90)` whose text equals the original bytes. B's reference document is empty, so imports do not leak into local reference selection. |
+| Chromium negative nested-link probe, followed by repaired `experiments/runtime/nested_link_probe.mjs` | Failure reproduced before repair; repair passes | Previously nested links erased equality/operator ownership. Repaired browser output has `x=x`, `f(x)`, zero nested anchors, equality `/1`, both variable links `/2`, closing parenthesis `/3`, callbacks `1,2,3`, no KaTeX errors. |
+
+The source-level printer outputs observed were:
+
+```text
+normA-full:   \operatorname{norm}_{\LeanCode{normA}}(2_{(\mathbb R)})
+normB-full:   \operatorname{norm}_{\LeanCode{normB}}(2_{(\mathbb R)})
+normA-prefix: \operatorname{norm}_{\LeanCode{normA}}
+normB-prefix: \operatorname{norm}_{\LeanCode{normB}}
+canonical:   (x : \mathbb R) \mapsto \lvert x\rvert
+explicit:    (x : \mathbb R) \mapsto x = 0_{(\mathbb R)}
+inferred:    (x : \mathbb R) \mapsto x = 0
+NNReal→Real: (x : \mathbb R_{\geq0}) \mapsto x_{(\mathbb R)}
+NNReal→ENNReal: (x : \mathbb R_{\geq0}) \mapsto x_{([0,\infty])}
+```
+
+### Current dispositions of IA-01–IA-14
+
+| Finding | Current disposition |
+| --- | --- |
+| IA-01 | Identified norm full/prefix defect independently repaired at the final-printer boundary. Broader instance fidelity remains **open** because of G-01 below; full/compact export and both-output norm parity were not independently rerun here. |
+| IA-02 | Explicit Real annotation and NNReal coercion repairs independently verified through final printer. Restricted-binder and complete output parity remain separate gates. |
+| IA-03 | Prior isolated bridge free-reference correction remains verified. Current extracted local/shadowed/pattern fixture passes; arbitrary full-vs-compact nested-lambda extraction is not independently covered by that fixture. |
+| IA-04 | Actual pair and nested-pattern identities pass the extracted-plan assertions. Other long set-builder, predicate and dependent-let branches have source repairs but no new independent execution here. |
+| IA-05 | Actual held-out dependent record `count : Nat; pick : Fin (count + 1)` retains the prior field's binder reference. Core positive/negative telescope checks previously passed. Inherited record integration remains outside this checkpoint. |
+| IA-06 | Prior independently executed core proof-let repair remains verified. |
+| IA-07 | Declaration-local macro consumer tests pass again. Full selection-time macro conflict through both actual compiler outputs remains unverified here. |
+| IA-08 | Actual earlier/later expression and application rules retain different selected typography with the same semantic targets; extracted-plan assertions independently pass. This closes the demonstrated late-dispatch defect. Full priority/tie/erase behavior is not inferred from this fixture alone. |
+| IA-09 | Two-module exact captured-source inclusion and local-only reference output independently pass. Honest absence/module ownership also passes held-out test. |
+| IA-10 | Original flat-contract and missing-local-identity defects repaired. Actual printer fragments, extracted binder browser routing, concrete unsaved compiler and bounded publication separately pass. One combined real unsaved-edit→browser→source-preview UI acceptance and latency benchmarking remain separate obligations. |
+| IA-11 | Interim Python installed-wheel repair remains verified historically. Production is now native Lean/Verso TeX/PDF; current native CLI checks belong to the integration owner, not this review's executed evidence. |
+| IA-12 | Typed fragment fallback survives actual extracted-plan tests and held-out TeX/HTML consumers. Native Verso fallback is present statically; independent native CLI execution is not claimed here. |
+| IA-13 | Prior narrow/wide Chromium joined-scope repair remains verified. No new claim about whole-corpus geometry. |
+| IA-14 | Current web escaped-delimiter tests pass; earlier paired Python/HTML checks remain evidence for those cases. |
+
+### Fresh findings and repair dispositions
+
+**G-01 [P1] OPEN — noncanonical inner-product dictionaries disappear.** `packages/mathlib/LeanPrint/Mathematics.lean:646` (`Inner.inner` branch) checks only the scalar field and prints a dot product. The independently executed final printer accepts these Lean definitions:
+
+```lean
+noncomputable def innerA : Inner ℝ ℝ := ⟨fun _ _ => 1⟩
+noncomputable def innerB : Inner ℝ ℝ := ⟨fun _ _ => 2⟩
+-- Print each with the final LeanTeX.run_latexPP dispatcher:
+@Inner.inner ℝ ℝ innerA (2 : ℝ) (3 : ℝ)
+@Inner.inner ℝ ℝ innerB (2 : ℝ) (3 : ℝ)
+```
+
+Both become `2_{(\mathbb R)}\cdot 3_{(\mathbb R)}`, although their values are 1 and 2. The same class of defect as IA-01 therefore persists beyond norms. The compiler and profile owners were notified. Required abstraction: make hidden-dictionary compatibility part of any rule that claims ordinary mathematical notation, and retain a distinct instance or explicit generated fallback otherwise. Check full and partial application retry paths, with a canonical positive case and noncanonical negative cases. No universal fidelity claim follows from fixing one constructor.
+
+**G-02 [P2] REPAIRED AND INDEPENDENTLY VERIFIED AT THE CALLBACK BOUNDARY — generic Verso assumption duplicates its premise.** At discovery, `packages/verso/LeanPrintVerso/Generic.lean:85–90` emitted both `bindings.map bindingBlock` and recursively planned `premises`. For a proof binding the planned formula already equals the premise type, so native generic projection printed the proposition twice (often once flat and once expanded), unlike the shared plan's other consumers. The owner confirmed and removed the summary render; current source retains binding IDs in the plan while rendering premises once. `packages/verso/tests/NativeManual.lean:81–101` adds a focused callback assertion. This reviewer independently compiled that focused assertion in a temporary source-only file against the owner-confirmed fresh Generic artifact. It exits 0, checks exactly one `P` math block and five total blocks, and writes no shared output. This closes the duplicate-node defect; whole-document visual quality is a separate check.
+
+**G-03 [P2] REPAIRED AND INDEPENDENTLY VERIFIED FOR REPORTED CASE — nested links destroy operator ownership.** Initial `web/render.ts:58–62` wrapped both parent and child references in `\href`. Chromium repaired the resulting nested anchors by making the parent Eq marker empty and leaving `=` without any target; `f(x)` lost the closing parenthesis's parent ownership. The repaired `referenceTex` keeps parent markers and links independently parseable owned text regions. The actual browser regression passes as recorded above. Current source deliberately leaves command/brace text segments unlinked when they contain nested ownership boundaries; semantic markers/callbacks remain. Therefore the fix establishes the tested links and preserved identity, not automatic hyperlinks for every TeX operator returned by a host resolver.
+
+### Architecture assessment and remaining limits
+
+- **Dependency direction is appropriate:** root core imports Lean only; vendored printer depends on Lean; Mathlib/Analysis profiles and document packages are optional; native TeX uses Verso's representation; browser runtime has only KaTeX as a production npm dependency. Python is a test/migration oracle. Optional package target names and pinned Mathlib revision are repaired statically; an outside-checkout Lake consumer check is separate evidence.
+- **Keep the structured printer seam:** `vendor/LeanTeX/Defs.lean` now has compositional `Tex.reference`, expression/literal ownership boundaries and typed fallback; `LeanPrint/Export.lean:70–86` converts directly to `MathFragment`. The old marker decoder is historical ingress, not the current compiler path. Do not restore backend semantic inference or terminalize operands early. The old “all locals ID 0” report is obsolete.
+- **Keep semantic target and occurrence identity separate:** repeated references to one local share its actual FVar-derived target; shadowed locals differ. Document `occurrenceKey` and formula paths distinguish repeated selections. Hosts receive these identities and decide destinations; the package must not fabricate exact local source spans.
+- **Presentation environment is now captured:** scoped hook declarations, annotation maps, notation/views and upstream printer dispatchers are selected with immutable snapshots. The real late-rule regression now passes. New mutable or final-environment registries would reintroduce IA-08.
+- **Live host limits are explicit:** `web/lean-compiler.ts:102–116` is a concrete whole-document stdin adapter. It requires a complete caller-supplied transitive dependency identity and supports only `selectionKey: "document"`; it does not automatically enforce permitted import sets. It starts a fresh compiler process per edit. Do not describe this as an incremental editor server or claim responsiveness from the integration test's duration.
+- **Typed evidence has a trust boundary:** Core validates supplied scope/identity/span structure, not equivalence of arbitrary handwritten TeX to Lean terms. Profile matching, hidden dictionaries and captured source intent remain compiler responsibilities. G-01 is a concrete failure at that boundary.
+- **No speculative restructuring:** keep the core/optional-profile/public-Verso seams and legacy ingress during migration. No proof-golf or Mathlib theorem replacement is justified by this presentation audit. Prioritize semantic rule compatibility and independent acceptance over abstraction churn.
+
+A whole-target fidelity run, native CLI validation, fresh corpus regeneration, all selected genre output checks and complete live visual acceptance remain owned gates. This review does not substitute its lower-level successes for those outcomes.
+
+## Final read-only follow-up after `f8fa500`
+
+The shared target build was active, so this follow-up performed no Lean compilation or build. The current worktree adds `ambientPresentationInstance`, `nonAmbientPresentationInstances`, typed generated dictionary labels and instance-qualified operator construction in `packages/mathlib/LeanPrint/Mathematics.lean:156–186`. Inner full/partial/bare applications, distance, absolute value, metric balls and interval profiles use the shared check; norms now reuse it. `tests/profiles/InstanceFidelity.lean` supplies kernel value checks, canonical positive cases, distinct inner/distance/norm cases, full/prefix coverage and typed fallback assertions. The profile owner subsequently reported that `lean tests/profiles/InstanceFidelity.lean` passed against rebuilt Presentation/AnalysisPresentation artifacts, including full/one-argument/bare Inner, full/partial Norm, Dist, canonical controls and typed fallback assertions. This is **implementer-run evidence plus independent source inspection**, not this reviewer’s fresh compilation. The owner also confirmed that the current ambient check permits a custom local dictionary on concrete Real. That remaining case and G-04 below keep the broader requirement open: equality to the current synthesized instance is not by itself evidence that a Real norm is the standard absolute-value function.
+
+The user's host-owned navigation requirement is satisfied by the current API separation: `NavigationBindings` contains optional per-render `resolveLink`, `onActivate` and `onPreview`; `mountLeanPrint` forwards only that instance's bindings; typed targets contain semantic identity and context, not application URLs. Without bindings the output remains readable and inert. Static publication can opt into ordinary safe links without page JavaScript. The reviewer independently reran all **19 web unit tests**, the extracted **three-mount browser test**, and `experiments/runtime/static_link_probe.mjs`. All pass. The last probe disables page JavaScript and follows the equality operator link to its host-provided destination; it sees no nested anchors or KaTeX errors. Command-shaped parent fragments deliberately retain callbacks without a hyperlink when wrapping would alter TeX grouping; this limitation is now documented in `web/README.md`.
+
+Optional adapters still depend on public Verso extensions, generic native nodes and `Verso.Output.TeX`; no upstream dispatcher replacement was found. The actual existing Verso dependency checkout's `git status --short` was empty during this read-only check. That establishes its current clean state, not a statement about unrelated repositories or all historical operations. Root core imports no Mathlib, Verso, ProofWidgets or browser runtime; optional package requirements remain explicit and pinned. The ProofWidgets presenter now consults typed `rendered.hasFallback`, avoiding its previous TeX marker-string inference.
+
+The KaTeX generated-asset notice is now present: this reviewer compared the built runtime's leading banner against the exact installed package license, and it matches all 22 lines including the package/version header. Source inspection confirms the standalone HTML CLI embeds the same notice. An interim wheel regression was found when the new helper had `.mjs` extension but `pyproject.toml` packaged only `.ts` helpers. The owner renamed it to `web/katex-notice.ts` and changed both imports; the existing glob now includes it. This packaging repair is statically verified here; a fresh installed-wheel run was not performed during the active target build. Attribution documentation and NOTICE now describe redistributed KaTeX assets rather than only temporary feasibility output.
+
+**G-04 [P1] OPEN STATIC FINDING — dictionary fidelity is still bypassed by inherited operator rules.** `vendor/LeanTeX/Builtins.lean:237–244` (`basicBinOpPrinter`) ignores parameter-kind evidence and every argument except the final two; `HAdd.hAdd`, `HMul.hMul`, order operators and other operations register this factory. The same file’s `Neg.neg`, `HDiv.hDiv`, `HPow.hPow` and membership handlers discard explicit dictionary positions. `packages/mathlib/LeanPrint/Mathematics.lean:455–460` also prints set inclusion for `LE.le` while ignoring the actual order instance. The current profile-only helper does not guard these dispatch paths. For example, two explicit `HAdd ℝ ℝ ℝ` dictionaries returning different constants reach the same two-operand `+` template by source inspection. This last example was not independently compiled during the no-build phase; the finding is grounded in the unconditional rule bodies, not presented as an executed regression. A reusable omission-compatibility check must protect inherited dispatch too, or unsupported explicit instances must preserve a generated-source alternative. The profile owner and coordinator were notified. G-01’s targeted Inner repair cannot close this broader fidelity requirement.
+
+No new confirmed blocker was found in the host/per-instance binding or optional-adapter boundaries. G-01 and final target acceptance must use the pending compiled evidence; this follow-up does not claim their completion.
+
+## Historical checkpoint evidence
+
+The rest of this document records the earlier checkpoint, before structured printer and concrete live host integration. Its then-current open statements are superseded by the disposition table above.
 
 ## Independently executed checks
 

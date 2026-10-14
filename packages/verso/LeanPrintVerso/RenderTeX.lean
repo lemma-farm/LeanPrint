@@ -111,20 +111,31 @@ private def line (value : TeX) : TeX := seq #[value, .raw "\n"]
 private def row (glyphs : Json) (label : String) (contents : TeX) : TeX :=
   line <| cmd "PrintRow" #[escapedText glyphs label, contents]
 
+/-- TeX's line breaker can split a Lean fallback anywhere within a source
+token. Escape each source character before adding the invisible breakpoint,
+so a break never lands inside a Unicode or special-character TeX command. -/
+private def breakableSource (source : String) : String := Id.run do
+  let mut output := ""
+  let mut previousTokenChar := false
+  for char in source.toList do
+    let whitespace := char == ' ' || char == '\n' || char == '\t' || char == '\r'
+    if previousTokenChar && !whitespace then
+      output := output ++ "\\allowbreak{}"
+    let escaped := Verso.Doc.TeX.escapeForVerbatim char.toString
+      |>.replace "&" "\\&" |>.replace "$" "\\$" |>.replace "%" "\\%"
+      |>.replace "_" "\\_" |>.replace "^" "\\textasciicircum{}"
+      |>.replace "~" "\\textasciitilde{}"
+      |>.replace "<" "\\textless{}" |>.replace ">" "\\textgreater{}"
+    output := output ++ escaped
+    previousTokenChar := !whitespace
+  return output
+
 private def part (_glyphs : Json) : LeanPrintVerso.Generic.PartView → Except String TeX
   | .math tex => do
     let tex ← checkedMath tex
     return seq #[.raw "\\(", .raw tex, .raw "\\)"]
   | .fallback lean =>
-    -- Every formula sits inside a layout command argument, a fragile TeX
-    -- context. Use Verso's verbatim escaping, then cover TeX's special text
-    -- characters which its verbatim environment would otherwise absorb.
-    let code := Verso.Doc.TeX.escapeForVerbatim lean
-      |>.replace "&" "\\&" |>.replace "$" "\\$" |>.replace "%" "\\%"
-      |>.replace "_" "\\_" |>.replace "^" "\\textasciicircum{}"
-      |>.replace "~" "\\textasciitilde{}"
-      |>.replace "<" "\\textless{}" |>.replace ">" "\\textgreater{}"
-    return cmd "texttt" #[.raw code]
+    return cmd "texttt" #[.raw (breakableSource lean)]
 
 private def traceFormula (path : String) (f : Formula) : Json :=
   let fields := [("kind", toJson "formula"), ("path", toJson path),
@@ -191,7 +202,9 @@ private partial def logical (glyphs : Json) (node : PlannedLogical)
       ("binderIds", toJson (bindings.map (·.id)))]
     let shown ← joinedBindings glyphs bindings path
     let ending := if continuation.isEmpty then TeX.empty else
-      seq #[.raw "\\enspace ", escapedText glyphs continuation]
+      -- The chosen continuation is a separate phrase. A break before it
+      -- keeps deeply nested existential rows within the current line width.
+      seq #[.raw "\\allowbreak\\enspace ", escapedText glyphs continuation]
     let head := row glyphs label (seq #[shown, ending])
     let printedBody ← logical glyphs body (path ++ "/body")
     let framed := seq #[head, .raw "\\nobreak\n",
@@ -356,9 +369,10 @@ private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
 
 private def preamble : String := r###"\documentclass[11pt,a4paper,fleqn]{article}
 \usepackage{fontspec}
-\setmainfont{DejaVu Serif}
-\setsansfont{DejaVu Sans}
-\setmonofont{DejaVu Sans Mono}
+\directlua{luaotfload.add_fallback("leanprint", {"DejaVuSans:mode=node;", "LatinModernMath:mode=node;"})}
+\setmainfont[RawFeature={fallback=leanprint}]{DejaVu Serif}
+\setsansfont[RawFeature={fallback=leanprint}]{DejaVu Sans}
+\setmonofont[RawFeature={fallback=leanprint}]{DejaVu Sans Mono}
 \usepackage[left=36mm,right=19mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
 \usepackage[expansion=false]{microtype}
 \usepackage{xcolor,amsmath,amssymb,fancyhdr,enumitem,hyperref,needspace,mdframed}
@@ -378,7 +392,8 @@ PRESENTATION_PACKAGES
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
 \newcommand{\PrintRow}[2]{\par\addvspace{3pt}\nointerlineskip\noindent\llap{\parbox[t]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}\begin{minipage}[t]{\dimexpr\linewidth-0.5pt\relax}\vspace{0pt}\raggedright #2\par\end{minipage}\par}
 \newsavebox{\PrintMathBox}
-\newcommand{\PrintDisplay}[1]{\sbox{\PrintMathBox}{$\displaystyle #1$}\ifdim\wd\PrintMathBox<\linewidth\[\displaystyle #1\]\else\par\noindent\begingroup\raggedright\(\displaystyle #1\)\par\endgroup\fi}
+% An explicit document asset may provide its own PrintDisplay.
+\providecommand{\PrintDisplay}[1]{\sbox{\PrintMathBox}{$\displaystyle #1$}\ifdim\wd\PrintMathBox<\linewidth\[\displaystyle #1\]\else\par\noindent\begingroup\raggedright\(\displaystyle #1\)\par\endgroup\fi}
 \newcommand{\PrintFieldCaption}[1]{\par\addvspace{7pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
 \newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}

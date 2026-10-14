@@ -22,6 +22,7 @@ import tempfile
 import time
 
 import build as build_harness
+from validation_environment import with_optional_tex_runtime
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,8 @@ MANIFEST = ROOT / "tests/corpus/manifest.json"
 OUTPUT = ROOT / "output/acceptance"
 PLAN_PROBE = ROOT / "tests/corpus/adaptations/PlanProbe.lean"
 INVALID_TEMPLATE = ROOT / "tests/corpus/adaptations/InvalidTemplate.lean"
+COMPANION_GENERATOR = ROOT / "tests/corpus/adaptations/generate.py"
+FB06_LEDGER = ROOT / "tests/corpus/adaptations/fb06.json"
 PLAN_INPUTS = {
     "renderer-tests": ROOT / "output/pdf/renderer-tests.json",
     "ckn-expressions": ROOT / "output/pdf/ckn-expressions.json",
@@ -67,10 +70,15 @@ def digest(path: Path) -> str:
 
 def compiler_fingerprint() -> str:
     """Detect edits to the actual fixture/bridge import closure, not idle adapters."""
-    files = {ROOT / "scripts/build.py", ROOT / "scripts/run_corpus.py",
+    files = {ROOT / "scripts/build.py", ROOT / "scripts/migration_sources.py",
+             ROOT / "scripts/validation_environment.py",
+             ROOT / "scripts/run_corpus.py",
              ROOT / "tests/test_legacy_behaviors.py", ROOT / "python/leanprint/render_tex.py",
              ROOT / "tests/test_legacy_layout.py", ROOT / "packages/verso/Main.lean",
-             PLAN_PROBE, INVALID_TEMPLATE, PLAN_INPUTS["nested-assumption-probe"],
+             ROOT / "tests/HeldOut.lean",
+             MANIFEST, ROOT / "tests/corpus/python_migration.json",
+             PLAN_PROBE, INVALID_TEMPLATE, COMPANION_GENERATOR, FB06_LEDGER,
+             PLAN_INPUTS["nested-assumption-probe"],
              ROOT / "lakefile.toml", ROOT / "lean-toolchain",
              ROOT / "packages/mathlib/lakefile.toml",
              ROOT / "packages/verso/lakefile.toml",
@@ -153,6 +161,68 @@ def run_lean_fixture(row: dict, timeout: int) -> dict:
             "freshOutput": fresh}
 
 
+EXPECTED_OLD_DIAGNOSTICS = {
+    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times", "Lost bounded existential"],
+    "AnalysisRelations.lean": ["Expected (-\\infty,1)"],
+    "BasicStructures.lean": ["Application type mismatch", "elaboration function for `Mathlib.Tactic.superscriptTerm`", "Expected C_b"],
+    "ClassicalAnalysis.lean": ["Expected \\int_{2}^{1}", "Expected [\\min(2,1),\\max(2,1)]"],
+    "ExplicitTypes.lean": ["Expected \\mapsto x + 1"],
+    "FormulaGrouping.lean": ["Expected [0,1)", "Expected [0,1]"],
+    "QuantifiedBounds.lean": ["Assumption consumer was not given its scoped condition",
+                              "Nested quantified assumption lost its canonical tree"],
+    "Records.lean": ["Expected PrintUnsupported"],
+    "Renderer.lean": ["Expected 2\\,e_{0}", "Expected \\PrintUnsupported", "Expected \\PrintUnsupported"],
+    "SpaceHierarchy.lean": ["Type mismatch", "(kernel) declaration has metavariables",
+                             "Failed to find LCNF signature", "elaboration function for", "elaboration function for"],
+}
+
+
+def run_companion(row: dict, timeout: int) -> dict:
+    """Compile a hash-pinned policy/API companion after its original was run."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from tests.corpus.adaptations.generate import PINS, generate
+
+    name = row["relativeSource"]
+    if name not in PINS:
+        return {"fixture": name, "status": "blocked", "detail": "No reviewed companion"}
+    try:
+        source = generate(name)
+    except (OSError, ValueError) as error:
+        return {"fixture": name, "status": "fail", "detail": f"Companion generation rejected: {error}"}
+    started = time.monotonic()
+    try:
+        process = run([sys.executable, str(ROOT / "scripts/build.py"), str(source)], timeout=timeout)
+        output = process.stdout
+        status = "pass" if process.returncode == 0 else classify_failure(output)
+        detail = f"exit {process.returncode}"
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        status, detail = "fail", f"timed out after {timeout}s"
+    log = OUTPUT / "corpus-companion" / (source.stem + ".log")
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(output)
+    return {"fixture": name, "status": status, "detail": detail,
+            "seconds": round(time.monotonic() - started, 3),
+            "source": str(source.relative_to(ROOT)), "log": str(log.relative_to(ROOT))}
+
+
+def classify_approved_original(original: dict, companion: dict) -> bool:
+    """Only the complete observed historical diagnostic set can be superseded."""
+    if original["status"] != "fail" or companion["status"] != "pass":
+        return False
+    expected = EXPECTED_OLD_DIAGNOSTICS.get(Path(original["fixture"]).name)
+    if expected is None:
+        return False
+    output = (ROOT / original["log"]).read_text()
+    actual = [line.split("error:", 1)[1].strip() for line in output.splitlines()
+              if ": error:" in line]
+    return len(actual) == len(expected) and all(
+        found.startswith(allowed) for found, allowed in zip(actual, expected))
+
+
 def run_ckn_example(timeout: int) -> dict:
     manifest = json.loads(MANIFEST.read_text())
     row = next((row for row in manifest["sourceFiles"]
@@ -187,6 +257,33 @@ def run_ckn_example(timeout: int) -> dict:
         status, detail = "fail", "CKN example did not freshly export both pretty and reference JSON"
     return {"status": status, "detail": detail, "seconds": round(time.monotonic() - started, 3),
             "log": str(log.relative_to(ROOT)), "freshOutputs": fresh}
+
+
+def run_heldout_example(timeout: int) -> dict:
+    """Refresh the native layout seed under the same compiler checkpoint."""
+    source = ROOT / "tests/HeldOut.lean"
+    target = OUTPUT / "heldout-plan.json"
+    prior = target.stat().st_mtime_ns if target.is_file() else None
+    started = time.monotonic()
+    try:
+        process = run([sys.executable, str(ROOT / "scripts/build.py"), str(source)],
+                      timeout=timeout)
+        output = process.stdout
+        status = "pass" if process.returncode == 0 else classify_failure(output)
+        detail = f"exit {process.returncode}"
+    except subprocess.TimeoutExpired as exc:
+        output = exc.stdout or b""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        status, detail = "fail", f"timed out after {timeout}s"
+    log = OUTPUT / "corpus-lean/HeldOut.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(output)
+    fresh = target.is_file() and (prior is None or target.stat().st_mtime_ns > prior)
+    if status == "pass" and not fresh:
+        status, detail = "fail", "HeldOut source did not freshly export the native layout seed"
+    return {"status": status, "detail": detail, "seconds": round(time.monotonic() - started, 3),
+            "log": str(log.relative_to(ROOT)), "freshOutput": fresh}
 
 
 def bridge_plans(timeout: int, ready: dict[str, bool]) -> list[dict]:
@@ -298,12 +395,12 @@ def python_port(timeout: int, selector: str) -> dict:
     return {"status": status, "detail": detail, "log": str(log.relative_to(ROOT))}
 
 
-def python_layout_port(timeout: int) -> dict:
+def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
     """Exercise all frozen layout cases with the production native Verso CLI."""
     source = ROOT / "tests/test_legacy_layout.py"
     seed = OUTPUT / "heldout-plan.json"
-    if not source.is_file() or not seed.is_file():
-        return {"status": "blocked", "detail": "Native layout test or schema-3 held-out seed unavailable"}
+    if not source.is_file() or not seed.is_file() or not seed_fresh:
+        return {"status": "blocked", "detail": "Native layout test or fresh schema-3 held-out seed unavailable"}
     prerequisite = run([sys.executable, str(ROOT / "scripts/build.py"),
                         "LeanPrintVerso.RenderTeX"], timeout=timeout)
     if prerequisite.returncode:
@@ -315,6 +412,7 @@ def python_layout_port(timeout: int) -> dict:
         return {"status": "blocked", "detail": "Cannot resolve native Lean environment"}
     env = os.environ.copy()
     env.update(json.loads(environment.stdout))
+    env = with_optional_tex_runtime(env, ROOT)
     env["LEANPRINT_NATIVE_COMMAND"] = json.dumps(
         ["lean", "--run", str(ROOT / "packages/verso/Main.lean")])
     env.pop("LEANPRINT_LAYOUT_ORACLE", None)
@@ -363,7 +461,8 @@ def main() -> int:
     if not args.only and len(fixtures) != 35:
         parser.error(f"Expected all 35 copied Lean fixtures; found {len(fixtures)}")
     result = {"schema": 1, "capturedAtUtc": datetime.now(timezone.utc).isoformat(),
-              "leanFixtures": [], "cknExample": None, "bridgePlans": [], "planProbe": None,
+              "leanFixtures": [], "companions": [], "cknExample": None, "heldoutExample": None,
+              "bridgePlans": [], "planProbe": None,
               "invalidTemplate": None, "pythonPort": None, "pythonSource": None,
               "pythonImplications": None, "pythonSecurity": None, "pythonLayout": None,
               "compilerSourceStartSha256": compiler_fingerprint(),
@@ -376,8 +475,20 @@ def main() -> int:
                 item = run_lean_fixture(row, args.timeout)
                 result["leanFixtures"].append(item)
                 print(f'{item["status"].upper():7} {item["fixture"]}: {item["detail"]}', flush=True)
+            for row, original in zip(fixtures, result["leanFixtures"]):
+                if Path(row["relativeSource"]).name not in EXPECTED_OLD_DIAGNOSTICS:
+                    continue
+                companion = run_companion(row, args.timeout)
+                result["companions"].append(companion)
+                print(f'{companion["status"].upper():7} companion {companion["fixture"]}: {companion["detail"]}', flush=True)
+                if classify_approved_original(original, companion):
+                    original["originalStatus"] = "fail"
+                    original["status"] = "superseded"
+                    original["detail"] = "Exact reviewed historical diagnostics; pinned companion passed"
             result["cknExample"] = run_ckn_example(args.timeout)
             print(f'{result["cknExample"]["status"].upper():7} examples/CKN.lean: {result["cknExample"]["detail"]}', flush=True)
+            result["heldoutExample"] = run_heldout_example(args.timeout)
+            print(f'{result["heldoutExample"]["status"].upper():7} tests/HeldOut.lean: {result["heldoutExample"]["detail"]}', flush=True)
             result["invalidTemplate"] = invalid_template_probe(args.timeout)
             print(f'{result["invalidTemplate"]["status"].upper():7} InvalidTemplate.lean: {result["invalidTemplate"]["detail"]}', flush=True)
         if not args.skip_python:
@@ -400,13 +511,16 @@ def main() -> int:
             result["pythonSource"] = python_port(args.timeout, "SourceProvenancePorts")
             result["pythonImplications"] = python_port(args.timeout, "ImplicationAdapterPorts")
             result["pythonSecurity"] = python_port(args.timeout, "SecurityAdapterPorts")
-            result["pythonLayout"] = python_layout_port(args.timeout)
+            result["pythonLayout"] = python_layout_port(
+                args.timeout, bool(result["heldoutExample"] and result["heldoutExample"].get("freshOutput")))
     except KeyboardInterrupt:
         interrupted = True
         result["interrupted"] = True
-    rows = [*result["leanFixtures"], *result["bridgePlans"]]
+    rows = [*result["leanFixtures"], *result["companions"], *result["bridgePlans"]]
     if result["cknExample"]:
         rows.append(result["cknExample"])
+    if result["heldoutExample"]:
+        rows.append(result["heldoutExample"])
     if result["invalidTemplate"]:
         rows.append(result["invalidTemplate"])
     if result["planProbe"]:
@@ -422,13 +536,13 @@ def main() -> int:
     if result["pythonLayout"]:
         rows.append(result["pythonLayout"])
     counts = {status: sum(row["status"] == status for row in rows)
-              for status in ("pass", "fail", "blocked")}
+              for status in ("pass", "fail", "blocked", "superseded")}
     full_scope = not args.only and not args.skip_lean and not args.skip_python
     if not full_scope or interrupted:
         counts["blocked"] += 1
-        result["scope"] = "partial: interrupted or full 35-fixture, invalid-template, five-bridge/Python and native-layout gate was not requested"
+        result["scope"] = "partial: interrupted or full 35-fixture, fresh HeldOut, invalid-template, five-bridge/Python and native-layout gate was not requested"
     else:
-        result["scope"] = "all 35 Lean fixtures, CKN example, invalid-template rejection, five bridge plans, Python and native layout ports"
+        result["scope"] = "all 35 original Lean fixtures and hash-pinned companions, CKN and HeldOut examples, invalid-template rejection, five bridge plans, Python and native layout ports"
     result["compilerSourceEndSha256"] = compiler_fingerprint()
     if result["compilerSourceStartSha256"] != result["compilerSourceEndSha256"]:
         counts["fail"] += 1
