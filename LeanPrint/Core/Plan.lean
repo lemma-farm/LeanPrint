@@ -38,9 +38,18 @@ inductive PlannedLogical where
 def GroupRole.wireName : GroupRole → String
   | .sequence => "sequence" | .alternatives => "alternatives" | .equivalence => "equivalence"
 
-private def bindingPlan (b : Binding) : PlannedBinding :=
+/-- A proposition-valued witness is still a binder introduction. Its factual
+`isProp` category does not decide whether the authored name is displayed. -/
+private inductive BindingPresentationRole where
+  | introduction
+  | assumption
+
+private def bindingPlan (b : Binding)
+    (presentationRole : BindingPresentationRole := .assumption) : PlannedBinding :=
   let isProp := b.kind != .variable
-  let f := if isProp then b.type else b.display
+  let f := match presentationRole with
+    | .introduction => b.display
+    | .assumption => if isProp then b.type else b.display
   { id := b.id, tex := f.tex, formula := f, typeTex := b.type.tex, isProp
     role := if isProp then "hypothesis" else "parameter", originalBinding := b }
 
@@ -106,7 +115,8 @@ partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogic
     let compact := match child with | .formula _ => true | _ => false
     let join := match child with | .scope _ false .. => !assumption | _ => false
     return .scope (scopeLabel policy header bindings.size) assumption
-      (bindings.map bindingPlan) continuation child compact join
+      (bindings.map (fun b => bindingPlan b (if assumption then .assumption else .introduction)))
+      continuation child compact join
 
 partial def PlannedLogical.toJson : PlannedLogical → Json
   | .formula expr => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson expr)]

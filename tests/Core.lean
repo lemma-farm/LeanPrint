@@ -361,6 +361,36 @@ private def literalSignatureDocument (signature : Formula) : Document := {
 #guard (plan (literalSignatureDocument {tex := "", leanFallback := some "Nat"})).coverage.fallback.size == 1
 #guard (decodePlan (plan (literalSignatureDocument {tex := "", leanFallback := some "Nat"})).toJson).isOk
 
+/- Proof-valued quantifier witnesses retain their supplied names and identities. -/
+private def witness : Binding := {
+  id := "proof/witness", name := "hc", kind := .hypothesis,
+  type := {tex := "P(c)", references := #[outer.id]},
+  display := {tex := "hc : P(c)", references := #[outer.id, "proof/witness"]} }
+private def witnessedBody : Logical := .formula {tex := "F(c,hc)", references := #[outer.id, witness.id]}
+private def witnessed : Logical := .scope {kind := .existential} #[outer, witness] witnessedBody
+#guard (validateLogical witnessed).isOk
+#guard match planLogical witnessed with
+  | .scope _ false bindings _ (.formula f) _ _ =>
+    bindings[1]!.tex == witness.display.tex && bindings[1]!.tex != witness.type.tex &&
+    bindings[1]!.id == witness.id && bindings[1]!.isProp && bindings[1]!.role == "hypothesis" &&
+    f.references.contains witness.id
+  | _ => false
+#guard (validateLogical (.scope {kind := .existential} #[outer] witnessedBody)).toOption.isNone
+private def dependentWitness : Binding := {inner with
+  type := {tex := "T(hc)", references := #[witness.id]},
+  display := {tex := "v : T(hc)", references := #[witness.id, inner.id]} }
+#guard (validateLogical (.scope {kind := .universal} #[outer, witness, dependentWitness]
+  (.formula {tex := "Q(v)", references := #[inner.id]}))).isOk
+#guard match planLogical (.scope {kind := .universal} #[outer, witness, dependentWitness] witnessedBody) with
+  | .scope _ false bindings _ _ _ _ => bindings[1]!.formula.tex == witness.display.tex
+  | _ => false
+#guard match planLogical (.scope {kind := .assumption} #[witness] witnessedBody) with
+  | .scope _ true bindings _ _ _ _ => bindings[0]!.tex == witness.type.tex && bindings[0]!.role == "hypothesis"
+  | _ => false
+private def witnessedDocument : Document := {title := "Named witnesses", blocks := #[.declaration {
+  id := "Demo.witnessed", title := "Named witnesses", kind := .theorem, body := witnessed}]}
+#guard (decodePlan (plan witnessedDocument).toJson).isOk
+
 def main : IO Unit := do
   let document := plan {sample with blocks := sample.blocks ++ #[
   .declaration mixedDefinition] ++ assumptionDocument.blocks ++ fractionalDocument.blocks ++ #[.declaration {
