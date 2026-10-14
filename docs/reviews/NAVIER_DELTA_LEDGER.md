@@ -27,11 +27,11 @@ The distinct Lean-type pretty form of
 `∑ i ∈ Finset.univ,` versus `∑ i,`; its authored source says
 `∑ i : Fin 3,` and its exact kernel certificate is recorded below.
 
-The preceding export checkpoint's `legacy-visible-text` gate passed all 873
-ordered declarations. The current refreshed export still has all **873 frozen
-logical-presentation hashes exact**, but its visible gate remains red until
-the source-pinned kernel certificate is regenerated for the current JSON and
-checker source. Apart from that one exact Lean type pair, its 30 changed
+The all-target first checkpoint's `legacy-visible-text` gate passed all 873
+ordered declarations, and all **873 frozen logical-presentation hashes were
+exact**. Its source-pinned kernel certificate passed with the checker and
+kernel-helper source hashes present. Apart from that one exact Lean type pair,
+its 30 changed
 root/field strings are all either previously source-reviewed corrections or
 the exact physical product breaks described below. The old whole-entry wire hashes remain
 873/873 different because the new contract adds typed transport structure;
@@ -67,21 +67,20 @@ Lean kernel to establish both `compiled theorem = fresh type` and
 pins the declaration/index and both complete string digests, rehashes the
 historical and current JSON files and the compiled Navier `.olean`, and checks
 the checker and kernel-helper source hashes, the exact ordered parse-repair
-inventory and the two named kernel results. The preceding fresh-source
+inventory and the two named kernel results. The first all-target checkpoint
 certificate **passed**
 at `output/acceptance/fidelity-navier-type.json` (report SHA-256
-`384eaecaa39dcdff29c7093ef7826ae059dc04b75bf23350afc10118c4e01337`),
+`45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd`),
 against compiled `.olean` SHA-256
-`f0073c5fecf8a3e1311a571897a78d26313c18eccff2ce83a7fb28ea5555c80b`.
+`e5c35f48198b7c4c064c4148cef6d5cc8f664a270e24ba5901270419f2cc343f`.
 The checker repaired only three source-backed pretty-parser spellings in
 **both** pinned strings before elaboration: six `↑⊤` top coercions to `∞`,
 one `↑k` to `(k : ℝ)`, and two `↑(a j)` to `(a j : ℝ)`.
 The raw old and new SHA-256 values remain separately pinned; the Lean kernel
 proved the compiled theorem has the fresh type and the fresh type equals the
 historical type, while rejecting a false control.
-The source-hash fields were added to the certificate contract after that run;
-acceptance requires a regenerated final certificate before this gate passes
-again.
+Any subsequent source or export change requires regenerating this certificate
+before the release gate passes again.
 
 The final fresh-source `NaturalProfile.ProfileFamily.mixed_error` fallback now
 retains both authored `d.coefficients.epsilon_pos` proof arguments. The
@@ -100,8 +99,27 @@ requires a nonempty formula RHS containing the displayed `(n,x) \mapsto`
 amplitude addition and curl correction, and requires fragment references to
 `withCutoff`, `amplitude` and `curlCorrection`. It also requires the same
 complete RHS in each actual TeX and HTML renderer trace at this declaration.
+The native constructor may split the field caption from its value with the
+exact physical `\\&\quad` row boundary; the gate accepts that layout only
+when the lambda, operands and source-linked references remain identical.
 A blank lambda, changed plus sign, lost source link or missing consumer event
 fails. Browser layout and PDF geometry retain separate visual checks.
+
+Nested theorem scopes use a typed `assumption` node when an `If` has structured
+premises. The migration check follows every ordered scope, proof binder ID,
+and formula reference. An ordinary nested `If` may present its old conjunction
+or alternatives as one inline formula only when each new proof binding retains
+the complete corresponding old proposition TeX and references, with the same
+ID and order. This proves proposition and scope parity; it does not claim the
+old presentation group's row layout is byte-identical. The source-authored
+existential proof witnesses, including the `hc` examples, must
+retain their displayed names as well as their downstream binding identities.
+The final generated audit checks all 180 Navier nested theorem chains and
+passes this proposition/scope/reference gate. The same audit passes all 873
+visible declarations and the exact kernel certificate; its 130 release checks
+and current artifact hashes are recorded in
+`output/acceptance/generated-gates-final.json` (SHA-256
+`bd55c59b4d58a481e4eefec3e3b2a885dd6d7394e1ac0d74fb08436b69259e0e`).
 
 The three complete fallback replacements are also pinned by exact old/new
 whole-string hashes and matching source spans: `FiniteResidual.Decomposition.pressure_reconstruction`

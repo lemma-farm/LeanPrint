@@ -33,8 +33,9 @@ def main():
             cwd=source_root, env=env, check=True,
         )
 
-    for name in ["LeanPrint.Core.Model", "LeanPrint.Core.Plan"]:
+    for name in ["LeanPrint.Core.Model", "LeanPrint.Core.Validate", "LeanPrint.Core.Plan"]:
         compile_module(name, ROOT)
+    compile_module("HostCases", ROOT / "experiments/verso")
     blog = VERSO / "src/verso-blog"
     for name in [
         "VersoBlog.LexedText", "VersoBlog.Basic",

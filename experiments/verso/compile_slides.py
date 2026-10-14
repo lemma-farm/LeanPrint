@@ -74,7 +74,9 @@ def main():
         slides_root = PROJECT / "packages/slides"
         for mod, root in [
             ("LeanPrint.Core.Model", PROJECT),
+            ("LeanPrint.Core.Validate", PROJECT),
             ("LeanPrint.Core.Plan", PROJECT),
+            ("HostCases", PROJECT / "experiments/verso"),
             ("LeanPrintVerso.Generic", adapter_root),
             ("LeanPrintVerso.Html", adapter_root),
         ]:

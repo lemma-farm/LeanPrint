@@ -55,12 +55,20 @@ converted genre.
 
 `compile_slides.py` compiled the pinned
 Slides modules, the shared adapter modules, and ran `tests/NativeSlides.lean`;
-it passed. The browser command uses Playwright installed in the existing
-LiveVerso checkout and locally extracted browser libraries, then opens the
-actual generated Manual and Slides pages. It found three KaTeX nodes in the
-Manual formulas and two in Slides; both pages displayed `unknown_x` and
-`unknown_rhs` as readable Lean fallbacks, with no visible `LeanCode` placeholder.
-Screenshots are written under `experiments/verso/output/`.
+it passed. `HostCases.lean` supplies the same planned nameless grouped binding
+to Manual, Blog Page/Post, and Slides, plus a formula and a two-sided equation
+whose TeX is empty but whose generated Lean fallbacks are present. Native output
+assertions check all fallback texts, the grouped binding's visible math, and
+absence of a bare prefix. Manual also checks TeX output. The browser command
+uses Playwright installed in the existing LiveVerso checkout and locally
+extracted browser libraries. It opens the generated Manual and Slides pages,
+finding five and four KaTeX nodes respectively; both display `unknown_x`,
+`unknown_rhs`, `empty_formula`, `empty_lhs`, and `empty_rhs` as readable Lean
+fallbacks without a visible `LeanCode` placeholder. The browser also parses
+the actual Blog Page/Post component fragments and checks the same empty-TeX
+fallbacks and nameless binding. This is a component-output check, not a complete
+Blog site build. Screenshots and Blog fragments are under
+`experiments/verso/output/`.
 
 The opt-in Manual browser probe opened the generated `interactive-test` page,
 mounted the same complete planned lemma in two containers, and found both its
@@ -136,6 +144,22 @@ Lake also warns that the temporary path dependency differs from the declared
 pinned Git dependency. A fresh network install of this optional package was
 not tested. See [installation](../INSTALL.md) for the normal Lake commands and
 the exact development-check distinction.
+
+After the core quantified-proof display change, the guarded preflight found
+only stale local LeanPrint targets. A second `build leanprint-tex` passed all
+304 jobs with no upstream target rebuilt. The new binary passed `--help` and
+rendered the canonical sample as a strict one-page PDF with 20 trace events;
+its TeX and trace are byte-identical to the preserved earlier sample checkpoint.
+A schema-3 copy with appended Unicode prose and generated Lean fallback rendered
+as another strict one-page PDF with 21 events; PDF text extraction retained
+`∀ α → ℝ` and `x_<&>$`. Both logs had no overfull-box or missing-glyph
+diagnostics. These PDF checks used the repository's task-local TeX runtime
+(`.local/tex-runtime`) for `luaotfload` and fonts; plain system LuaLaTeX in
+this environment lacks those prerequisites. The checkpoint's `Core/Plan.lean`
+SHA-256 is `02931b8a6406e8067c2a8e224f885ea8ee1df16c44d1bc4346824c4c8cf2465f`;
+the executable SHA-256 is
+`d23985df913673372f24ab8ce214b604a783fe9d59b28025d775ed439972b966`.
+Generated inputs and outputs are under `experiments/verso/output/final-lake/`.
 
 The public `Generic.embedDeclarationWith` and Manual/Slides/Blog
 `embedDeclaration` functions return complete declaration blocks with a

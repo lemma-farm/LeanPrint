@@ -47,7 +47,7 @@ neither renderer should invent a mathematical replacement.
 Escaping of prose, literal source, HTML attributes, and TeX text must remain
 separate from mathematical TeX leaves.
 
-The current Python PDF renderer in AnalysisDefs has useful reusable typography
+The archived Python PDF renderer in AnalysisDefs has useful reusable typography
 and page-break techniques (`PrintScope`, condition lists, inherited-field
 blocks, measured compact rows, continuation headings). Its schema-2
 `logical_tree` compatibility path still groups legacy expression trees; that
@@ -83,13 +83,15 @@ before publishing, aborts superseded renders, and guards RPC sessions;
 those mechanisms can be moved behind a transport adapter. An offline plan
 does not prove current editor state.
 
-## Remaining implementation checks
+## Current projection and earlier checks
 
-The production emitters now consume the same schema-3 plan:
-`python/leanprint/render_tex.py` exports `render_tex_with_trace`, and
-`web/render.ts` exports `renderPlan`. Their CLIs emit independently observed
-ordered traces. Both require `contractVersion: 1` or `2` and reject absent or
-unsupported versions before projection. The current canonical contract is
+The production document path projects the same schema-3 plan through native
+Lean/Verso TeX/PDF (`LeanPrintVerso.RenderTeX`) and browser HTML/KaTeX
+(`web/render.ts`). `python/leanprint/render_tex.py` remains an independent
+TeX oracle for comparison and migration tests, not the production PDF emitter.
+The native and browser CLIs emit independently observed ordered traces.
+Receivers require `contractVersion: 1` or `2` and reject absent or unsupported
+versions before projection. The current canonical contract is
 version 2: its ordered block tree is the only serialized declaration source;
 both receivers index the original block values by reference. The browser and
 Node compiler boundary share a dependency-free `web/plan.ts` indexer, so
@@ -99,7 +101,7 @@ matches the corresponding block value, ignoring JSON object-key order, and
 rejects contradictory indices. On the current
 `experiments/core/sample-plan.json`, the traces match exactly (20 events)
 and interactive KaTeX renders a fraction with a nested typed fallback as one
-compositional formula. The current TeX also compiles with `pdflatex` to a
+compositional formula. The Python TeX oracle also compiles with `pdflatex` to a
 99,345-byte PDF. `tests/test_render.py` checks a separate fully specified
 theorem/definition/record/literal plan, including inherited fields,
 source fallback, theorem context rows, macro assets, TeX compilation and trace
@@ -111,9 +113,11 @@ fallback. `web/live.ts` gates an unsaved source snapshot with monotone
 version, generation, cancellation, selection and dependency fingerprint;
 its race tests pass.
 
-The full pinned corpus has not yet been exported to schema 3 or compared for
-declaration/field/formula coverage. Visual PDF parity still needs rendered-page
-inspection. A local, task-specific browser library path let Playwright launch
+The first probe preceded the full pinned target pipeline. The later acceptance
+run exports all eight target families to schema 3, compares declaration,
+field, formula and hierarchy traces, and writes the resulting plans and HTML
+under `output/targets`. Native PDF review rasterizes every page. A local,
+task-specific browser library path let Playwright launch
 without modifying the system. `experiments/runtime/browser_probe.cjs` then
 opened an earlier Core sample HTML at 360px and 1200px: three nested reference
 markers (102, 120, 121), zero KaTeX errors, and no document horizontal overflow
@@ -128,9 +132,20 @@ pixel-parity claim for the larger corpus.
 headers and the conclusion share y=205; at 360px they wrap to y=205/233/260.
 Neither view has a KaTeX error or document horizontal overflow. This tests
 the layout behavior itself, not only the `compact-body`/`joined-scope` classes.
-`scripts/browser_review.mjs` is ready to measure and capture 360px/1200px
-screenshots of all eight target outputs; those outputs are not yet present in
-`output/targets`, so full-corpus visual judgment remains open.
+`scripts/browser_review.mjs` measures and captures 360px/1200px screenshots
+of all eight target families and the two examples. Its first full run exposed document-level
+horizontal overflow despite zero KaTeX errors; that checkpoint is preserved
+in `output/acceptance/browser/report-first-overflow.json`. A generic CSS
+containment change passed injected Chromium checks at both widths. After
+regeneration with the final planner output, the hash-pinned
+`output/acceptance/browser/report.json` records 20 inspected views of all ten
+outputs: exact viewport document widths, matching declaration counts, zero
+KaTeX errors and no browser page errors. Top, final-declaration and applicable
+scope screenshots were inspected at both widths; the two Navier `ι` fallback
+regions and both Coarse weighted set-builder declarations have additional
+inspected screenshots. Long mathematics scrolls within its row; the real
+keyboard-focus probe in `output/acceptance/browser/scroll-access.json`
+confirmed ArrowRight exposes hidden portions without widening the document.
 
 The opt-in browser mount uses the same HTML projection and KaTeX renderer
 inside each panel. `npm ci --prefix /home/jaume/Projects/LeanPrint/web`
@@ -202,13 +217,13 @@ host and source-range-to-editor-URI navigation remain separate integration
 work.
 
 The bounded host-composition probe `experiments/runtime/live_host_probe.mjs`
-also passed against the coordinated built Lean compiler. It uses actual
+passed again against the final built Lean compiler. It uses actual
 unsaved stdin snapshots through `createLeanCompiler` and `LivePlanClient`,
 while host-supplied prose updates independently. On an edit with a deliberate
-`#eval IO.sleep 1200`, new prose was assigned synchronously in 0.1 ms. At
+`#eval IO.sleep 1200`, new prose was assigned synchronously in 0.2 ms. At
 the first browser frame (14.5 ms), the prior mathematical view was still
 visible and explicitly marked stale for version 2. The newly compiled math
-became current at 2182.3 ms browser time (2198.71 ms wall); the on-disk source
+became current at 2380.2 ms browser time (2398.61 ms wall); the on-disk source
 was unchanged, and Chromium reported zero KaTeX or page errors. The report
 `output/acceptance/browser/live-host.json` pins both source snapshots,
 dependency fingerprint and browser bundle hashes. This demonstrates host
@@ -237,8 +252,8 @@ machine-readable run, individual values and hashes are at
 `output/acceptance/browser/performance-printer.json`. That historical report
 predates the final Navier contract; no Navier timing claim follows from it.
 
-The source-extracted schema-3 v2 printer Integration plan was measured again
-after the compact contract and latest browser bundle. Its 391,088-byte plan
+An earlier source-extracted schema-3 v2 printer Integration plan was measured
+after the compact contract. Its 391,088-byte plan
 has SHA-256 `c1cbb4aa8c3cd2d203c5084507ea945a3bbc03181ade744a4eababdffb4e24d1`;
 the 2,254-byte `tests/printer_structure/Integration.lean` source has SHA-256
 `2bb2b94bc68a84213bb1421a76a146d6d5d7ad54a3cbaf73b210baecd18d77db`.
@@ -259,4 +274,38 @@ All three fresh-context and five reused-context mounts passed. Median
 mount/visible times were 43.7/82.3 ms fresh and 26.9/49.9 ms reused. The
 individual runs and environment hashes are in
 `output/acceptance/browser/performance-ckn-reference.json`; this CKN run is
-additional evidence and does not substitute for the pending Navier plan.
+additional historical evidence.
+
+The final `output/acceptance/browser/performance.json` pins the current
+browser bundle and both canonical plans. The small, source-extracted
+Integration plan is 390,504 bytes (SHA-256
+`f43c1de7cc6ebd774e3d7849d8d25fa2b66bcac909ad9a826e4ee93d909afbbe`);
+the Navier plan is 293,525,376 bytes (SHA-256
+`b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11`)
+with 873 declarations. For each plan, three fresh Chromium contexts and five
+reused-context mounts passed with zero KaTeX or page errors. The small plan's
+fresh bundle-injection-to-visible median was 219.09 ms, with a 31.4 ms
+reused-context visible median. Navier's corresponding medians were
+11,245.76 ms and 7,871.5 ms. Navier browser fetch/parse alone had a
+3,009.5 ms fresh-context median and synchronous mount had a 3,779.5 ms
+median. Fresh context here means a new context and page in one already
+running Chromium process; file and OS caches may be warm. These values show
+the real cost of mounting the complete large plan and do not imply an editor
+latency guarantee.
+
+`scripts/navier_end_to_visible.mjs` adds one actual warm-dependency
+source-to-visible observation in
+`output/acceptance/browser/navier-end-to-visible.json`. It rewrote only the
+output destination in the 333-byte frozen Navier export wrapper, imported the
+already compiled 1,693,008-byte expanded owner, ran Lean export and canonical
+conversion in separate processes, streamed the resulting plan to Chromium,
+and waited for fonts plus two animation frames. The generated plan's SHA-256
+matched the final target exactly. Total wall time from source export start to
+visible frame was 126,160.76 ms: 106,289.88 ms source export, 9,816.18 ms
+conversion/planning, and 9,792.79 ms browser fetch/parse/mount/visible;
+browser launch and bundle load account for part of the remaining interval.
+This one observation does not include a cold dependency build or
+re-elaboration of the expanded owner, and it is not an incremental-editor
+measurement. The 293.5 MB plan and multi-second browser projection are a
+substantial scalability cost for whole-corpus rendering; hosts can select
+smaller plan subsets when their interaction calls for them.

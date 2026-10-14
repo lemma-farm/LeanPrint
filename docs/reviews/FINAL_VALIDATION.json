@@ -1,0 +1,2698 @@
+{
+  "schema": 1,
+  "status": "pass",
+  "recordedAtUtc": "2026-10-14T22:22:06.809195+00:00",
+  "testedImplementationRevision": "1c03cb5aadd1e93595069063f6c99179c0997b04",
+  "scope": "All 22 acceptance requirements and 161 aggregate checks pass for implementation 1c03cb5 with pinned dependencies and captured inputs; two complete fresh-source ten-target runs reproduce all 70 controlled artifacts exactly. Capability and performance limits remain explicit.",
+  "ignoredDetailedArtifacts": "output/ is gitignored. Paths below identify locally regenerable detailed reports; hashes preserve evidence identity without committing generated documents.",
+  "corpus": {
+    "report": "output/acceptance/corpus-results-final.json",
+    "reportSha256": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+    "status": "pass",
+    "counts": {
+      "pass": 50,
+      "fail": 0,
+      "blocked": 0,
+      "superseded": 12
+    },
+    "compilerSourceStartSha256": "41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4",
+    "compilerSourceEndSha256": "41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4",
+    "originalLeanFiles": 35,
+    "originalPass": 23,
+    "exactReviewedSuperseded": 12,
+    "passingCompanions": 12,
+    "pythonBehaviorPorts": 53,
+    "nativeLayoutPorts": 25,
+    "additionalPaginationTests": 2,
+    "typescriptNamedClaimsMapped": 65,
+    "implementationRevision": "1c03cb5aadd1e93595069063f6c99179c0997b04"
+  },
+  "gates": {
+    "A01": {
+      "status": "PASS",
+      "command": "lake build; isolated direct-Lean core check described in docs/reviews/ARCHITECTURE_RECHECK.md",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/CORE.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/quick.json",
+        "output/acceptance/root-lake-core.json"
+      ],
+      "observedResult": "At 1c03cb5, ordinary root lake build passes 25 jobs and Core tests exit 0 after the proof-witness introduction repair. Exact source hashes are recorded in root-lake-core.json; core imports remain Lean-only.",
+      "limitations": "This closes dependency direction/core build only, not whole compiler/profile fidelity.",
+      "evidenceSha256": {
+        "docs/experiments/CORE.md": "9c24700cd1d2470036908c12a16a66eea92a4f021d1d1840dec28b4c03dc8dee",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/quick.json": "11fa78d29011446228462f8a21e2f8dc7b2f3c44448cad233224a8273ce2a27d",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A02": {
+      "status": "PASS",
+      "command": "Read-only git status audit recorded by coordinator; native package preflight documented in VERSO.md",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/source-workspaces.json",
+        "docs/experiments/VERSO.md"
+      ],
+      "observedResult": "Pinned upstream Verso and Mathlib source trees are clean; no source changes to upstream or owner projects attributed to this task. No copied/shadowed genre dispatcher found.",
+      "limitations": "AnalysisDefs/LiveVerso have concurrent changes; baseline/current status cannot attribute them. Optional Lake verification unexpectedly refreshed shared VersoBlog build artifacts; build trees were not untouched. Later preflight rejects stale dependency rebuilds.",
+      "evidenceSha256": {
+        "output/acceptance/source-workspaces.json": "847243b5cf114471ef91a4fc1aef17d63d28944109599a6063aa9c5d61a4c804",
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A03": {
+      "status": "PASS",
+      "command": "lake env lean --run tests/Core.lean; python3 scripts/validate.py --quick; node --test web/test_render.ts web/test_live.ts",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/CORE.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/quick.json",
+        "output/acceptance/root-lake-core.json",
+        "output/acceptance/corpus-results-final.json"
+      ],
+      "observedResult": "Current root Core tests pass. The source-stable corpus converts five real/synthetic plans through typed schema 3/contractVersion 2; malformed authored notation rejects publication. Backward-v1 input is accepted with consistency validation. Expanded focused ingress tests pass against real CKN legacy JSON.",
+      "limitations": "Pass is for the specified captured corpus and focused contract cases, not arbitrary Lean/Mathlib expressions. Full-target visual/migration parity and runtime performance remain separate gates. Original source tests retain exact reviewed migration companions.",
+      "evidenceSha256": {
+        "docs/experiments/CORE.md": "9c24700cd1d2470036908c12a16a66eea92a4f021d1d1840dec28b4c03dc8dee",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/quick.json": "11fa78d29011446228462f8a21e2f8dc7b2f3c44448cad233224a8273ce2a27d",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A04": {
+      "status": "PASS",
+      "command": "python3 tests/test_heldout.py; python3 tests/printer_structure/verify_integration.py; node experiments/runtime/host_mount_probe.mjs",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/printer-integration-results.json",
+        "output/acceptance/heldout-imported-plan.json",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/root-lake-core.json"
+      ],
+      "observedResult": "Final corpus source/identity/coverage ports pass; actual shadowed/repeated/record binder fragments, imported source provenance and exact UTF-8 spans have independent focused/browser evidence.",
+      "limitations": "Pass is for the specified captured corpus and focused contract cases, not arbitrary Lean/Mathlib expressions. Full-target visual/migration parity and runtime performance remain separate gates. Original source tests retain exact reviewed migration companions.",
+      "evidenceSha256": {
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/printer-integration-results.json": "b00456fcc472d76d35d69a51702c6b2c49afc68e721efe279dc8fdfdfa9887a6",
+        "output/acceptance/heldout-imported-plan.json": "92e34ccb7782c7531f49875f2d79815e81fcb32f3829fac53a9b70edaf90c668",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A05": {
+      "status": "PASS",
+      "command": "python3 tests/test_profiles.py; python3 tests/printer_structure/verify_integration.py",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/PROFILES.md",
+        "docs/experiments/PRINTER.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/printer-integration-results.json"
+      ],
+      "observedResult": "Environment hooks, local/scoped restoration, priority/ties, wrong-type rejection and portable snapshots pass; actual earlier/later expression/application registrations preserve selection-time typography.",
+      "limitations": "Pass covers tested rule families/capture. Complete corpus notation output is A10/A11, not inferred from registry correctness.",
+      "evidenceSha256": {
+        "docs/experiments/PROFILES.md": "3b35b07f8ac82b5f319785c308ea6ea23ce670b4974db99af17a6d812b17305a",
+        "docs/experiments/PRINTER.md": "d524c4c2bf5e15126695c6345a98244bf33fe6ab86f65f0903168d50ded5a655",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/printer-integration-results.json": "b00456fcc472d76d35d69a51702c6b2c49afc68e721efe279dc8fdfdfa9887a6"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A06": {
+      "status": "PASS",
+      "command": "Independent final-printer annotation probe in ARCHITECTURE_RECHECK.md; python3 -u scripts/run_corpus.py --report output/acceptance/corpus-results-final.json",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "tests/corpus/adaptations/fb06.json",
+        "output/acceptance/corpus-results.json",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/root-lake-core.json"
+      ],
+      "observedResult": "Final original-plus-companion corpus passes source-explicit versus inferred type expectations, including narrowly reviewed FB06 cases. Frozen originals remain unchanged; companion diagnostics are exact and source-hash pinned.",
+      "limitations": "Pass is for the specified captured corpus and focused contract cases, not arbitrary Lean/Mathlib expressions. Full-target visual/migration parity and runtime performance remain separate gates. Original source tests retain exact reviewed migration companions.",
+      "evidenceSha256": {
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "tests/corpus/adaptations/fb06.json": "3ec4f354285f4bec8fb8f811c46612e713e5eb25fcdabd666e4aada08bd12079",
+        "output/acceptance/corpus-results.json": "70a071c898b3057a1ac807dd3bb408e74a3d5b04242b226f4cfd5dc1f287a58b",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A07": {
+      "status": "PASS",
+      "command": "lake env lean --run tests/Core.lean; python3 -u scripts/run_corpus.py --report output/acceptance/corpus-results-final.json; focused commands recorded in corpus-focused-typed-final.json",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/CORE.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/printer-integration-results.json",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/root-lake-core.json",
+        "output/acceptance/corpus-focused-typed-final.json",
+        "output/acceptance/proof-witness-scope.json",
+        "output/acceptance/generated-gates-final.json"
+      ],
+      "observedResult": "Current Core and atomic/focused corpus pass; actual hc.of_le source export retains the introduced proof witness and rejects missing-binder/type-only corruption. Final generated checks preserve complete ordered scope/assumption propositions and references in all 180 Navier and three CKN nested theorem chains. Repaired full output retains authored proof-witness names; independent source/plan review confirms the affected cases.",
+      "limitations": "Pass covers the pinned corpus, independently reviewed transformations and exact full-target chains. It is not a proof that arbitrary user-authored TeX or every possible Lean expression preserves mathematical meaning. Historical proof-witness and checker defects remain archived.",
+      "evidenceSha256": {
+        "docs/experiments/CORE.md": "9c24700cd1d2470036908c12a16a66eea92a4f021d1d1840dec28b4c03dc8dee",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/printer-integration-results.json": "b00456fcc472d76d35d69a51702c6b2c49afc68e721efe279dc8fdfdfa9887a6",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e",
+        "output/acceptance/corpus-focused-typed-final.json": "c2b0439599430c0a2a6a01fda4247e84b5c29f155f734022c1ddced3b955eb13",
+        "output/acceptance/proof-witness-scope.json": "751a5de7c20a4e8b3ffdf9684cd5e73c176febdafe86c3a65dc575c037d7de25",
+        "output/acceptance/generated-gates-final.json": "bd55c59b4d58a481e4eefec3e3b2a885dd6d7394e1ac0d74fb08436b69259e0e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A08": {
+      "status": "PASS",
+      "command": "node --test tests/test_legacy_web.mjs; native Manual/Slides/Blog probes; tests/test_legacy_behaviors.py publication ports",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/reviews/WEB_CORPUS.md",
+        "docs/experiments/VERSO.md",
+        "output/acceptance/corpus-python-independent.log",
+        "docs/experiments/LEAN_TEX.md",
+        "output/acceptance/native25-section-final.log",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/root-lake-core.json"
+      ],
+      "observedResult": "Current atomic corpus typed fallback/security tests pass and unresolved authored notation rejects without output. Literal/generated source remains distinct; coverage/fallback diagnostics are explicit. Current full-target output is checked separately by A11.",
+      "limitations": "Pass is for the specified captured corpus and focused contract cases, not arbitrary Lean/Mathlib expressions. Full-target visual/migration parity and runtime performance remain separate gates. Original source tests retain exact reviewed migration companions.",
+      "evidenceSha256": {
+        "docs/reviews/WEB_CORPUS.md": "9dc2baf42df1a7b33b472df0256892eaff83566b102654de68b97be08ec097f3",
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814",
+        "output/acceptance/corpus-python-independent.log": "16e6947ab9e2decd73735a47196c6e991c74eb42ba10503c47c2f738b83d238f",
+        "docs/experiments/LEAN_TEX.md": "85bced8d904a4b48d7c8a4068a653142eddb3bfeb11e878397e4cc37ed7d227b",
+        "output/acceptance/native25-section-final.log": "20b6426fcee940d4ce2426bad62386228a7be1621fc3227d4256aac7cc4582ae",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A09": {
+      "status": "PASS",
+      "command": "python3 tests/test_heldout.py; python3 scripts/targets.py render-guide coordinate-patterns --strict-layout",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/heldout-imported-plan.json",
+        "output/acceptance/targets.json",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/root-lake-core.json",
+        "output/acceptance/targets-final-first.json"
+      ],
+      "observedResult": "Current fresh RenderGuide and Coordinates native/HTML outputs pass generation, alongside corpus imported HeldOut/repeated-selection fixtures. Source owners remain unedited; unavailable source is explicit.",
+      "limitations": "Pass is for the specified captured corpus and focused contract cases, not arbitrary Lean/Mathlib expressions. Full-target visual/migration parity and runtime performance remain separate gates. Original source tests retain exact reviewed migration companions.",
+      "evidenceSha256": {
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/heldout-imported-plan.json": "92e34ccb7782c7531f49875f2d79815e81fcb32f3829fac53a9b70edaf90c668",
+        "output/acceptance/targets.json": "d764af973cf9859e120d47610e1a5d4d614d6f0afd0c2804fe72800bac5d199b",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e",
+        "output/acceptance/targets-final-first.json": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A10": {
+      "status": "PASS",
+      "command": "python3 scripts/capture_baseline.py --verify; python3 -u scripts/run_corpus.py --report output/acceptance/corpus-results-final.json; node --test tests/test_legacy_web.mjs",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "tests/corpus/manifest.json",
+        "tests/corpus/python_migration.json",
+        "docs/reviews/CORPUS_RESULTS.md",
+        "docs/reviews/WEB_CORPUS.md",
+        "output/acceptance/corpus-results-final.json",
+        "output/acceptance/corpus-python-LegacyBehaviorPorts.log",
+        "output/acceptance/corpus-python-native-layout.log",
+        "output/acceptance/corpus-python-native-pagination.log",
+        "output/acceptance/corpus-focused-typed-final.json"
+      ],
+      "observedResult": "Current 1c03cb5 atomic corpus passes: 50 checks, zero failures/blocks, 12 exact reviewed supersessions. All 35 original Lean files executed: 23 pass unchanged and 12 have passing SHA-pinned companions. All 53 behavior ports, 25 native layout ports and two additional pagination tests pass. Start/end source fingerprint is 41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4.",
+      "limitations": "Frozen original bytes and diagnostics are retained. The 12 companions implement individually reviewed corrections, not blanket baseline replacement. The 65 historical TypeScript claims are mapped to current-host tests or explicit exclusions; the original VS Code extension suite is preserved rather than claimed executed. The expanded 17-Lean/3-verifier suite also passes at the same producer fingerprint; full targets are a separate gate.",
+      "evidenceSha256": {
+        "tests/corpus/manifest.json": "959a8a3acdf75a46709df6ad8d114aa41838eb6ff6fafd3e237faf8050626cc6",
+        "tests/corpus/python_migration.json": "3690b98573be045a993c16d32ecd24b7446fece6d185a2c3d44ebeebfe8e4dda",
+        "docs/reviews/CORPUS_RESULTS.md": "c3ebc2bd1e2974b0e0edfc1d0ab6cc5ae1ba1885b65039a38d2f1ebea91151d1",
+        "docs/reviews/WEB_CORPUS.md": "9dc2baf42df1a7b33b472df0256892eaff83566b102654de68b97be08ec097f3",
+        "output/acceptance/corpus-results-final.json": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+        "output/acceptance/corpus-python-LegacyBehaviorPorts.log": "329cb223ffee58a82be07a763e1c587b374f723a6132e463472c5783dfb72a0f",
+        "output/acceptance/corpus-python-native-layout.log": "06e59ddb360a8ce409fcf74ca9a780b89cf4f1c0fe6f605b7fca3774e9d04641",
+        "output/acceptance/corpus-python-native-pagination.log": "d6333530f306830e97cc23cf72bccdd301c247fe1c403b9fc57c4dd0d529c19b",
+        "output/acceptance/corpus-focused-typed-final.json": "c2b0439599430c0a2a6a01fda4247e84b5c29f155f734022c1ddced3b955eb13"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A11": {
+      "status": "PASS",
+      "command": "python3 scripts/targets.py --strict-layout --examples --report output/acceptance/targets-final-first.json; generated artifact acceptance checks",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/targets-final-first.json",
+        "docs/reviews/CKN_DELTA_LEDGER.md",
+        "docs/reviews/KDV_DELTA_LEDGER.md",
+        "docs/reviews/COARSE_CKN_TARGET_DELTA_LEDGER.md",
+        "docs/reviews/NAVIER_DELTA_LEDGER.md",
+        "docs/BASELINE.md",
+        "output/acceptance/generated-gates-final.json"
+      ],
+      "observedResult": "All eight required targets plus Coordinates and RenderGuide regenerate successfully from source at 1c03cb5. Final independent generated checks pass 130/130 with zero release failures/blocks: exact inventories, source spans, visible migration fidelity, logical evidence and both renderer traces. Navier has 873 declarations/937 fields, with 757 rendered and 116 explicit fallbacks; no omitted/unavailable declarations.",
+      "limitations": "Only named source-reviewed differences in the delta ledgers are accepted; four kernel-incompatible historical KdV API changes remain separately documented. Seven historical whole-wire hash rows are diagnostic-only schema differences, not release waivers. Only CKN pretty has a full frozen definition-body JSON; other targets use frozen root/field text, source, kernel and consumed-output evidence.",
+      "evidenceSha256": {
+        "output/acceptance/targets-final-first.json": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+        "docs/reviews/CKN_DELTA_LEDGER.md": "6f718f284358fa76f74d8fedf69785e17626bbc92f34b41e8ae359d553cb2d61",
+        "docs/reviews/KDV_DELTA_LEDGER.md": "e2e6d658ebb2f5dae2f83bbbc324ad4f58cfd642d61168dcc9d8a58e6838d3be",
+        "docs/reviews/COARSE_CKN_TARGET_DELTA_LEDGER.md": "08b62eadb1b7c7cba29d3624362a18368cc487fc508f84e114c4bd85ddc1604f",
+        "docs/reviews/NAVIER_DELTA_LEDGER.md": "0902d8a24d48a14774cb4f0e5019ea7dea61824befc5af0a9b0b601e4237b789",
+        "docs/BASELINE.md": "6dcc7a8e8828cfc19ec92297f2cf7d0b4366fba972cfc721b1c0b4cc0244b95b",
+        "output/acceptance/generated-gates-final.json": "bd55c59b4d58a481e4eefec3e3b2a885dd6d7394e1ac0d74fb08436b69259e0e"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A12": {
+      "status": "PASS",
+      "command": "python3 tests/fidelity/run.py; python3 tests/fidelity/check_navier_type.py; independent final-input SHA256 audit",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/fidelity.json",
+        "output/acceptance/fidelity-navier-type.json",
+        "output/acceptance/fidelity-final-input-audit.json",
+        "docs/reviews/FIDELITY.md"
+      ],
+      "observedResult": "Kernel comparison passes three pinned CKN theorem-type equalities plus 40 target type/18 body equalities over 19 selected declarations, with negative controls. Separate Navier index246 certificate checks exact historical/current/actual theorem types with source-backed parse repairs and a rejecting negative control. Independent final-input audit verifies 20 certificate/source/import/checker hashes against current all10 artifacts; the certificates remain applicable without rerunning Lean.",
+      "limitations": "Four named historical KdV API changes are excluded; dependents are checked only relative to those changed definitions. CKN theorem proof bodies are not compared and existing source proof placeholders remain. The Navier certificate covers exactly the pinned index246 type pair; these tests do not prove every printer rule or arbitrary mathematical equivalence.",
+      "evidenceSha256": {
+        "output/acceptance/fidelity.json": "b5ffa6b81576eea3dea27dfd3baea6359ddd1cc6a2e39f251643272760e537a1",
+        "output/acceptance/fidelity-navier-type.json": "45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd",
+        "output/acceptance/fidelity-final-input-audit.json": "75ccc1f00477d43576c26b7aecc3f6f9db279a0b820192ecf2490fb77bd3793c",
+        "docs/reviews/FIDELITY.md": "f620500e62fd5f1d624f18ded85f9202e347a919c182fb43fe32acfb579074e3"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A13": {
+      "status": "PASS",
+      "command": "tests.test_acceptance.check_generated(output/targets); native/HTML whole-document trace comparison recorded in generated-gates-final.json and visual-review.json",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/generated-gates-final.json",
+        "output/acceptance/visual-review.json",
+        "output/acceptance/targets-final-first.json",
+        "docs/reviews/NAVIER_DELTA_LEDGER.md"
+      ],
+      "observedResult": "All ten native TeX/PDF and HTML consumers use the same canonical target plans. Their independent consumed traversal traces agree for 16,247 events. Final nested-scope checks preserve complete premises, ordered binding identities and references for 180 Navier and three CKN chains; grouped fields, bounded scopes, source fallback and declaration-local assets are included.",
+      "limitations": "Trace equality establishes equal consumed structure and preserved expected content, not universal visual equivalence or kernel proof of arbitrary mathematical notation. TeX/PDF and browser choose different physical wrapping and pagination.",
+      "evidenceSha256": {
+        "output/acceptance/generated-gates-final.json": "bd55c59b4d58a481e4eefec3e3b2a885dd6d7394e1ac0d74fb08436b69259e0e",
+        "output/acceptance/visual-review.json": "68495c14d4a80c8f59d1e69720ea35a530b9520ccdc06890969f466b270a13bc",
+        "output/acceptance/targets-final-first.json": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+        "docs/reviews/NAVIER_DELTA_LEDGER.md": "0902d8a24d48a14774cb4f0e5019ea7dea61824befc5af0a9b0b601e4237b789"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A14": {
+      "status": "PASS",
+      "command": "python3 scripts/targets.py --strict-layout --examples --report output/acceptance/targets-final-first.json; pdftoppm page rasterization and contact/full-size inspection recorded per target",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/targets-final-first.json",
+        "output/acceptance/pdf/ckn-expressions/review.json",
+        "output/acceptance/pdf/ckn-reference/review.json",
+        "output/acceptance/pdf/ckn-targets/review.json",
+        "output/acceptance/pdf/heat-targets/review.json",
+        "output/acceptance/pdf/kdv-targets/review.json",
+        "output/acceptance/pdf/coarse-de-giorgi/review.json",
+        "output/acceptance/pdf/coarse-de-giorgi-mathlib/review.json",
+        "output/acceptance/pdf/navier-stokes/review.json",
+        "output/acceptance/pdf/coordinate-patterns/review.json",
+        "output/acceptance/pdf/render-guide/review.json",
+        "output/acceptance/visual-review.json"
+      ],
+      "observedResult": "All ten current strict native PDFs pass: 469 pages inspected, zero overfull/missing-glyph diagnostics, and 16,247 equal TeX/HTML trace events. All review PDF hashes match the current first-run report. Nine unchanged PDFs reuse prior inspection by exact SHA256; changed Navier PDF was rerastered across all 376 pages, reviewed in 32 contact sheets and 14 enlarged pages including witness rows on pages 44/45/108.",
+      "limitations": "Contact-sheet inspection is not a claim that every small glyph was inspected at full resolution. Native PDF has declaration anchors but no term-level host resolver; semantic terms are not bound to PDF destinations. Full-run reproducibility is the separate A20 gate.",
+      "evidenceSha256": {
+        "output/acceptance/targets-final-first.json": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+        "output/acceptance/pdf/ckn-expressions/review.json": "f24ae2c2351644718dcc6b6bf05c3f86acc12b1429c85b6413de5e86f73ccdc1",
+        "output/acceptance/pdf/ckn-reference/review.json": "87a7a858ab0f3636f4094dd96f4df3f563b068f4b6fb1c8b29579f00fc3df714",
+        "output/acceptance/pdf/ckn-targets/review.json": "fd3ab649923c49ad708a3bfd829d5ec63d52b56822e12013c7c81de187e10359",
+        "output/acceptance/pdf/heat-targets/review.json": "658b6f0fd78fe0cf4e0d3b67f20b1ebe6dadbe28f04c24612efdfe1586f79ce4",
+        "output/acceptance/pdf/kdv-targets/review.json": "54a4a499a110e26c005ebbb2b52f4b465def9e23e531a9c32390a2d00a36b029",
+        "output/acceptance/pdf/coarse-de-giorgi/review.json": "a0ea8816355ab3f4186b86a234e2bf2d9013e073f35906789b36549f3fa32439",
+        "output/acceptance/pdf/coarse-de-giorgi-mathlib/review.json": "578b33a102bcb0aa35bc80b9cd06bd151fd0eab31d815285d97d91131126559e",
+        "output/acceptance/pdf/navier-stokes/review.json": "b5d792e910324bc466d370c089b9d72a010a0608f5cabaf348edbc0340cb5ca6",
+        "output/acceptance/pdf/coordinate-patterns/review.json": "577ac4a078b066fc5d536ed80df36fa029334252f42ea2c468ceb40fb4044456",
+        "output/acceptance/pdf/render-guide/review.json": "c5faf6eef93f9ed1e38a5fa329367256c5e12fbd525f7f8b82ec296b4a0e9b11",
+        "output/acceptance/visual-review.json": "68495c14d4a80c8f59d1e69720ea35a530b9520ccdc06890969f466b270a13bc"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A15": {
+      "status": "PASS",
+      "command": "node scripts/browser_review.mjs output/targets output/acceptance/browser; node --test tests/test_legacy_web.mjs; focused navigation/mount probes documented in docs/experiments/RUNTIME.md",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/browser/report.json",
+        "docs/reviews/WEB_CORPUS.md",
+        "docs/experiments/VERSO.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "docs/experiments/RUNTIME.md",
+        "output/acceptance/visual-review.json"
+      ],
+      "observedResult": "All ten current target documents pass and were inspected at 360px and 1200px: page width fits the viewport, zero KaTeX/browser errors, and exact HTML/plan hashes match the current first-run report. Long formulas scroll within their rows; keyboard scrolling is tested. Independent repeated/shadowed references and host-specific activation/preview/link bindings pass focused browser checks.",
+      "limitations": "Screenshots cover representative top/scope/bottom and selected complex regions, not every browser pixel. Some parent-owned TeX command fragments remain callback-only. The earlier page-overflow failure is preserved in report-first-overflow.json; current acceptance uses regenerated exact HTML hashes.",
+      "evidenceSha256": {
+        "output/acceptance/browser/report.json": "3249ffdab005ba0c8136de5262db7883db9c0f50f290b6c3bf20823bcfe107f3",
+        "docs/reviews/WEB_CORPUS.md": "9dc2baf42df1a7b33b472df0256892eaff83566b102654de68b97be08ec097f3",
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "docs/experiments/RUNTIME.md": "329f9bb4743fb760dcba2ec9a1991a50897362b5906e748f18e8b1dba7cbf7bd",
+        "output/acceptance/visual-review.json": "68495c14d4a80c8f59d1e69720ea35a530b9520ccdc06890969f466b270a13bc"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A16": {
+      "status": "PASS",
+      "command": "python3 experiments/verso/compile_native.py; python3 experiments/verso/compile_slides.py; node experiments/verso/check_browser.cjs; node experiments/verso/check_interactive.cjs",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/VERSO.md"
+      ],
+      "observedResult": "Actual Manual HTML/TeX/CSS, Slides HTML/CSS and generic projections pass; Manual/Slides browser KaTeX/fallback plus instance-scoped opt-in Manual callbacks pass; native Lake umbrella build passed648 jobs.",
+      "limitations": "Capability smoke only; full target geometry/links not inferred. Slides is optional and has no TeX backend. Lake reuse wrote prebuilt Blog artifacts, disclosed under A02.",
+      "evidenceSha256": {
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A17": {
+      "status": "PASS",
+      "command": "python3 experiments/verso/compile_native.py",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/experiments/VERSO.md"
+      ],
+      "observedResult": "Specified public-API fallback path passes: Blog Page/Post native components/CSS, actual math+fallback+exact-source nodes inside LitVersoDocString converted via Manual and Blog LoadLiterate, and unmodified source-reference Manual coexistence using extension_impls%.",
+      "limitations": "PASS is the explicit fallback alternative in A17, not full Blueprint package certification. Current upstream Blueprint v4.35 requires rc4 vs this rc2 pin; full site/cache/graph pipeline untested. LoadLiterate drops opaque .data payload, so only native math/source/fallback survive, not rich navigation metadata.",
+      "evidenceSha256": {
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A18": {
+      "status": "PASS",
+      "command": "node --test web/test_live.ts web/test_live_integration.ts; node experiments/runtime/live_host_probe.mjs; focused extracted navigation probes documented in RUNTIME.md",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/browser/live-host.json",
+        "docs/experiments/RUNTIME.md",
+        "web/test_live.ts",
+        "web/test_live_integration.ts",
+        "docs/reviews/WEB_CORPUS.md"
+      ],
+      "observedResult": "Current real unsaved Lean stdin/LivePlanClient/browser fixture passes: host prose updates synchronously in 0.2 ms and is visible with explicitly stale prior math at the first frame (14.5 ms). Actual new Lean math appears after 2,380.2 ms including a deliberate 1,200 ms Lean sleep. Disk source stays unchanged; zero browser/KaTeX errors. Scheduler and integrated checks cover stale/out-of-order results, bounded pending work and import/profile invalidation.",
+      "limitations": "The fixture models host-supplied prose; it does not parse Verso prose or implement a complete editor. The concrete adapter starts a fresh whole-document Lean subprocess per request. Host source navigation needs host-provided source locations, not inferred ranges from display names.",
+      "evidenceSha256": {
+        "output/acceptance/browser/live-host.json": "4f9ffad03becabf2ecb8eedf848d4a95088710264ccb8432074c13fabd84cd7b",
+        "docs/experiments/RUNTIME.md": "329f9bb4743fb760dcba2ec9a1991a50897362b5906e748f18e8b1dba7cbf7bd",
+        "web/test_live.ts": "806999b661640f93878f10e2b19c98362201f98565bd4ae9e3b7a4fbf3cbb05d",
+        "web/test_live_integration.ts": "95e97e636f473d8754022499a0a1435627ade65c424629b96870b96e81e993ab",
+        "docs/reviews/WEB_CORPUS.md": "9dc2baf42df1a7b33b472df0256892eaff83566b102654de68b97be08ec097f3"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A19": {
+      "status": "PASS",
+      "command": "node scripts/browser_performance.mjs; node scripts/navier_end_to_visible.mjs",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/browser/performance.json",
+        "output/acceptance/browser/navier-end-to-visible.json",
+        "output/acceptance/browser/live-host.json",
+        "docs/experiments/RUNTIME.md"
+      ],
+      "observedResult": "Small and full Navier plans each pass three fresh Chromium-context observations and five reused-context mounts. Navier exact final plan is 293,525,376 bytes; median fresh browser bundle/fetch/parse-to-visible is 11,245.76 ms and reused-plan visible time is 7,871.5 ms. One actual warm-dependency 333-byte source-wrapper export through Lean planning to Chromium-visible output takes 126,160.76 ms; its generated plan hash exactly matches the final target. Reports include environment, raw samples, stage times, source/bundle hashes and zero-error checks.",
+      "limitations": "Fresh browser contexts share a browser process and potentially warm OS caches; they are not cold Lean builds. The single full pipeline sample imports the already compiled 1.69 MB owner and does not re-elaborate it or rebuild dependencies. Browser repeated runs exclude Lean compilation and editor startup. Results establish a measured baseline, not a latency guarantee; the full plan remains large and full-document rendering takes seconds.",
+      "evidenceSha256": {
+        "output/acceptance/browser/performance.json": "bb28b7f61eafcae3a0f2bcb7f8d5f754eeeb642bf0a9cb8b5e62b8d724d91f11",
+        "output/acceptance/browser/navier-end-to-visible.json": "eb9ec36c7447c5c1b32f45eecd39758417bbafcda43e763e5de2d6a1bd96628f",
+        "output/acceptance/browser/live-host.json": "4f9ffad03becabf2ecb8eedf848d4a95088710264ccb8432074c13fabd84cd7b",
+        "docs/experiments/RUNTIME.md": "329f9bb4743fb760dcba2ec9a1991a50897362b5906e748f18e8b1dba7cbf7bd"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A20": {
+      "status": "PASS",
+      "command": "python3 scripts/targets.py --strict-layout --examples --report output/acceptance/targets-repeat.json; python3 scripts/compare_runs.py output/acceptance/targets-final-first.json output/acceptance/targets-repeat.json --report output/acceptance/reproducibility.json",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "output/acceptance/targets-final-first.json",
+        "output/acceptance/targets-repeat.json",
+        "output/acceptance/reproducibility.json",
+        "scripts/compare_runs.py"
+      ],
+      "observedResult": "Two complete fresh-source runs of all ten documents pass. All 70 controlled legacy JSON, canonical plan, TeX, PDF, HTML and TeX/HTML trace artifacts match byte-for-byte. Comparison also passes source-module fingerprints, migration provenance, coverage and diagnostics, with no issues.",
+      "limitations": "Compiled imports and OS caches may be reused; this is repeatability under the recorded pinned environment, not independent cold dependency builds or a cross-platform reproducibility claim. Build logs and timing are intentionally excluded. No normalization was needed for the 70 compared artifact bytes.",
+      "evidenceSha256": {
+        "output/acceptance/targets-final-first.json": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+        "output/acceptance/targets-repeat.json": "1bb419af1491a6af0c04f0739b42d9adc499b6558c615418f159aa1805671510",
+        "output/acceptance/reproducibility.json": "dd43e8f447d9a124acfea738dc9d2a69116c4adc549df0e46c55249292d64071",
+        "scripts/compare_runs.py": "6bb8ca2a275198f8daa1ac8a57d3439391371057e8db38a4e57bba9913160de9"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A21": {
+      "status": "PASS",
+      "command": "python3 tests/test_heldout.py; independent held-out browser mount probe",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "output/acceptance/heldout-plan.json",
+        "output/acceptance/heldout-imported-plan.json"
+      ],
+      "observedResult": "Held-out non-PDE local/dependent-record/imported selection example passes source/provenance/repeated occurrence/fallback tests without target-specific renderer branch; actual binder host mounting independently verified.",
+      "limitations": "Focused reuse evidence; not arbitrary Mathlib or all host/layout support. TeX in held-out Python test is oracle; native production is A14.",
+      "evidenceSha256": {
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "output/acceptance/heldout-plan.json": "bc60012bcc93a8dd7973b30c9461be2b3196fbb0f9ec1faa74189b29f4147691",
+        "output/acceptance/heldout-imported-plan.json": "92e34ccb7782c7531f49875f2d79815e81fcb32f3829fac53a9b70edaf90c668"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    },
+    "A22": {
+      "status": "PASS",
+      "command": "Guarded optional Lake native executable build and direct binary checks documented in VERSO.md; python3 -m unittest -v tests.test_install; independent Astra/Sol review and documentation link audit",
+      "environment": {
+        "toolchain": "leanprover/lean4:v4.35.0-rc2",
+        "verso": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "context": "Shared working tree; evidence sources identify individual checkpoints. No builds executed by report author."
+      },
+      "artifact": [
+        "docs/ATTRIBUTION.md",
+        "NOTICE",
+        "docs/INSTALL.md",
+        "docs/EXTENDING.md",
+        "docs/SPECIFICATION.md",
+        "docs/reviews/INITIAL_ARCHITECTURE.md",
+        "docs/reviews/ARCHITECTURE_RECHECK.md",
+        "docs/reviews/SOL_REVIEW.md",
+        "docs/experiments/VERSO.md",
+        "output/acceptance/verso-lake-final.log",
+        "output/acceptance/root-lake-core.json",
+        "output/acceptance/install-final.json"
+      ],
+      "observedResult": "Lean-only root build, guarded optional native CLI build (304 jobs) and direct-binary strict sample/Unicode checks pass. Source-only installed reference wheel passes outside checkout with documented external runtimes; its 16 source hashes and log were rechecked. Independent Astra/Sol finding disposition tables close the identified defects with named source-derived/negative/consumer checks. Installation, APIs/schema, migration, minimal dependency rationale, origins/licenses and limitations are documented; eight primary documentation files have no broken local links.",
+      "limitations": "Optional packages reused pinned prebuilt dependencies; a fresh network install is untested. Original VS Code UI and full incompatible Blueprint package are not certified. Scoped review/test evidence is not proof of arbitrary custom-printer fidelity. Full-output repeat and aggregate validation remain independent release gates, not prerequisites silently folded into this documentation/review row.",
+      "evidenceSha256": {
+        "docs/ATTRIBUTION.md": "2d515e3260d89b5ee3c200e61e0a45cf93b71390c5de107f19058bfa97ed0254",
+        "NOTICE": "cf84ea434ae451edeabee0be5ee1ffaaca684585553bed7fcb293a8fc5a06f73",
+        "docs/INSTALL.md": "162cb29611d075e1aef9cc022b9a801e3b9be232be2f681cbb51dcc24a0696b8",
+        "docs/EXTENDING.md": "5f270895e86d97dd9b2b7a81697fb0bed5656086ae95577666e5cfecb3d611b9",
+        "docs/SPECIFICATION.md": "53e4b1c13cfa53a8d51890b7418c6e6cccfb7d1f498f492e8906a9951fcdd40c",
+        "docs/reviews/INITIAL_ARCHITECTURE.md": "ad14e66da6b1fae3ddb819b750e6ef91d537f5d2fe23241e98d5913bfcf88164",
+        "docs/reviews/ARCHITECTURE_RECHECK.md": "b3b1efb80443e004b3c50678a9d411f2bd6c4440c93111c0a353666f3beb7d20",
+        "docs/reviews/SOL_REVIEW.md": "eae28e9d7e0538b119a9ca9383f6e1a63934786c7f78160d975fe53d035679ce",
+        "docs/experiments/VERSO.md": "aab49db97fb48aa502c8a04fd0a831241ab5ab6587d7b515d595cd447287f814",
+        "output/acceptance/verso-lake-final.log": "3bfa00ec12cfce8a5b162922d25c2dd94f4f51cb431d50bf6ce1dd201fb7330f",
+        "output/acceptance/root-lake-core.json": "9dc7e7a755becbaea3180248516fb3bdab0782608d277fbb303b7b775d232d2e",
+        "output/acceptance/install-final.json": "d08906f40f452e34579b72cf51bd3caf1dbed2b01381c9675b17a61d09927ff8"
+      },
+      "reviewer": "Specification evidence synthesis; executed checks attributed in linked reports."
+    }
+  },
+  "capabilityLimits": [
+    "Core/producer correctness is tested on the captured corpus and named focused fixtures; arbitrary notation code remains trusted.",
+    "Native PDF has declaration anchors but does not bind semantic terms to PDF destinations; no term-level host resolver.",
+    "Browser navigation uses optional per-render-instance host bindings; selected complex nested command regions remain callback-only.",
+    "A17 passes documented native fallback; full upstream Blueprint rc4 package is untested under the rc2 project pin, and literate loaders discard opaque custom payload.",
+    "Original owner projects contain unrelated concurrent changes; no source-edit attribution from git status. Reused VersoBlog build artifacts were refreshed by an earlier optional Lake verification.",
+    "Fresh network installation of optional packages was not tested; normal Lake checks reused pinned existing dependency artifacts.",
+    "Live compilation is a bounded fresh whole-document subprocess adapter, not a complete incremental editor UI.",
+    "The full Navier plan is 293,525,376 bytes; measured browser rendering takes seconds and the single warm-dependency wrapper-to-visible observation takes 126.16 seconds."
+  ],
+  "knownCheckpointLimits": [
+    {
+      "checkpoint": "fc246e5",
+      "finding": "Proof-witness binder-name presentation loss in Navier existential scopes",
+      "currentDisposition": "Closed by Core introduction-versus-assumption repair, source-derived positive/negative fixture, final actual witness inspection and all 180 Navier nested-chain checks; current full output and visual review pass."
+    },
+    {
+      "report": "output/acceptance/browser/report-first-overflow.json",
+      "finding": "Page overflow in six of eight baseline targets despite zero KaTeX errors",
+      "currentDisposition": "Closed by generic CSS containment; regenerated exact HTML passes all ten targets at 360/1200 widths, with inspected screenshots and keyboard scrolling evidence."
+    },
+    {
+      "report": "output/acceptance/generated-gates-prior-scope-check.json",
+      "finding": "Earlier checker did not account for canonical recursively retained assumption propositions",
+      "currentDisposition": "Archived exact source/legacy/plan evidence and independent review established the transformation; stricter recursive checker and negative controls now pass all 130 release checks."
+    },
+    {
+      "report": "output/acceptance/corpus-results-atomic.json",
+      "finding": "Historical test-loader-only non-atomic closure change",
+      "currentDisposition": "Original failure retained with independent reconciliation; the later current-producer atomic corpus passes with identical start/end source fingerprints."
+    }
+  ],
+  "historicalFreshTargetRun": {
+    "report": "output/acceptance/targets-prior-browser-scope-checkpoint.json",
+    "reportSha256": "6300a66f09de693a3256399964313e69d3868faa71dd88731ab4f0b87d47b988",
+    "implementationRevision": "fc246e5",
+    "acceptanceStatus": "superseded: browser overflow and proof-witness scope defects found after generation"
+  },
+  "currentFreshTargetRun": {
+    "report": "output/acceptance/targets-final-first.json",
+    "reportSha256": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+    "implementationRevision": "1c03cb5aadd1e93595069063f6c99179c0997b04",
+    "mode": "fresh-source",
+    "toolchain": "leanprover/lean4:v4.35.0-rc2",
+    "corpusManifestSha256": "959a8a3acdf75a46709df6ad8d114aa41838eb6ff6fafd3e237faf8050626cc6",
+    "status": "pass",
+    "targets": {
+      "ckn-expressions": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/examples/CKN.lean",
+        "sourceSha256": "7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 17,
+          "selected": 17,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 14.012450166977942,
+          "migrationAndPlanning": 1.8349782209843397,
+          "nativeTeXAndPDF": 9.306424150243402,
+          "html": 0.3902678741142154
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 14895587,
+            "sha256": "9c4c4dd48236b81587ea1ee7d47a43761f74cddbc41144c7884b9e65175c867e"
+          },
+          "plan.json": {
+            "bytes": 9435097,
+            "sha256": "f02b7e74050fec0d79741759f149a381c7e0020ee40307d11d5d345afa88f3cf"
+          },
+          "document.pdf": {
+            "bytes": 287921,
+            "sha256": "a107189daad9f323d02d52faac927b42fc3f280446a40066a94444e8e87d1423"
+          },
+          "document.tex": {
+            "bytes": 33971,
+            "sha256": "3e4884f1654bc3b52d9a30293e72b0e18f6537d1492dfa7d9309df9082b0d5da"
+          },
+          "document.log": {
+            "bytes": 7852,
+            "sha256": "1304cfb49aef119344b8bb7a2772dd58cb0365bf98e538e216e7f84ac08e94e4"
+          },
+          "document.html": {
+            "bytes": 2241657,
+            "sha256": "3870a4b12946984190ebb16004f2a3f524e829d99e2934e230923ff77b23d7f6"
+          },
+          "document.tex.trace.json": {
+            "bytes": 42224,
+            "sha256": "5fea55b5d10395145e369494bb23a85712d253fbc65c245a781b75e4c7aa1262"
+          },
+          "document.html.trace.json": {
+            "bytes": 47038,
+            "sha256": "a6cfbc2bc143d5ea6d298f3f1a158607ef67a3e825209f94f1297b834b6b4c12"
+          }
+        }
+      },
+      "ckn-reference": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/examples/CKN.lean",
+        "sourceSha256": "7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 31,
+          "selected": 31,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 8.145347237586975e-06,
+          "migrationAndPlanning": 1.3856118861585855,
+          "nativeTeXAndPDF": 7.5070452112704515,
+          "html": 0.20650281198322773
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 64370,
+            "sha256": "9500c4ad3b089e1d9b96c2a25265c009804c7f60fbe9488ded049c108257f69c"
+          },
+          "plan.json": {
+            "bytes": 283754,
+            "sha256": "1e8d4e8eece013cc6c87054880bba954e35a887cf3f36d37514543e78916b5bc"
+          },
+          "document.pdf": {
+            "bytes": 203304,
+            "sha256": "c6ce8c35a2b10d35e2b7b1521df5ebcec65295580aebc7783bff9eed11fa33fd"
+          },
+          "document.tex": {
+            "bytes": 41293,
+            "sha256": "2814be1fe78d9a4591c43eca9cf0b5aefa30964a3d48ba45a6f9120aa8902f86"
+          },
+          "document.log": {
+            "bytes": 7278,
+            "sha256": "8b609949ed867f619c9648de22d2228a01a5d64ce7c45045fe0c572749143fe1"
+          },
+          "document.html": {
+            "bytes": 1543627,
+            "sha256": "c74d4eb3de59632f208f5d47bc7f686eb7eb2aaa4cd007dcf275b803b86cae32"
+          },
+          "document.tex.trace.json": {
+            "bytes": 10608,
+            "sha256": "40ff5c350a5d9b29f35cfc3315ec9e17705230cbd28d81e7e6ce6df4d9237ce9"
+          },
+          "document.html.trace.json": {
+            "bytes": 11404,
+            "sha256": "f0de6c3f251b8910e85662b322de03ba3315afe8a548aa6cf35cbdcb911c8e23"
+          }
+        }
+      },
+      "ckn-targets": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/CKN.lean",
+        "sourceSha256": "fc9b3c76b3b7f09b6d18ada6811260ab9da7bae8a50c8c97f117bc7efb6f08ce",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 9,
+          "selected": 9,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 4.402548375539482,
+          "migrationAndPlanning": 1.4721282785758376,
+          "nativeTeXAndPDF": 7.773272892460227,
+          "html": 0.2916379701346159
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 5687237,
+            "sha256": "54b81ed3f9fd17baeeb497d87edf8f8d18d3a8c5f359fb8fb93969bd6987c20f"
+          },
+          "plan.json": {
+            "bytes": 4590001,
+            "sha256": "05984ada1c8bec1a6b9432a976e465b3e338dc767bf16345fc6e913886fe82e7"
+          },
+          "document.pdf": {
+            "bytes": 237552,
+            "sha256": "414f04c431d01a85df759bd828c1a5c5e85d3477c99b7cadc4294e97fd72c456"
+          },
+          "document.tex": {
+            "bytes": 20022,
+            "sha256": "3f330e48e7de79eb6dc65a432358d6ea5af21d3a2d9712c6e43227874f7af72d"
+          },
+          "document.log": {
+            "bytes": 7611,
+            "sha256": "7a35ec029e76b9202e30c3da802160c54e4ecf90733b2f41c3fe30adb7669cd3"
+          },
+          "document.html": {
+            "bytes": 1874569,
+            "sha256": "e66482c2d68169dd1de9c8a4b4a708a37d26c34240cc3227f71d7ed777877103"
+          },
+          "document.tex.trace.json": {
+            "bytes": 22832,
+            "sha256": "224d84b65a73f9d24dbd71bc09e108b4acdf88a483cc494025b256839a2c74cc"
+          },
+          "document.html.trace.json": {
+            "bytes": 25186,
+            "sha256": "a2639b0c0bef2a4f4e34bdf5321e2a2b908e922b1e8e13821f38d30ed8e545af"
+          }
+        }
+      },
+      "heat-targets": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/Heat.lean",
+        "sourceSha256": "ef9d31185be5253fd7ef63bb1e5dfe704fe12398a29d7b6958936a3f6a331156",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 4,
+          "selected": 4,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 3.6620002519339323,
+          "migrationAndPlanning": 1.0746135832741857,
+          "nativeTeXAndPDF": 6.955503033474088,
+          "html": 0.20641424413770437
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 520135,
+            "sha256": "ca47cdbb7f614ff4b95d0d8e0f9eb19066ed8da4addb7ba13b26cc40fa8a1ddc"
+          },
+          "plan.json": {
+            "bytes": 882215,
+            "sha256": "8aa60f7ec32a65d595a43247a35b47ca211df8d668c02087160264f82e0e04e7"
+          },
+          "document.pdf": {
+            "bytes": 163747,
+            "sha256": "1a167256c72b614e121e55a83761a96e5d8ee6e0bec750f6fb8b23ee3943fce9"
+          },
+          "document.tex": {
+            "bytes": 10872,
+            "sha256": "e7ef6e36c21e0baeea6cf06a0127297adcf460e1b426d632a0de0c29245ab4bc"
+          },
+          "document.log": {
+            "bytes": 7287,
+            "sha256": "a9e96e162b6586c6615c45e8d8cf1359b405c9710623a2b0d6d55e8381c9b579"
+          },
+          "document.html": {
+            "bytes": 1588612,
+            "sha256": "6a5004b09c0beb8e56f00f00fdfcef53fa6c975a61a5408c2a1eb75172ea7659"
+          },
+          "document.tex.trace.json": {
+            "bytes": 8810,
+            "sha256": "48ce9538f8a4b52998592b2d94107650d48910ca85607ae9fa3ded0e311716bc"
+          },
+          "document.html.trace.json": {
+            "bytes": 9953,
+            "sha256": "e04088b643c92aa938afa8a05b9d232aaabcb12d2f0a1477de5bfb4b5f813a61"
+          }
+        }
+      },
+      "kdv-targets": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/KdV.lean",
+        "sourceSha256": "0bc93b3ec671be652189e5ec87c0958d3400852f7a9a111bd245882d50d78509",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 9,
+          "selected": 9,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 3.72336417529732,
+          "migrationAndPlanning": 1.0168846668675542,
+          "nativeTeXAndPDF": 7.469569549895823,
+          "html": 0.14653590694069862
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 2393448,
+            "sha256": "bba5e65b0dd991ad0c30f3158613dca7b6bf736e80cf5d19e071486cfb670f46"
+          },
+          "plan.json": {
+            "bytes": 2646974,
+            "sha256": "44076a94eda4ff19f890173fd5bc1ea79fdc8e65142ea1d28e5552add5d5014f"
+          },
+          "document.pdf": {
+            "bytes": 210403,
+            "sha256": "31464d878391dc3b34e07387a6534687417842a54642357434e9b974e9b6b98c"
+          },
+          "document.tex": {
+            "bytes": 19324,
+            "sha256": "1a636a7326dbdf819ee4184bd7bef712d58bc01227e08cd437a414652f7ad40f"
+          },
+          "document.log": {
+            "bytes": 7365,
+            "sha256": "81e64bd5117453b2d99dfb18dd9b6ab05401e2d6a2ca4329e9086889046a8f18"
+          },
+          "document.html": {
+            "bytes": 1756344,
+            "sha256": "f5069834b76d156a3cb63e5a33f16a65bacf949da5c7ee9a20dd2a1404c5a48c"
+          },
+          "document.tex.trace.json": {
+            "bytes": 17377,
+            "sha256": "5bad7c72bdd75f0c78f6b0cefe57578f616402bfc9502e53fec2ec0363f2de5a"
+          },
+          "document.html.trace.json": {
+            "bytes": 19181,
+            "sha256": "71c1e412c3f6ebd2ac128f6fa58b8962d41c71d519d4e256a08555a92e5817a3"
+          }
+        }
+      },
+      "coarse-de-giorgi": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/CoarseDeGiorgi.lean",
+        "sourceSha256": "ae893fc0b4bb5e36f7dd1cd2c817a1b98cbe0cd67b1ca23c0a2c8303e0b242ba",
+        "coverageCounts": {
+          "fallback": 9,
+          "omitted": 0,
+          "rendered": 42,
+          "selected": 51,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 49.6025852477178,
+          "migrationAndPlanning": 2.601514970883727,
+          "nativeTeXAndPDF": 12.099636884406209,
+          "html": 1.3359814314171672
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 57949256,
+            "sha256": "5ecc2162d9fb3e1b2fc8b1f101a45114f9ceccf1b69596737f66bc677c0cf1ef"
+          },
+          "plan.json": {
+            "bytes": 42979520,
+            "sha256": "24c3c6d3bb492ddde7b2fff5714716e398033e7dc81ecb71da74cb08fc1465c2"
+          },
+          "document.pdf": {
+            "bytes": 432868,
+            "sha256": "1fff6a2333ad07ab01bb92538e6055c3c86761cd419e19a713066d83432399a6"
+          },
+          "document.tex": {
+            "bytes": 155127,
+            "sha256": "d4bd62138ee366c6440a61c5132e05e0c92bc3717b7d3e068cde26b8f5e69ea0"
+          },
+          "document.log": {
+            "bytes": 8158,
+            "sha256": "7a2db1d584fdaf28a9e024f81d3969649e49d46226a45851e8f31b1a1b3c4dc3"
+          },
+          "document.html": {
+            "bytes": 5232370,
+            "sha256": "4618d94208af18a0e2a7a0dbbf1024433ef6c562b32660aef680a7bc2106f5be"
+          },
+          "document.tex.trace.json": {
+            "bytes": 182756,
+            "sha256": "97359e7b20ed46bfac43fa84ef7b74a27f12e8f55740d0633c60f6384dc04c6b"
+          },
+          "document.html.trace.json": {
+            "bytes": 200268,
+            "sha256": "4da51b3efd22200902f852e2bc7ae95c6fd97b9de89f46b4228aadf9a65010f3"
+          }
+        }
+      },
+      "coarse-de-giorgi-mathlib": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/CoarseDeGiorgiMathlib.lean",
+        "sourceSha256": "a8a81f72fd8ee0693ce2f084f10b6356c0ffeb2302b5d46be1bfb19aec544956",
+        "coverageCounts": {
+          "fallback": 9,
+          "omitted": 0,
+          "rendered": 46,
+          "selected": 55,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 67.18940153345466,
+          "migrationAndPlanning": 2.3714732313528657,
+          "nativeTeXAndPDF": 13.232226388528943,
+          "html": 1.0293336287140846
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 63727652,
+            "sha256": "d51b2f8b3383aef869300bd34accf31539499b00bd00cd368fb652daa84629a5"
+          },
+          "plan.json": {
+            "bytes": 47151915,
+            "sha256": "4e104e9774980872e698abf87928c279a67ba5be320d81441426571efbfc9fd7"
+          },
+          "document.pdf": {
+            "bytes": 447213,
+            "sha256": "3a4943ff5ce8239fb678e510869a0dd3d0a52643719aac5acb880a4073d8c8fb"
+          },
+          "document.tex": {
+            "bytes": 169650,
+            "sha256": "f637616f9708ee8401e757c30dd86d0d70b108e2314be22c50c6281f1d27a166"
+          },
+          "document.log": {
+            "bytes": 8256,
+            "sha256": "29c225837f1ce2a6a7c85177019aae282b6613d77b0379270143e5f6a68e85ac"
+          },
+          "document.html": {
+            "bytes": 5408190,
+            "sha256": "44caad592c5eecc90b9b64a023e3f478b3e67de6ff0ab12377a7c868e5af9249"
+          },
+          "document.tex.trace.json": {
+            "bytes": 190301,
+            "sha256": "f04c8f44cb40b1b587dcf11a1f642883c4bd537ecea44af583cdbca8a29fbba6"
+          },
+          "document.html.trace.json": {
+            "bytes": 208310,
+            "sha256": "f47c7003a242ce13a98a3ef973885f1655ebc54937a1f4fa3d812fe6fd632a63"
+          }
+        }
+      },
+      "navier-stokes": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/targets/NavierStokes.lean",
+        "sourceSha256": "0dbb18e9b6ac70eff190704179665c6252301d17c5c5b817ead231967f4f5e23",
+        "coverageCounts": {
+          "fallback": 116,
+          "omitted": 0,
+          "rendered": 757,
+          "selected": 873,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 110.19388025254011,
+          "migrationAndPlanning": 9.266475356183946,
+          "nativeTeXAndPDF": 65.538111676462,
+          "html": 3.8520616134628654
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 167958228,
+            "sha256": "6e2bc98a9cf2a4fdac1eeb3cd79c4f45b6fdd7005c15ca2fb55916b84131a35b"
+          },
+          "plan.json": {
+            "bytes": 293525376,
+            "sha256": "b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11"
+          },
+          "document.pdf": {
+            "bytes": 1779863,
+            "sha256": "47d83415295b70e9e7af7e90c36c24c4194839447390bb09fa816e7729d20d5c"
+          },
+          "document.tex": {
+            "bytes": 1986711,
+            "sha256": "cd8ae756cdde0cd6b691c889b1796fb076d5fb655ad718efdd05646041288db8"
+          },
+          "document.log": {
+            "bytes": 73788,
+            "sha256": "1463d908620ad42c640bbdecddcade2187cd3872cbd6bbe5d5d37bf98f2475b6"
+          },
+          "document.html": {
+            "bytes": 57461612,
+            "sha256": "5ada44b4bc1a0284f0d4037cba7df685a043a3fb6ac67f3d4023b2d222f53f92"
+          },
+          "document.tex.trace.json": {
+            "bytes": 2815196,
+            "sha256": "9988608e5f884cd889794860cb6471dbf3a87005c4f5c3bbc1c9a6b3f21d306f"
+          },
+          "document.html.trace.json": {
+            "bytes": 3074433,
+            "sha256": "3cb5a4a78681b266f1eaedc783fd999aaa0a8a1535c25314745c02ddec827047"
+          }
+        }
+      },
+      "coordinate-patterns": {
+        "status": "pass",
+        "source": "tests/corpus/analysisdefs/examples/Coordinates.lean",
+        "sourceSha256": "6522f9ef8ff165c2b7b2392374a075ce254ae4e9f9aea30bbcf2c0dba7e710c2",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 3,
+          "selected": 3,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 2.1173873897641897,
+          "migrationAndPlanning": 0.9217421412467957,
+          "nativeTeXAndPDF": 7.233267180621624,
+          "html": 0.08320858236402273
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 225896,
+            "sha256": "5cc80d4272d0bbb6014b5c546e5fc769e577d3a190e696fd0134badad1de282d"
+          },
+          "plan.json": {
+            "bytes": 302361,
+            "sha256": "d31e6f22ffc53bfa6719ff5daf9fa828c78c2692215db90b38e4e460a3e92d42"
+          },
+          "document.pdf": {
+            "bytes": 80311,
+            "sha256": "db6bc9e6cb2dce0d2c5840e8097c76c60ce15dd200b79ace09ae912d75837aa2"
+          },
+          "document.tex": {
+            "bytes": 7606,
+            "sha256": "8e1ba47351470e6a115a81aec6190c8c8e6757b91e0ba3af3c01ce1f42daa6d3"
+          },
+          "document.log": {
+            "bytes": 6571,
+            "sha256": "6c411908e41e6e5ed16e057f0f7aee55e3a096bb68090bf81274947dc1971760"
+          },
+          "document.html": {
+            "bytes": 1506365,
+            "sha256": "257e25772b8ecf8b5dd466078d521a712420712c0a49d078d9592d253f4881db"
+          },
+          "document.tex.trace.json": {
+            "bytes": 2062,
+            "sha256": "1c0fcf8433dbfcaea6f1c94d6fab32c885e2d54fa5419c570a38c174dd17873f"
+          },
+          "document.html.trace.json": {
+            "bytes": 2434,
+            "sha256": "2afbefb181fd8d991de923c0ef0e5f484de1ea17475dd1c5c42d2813cccfe5c9"
+          }
+        }
+      },
+      "render-guide": {
+        "status": "pass",
+        "source": "tests/examples/RenderGuide.lean",
+        "sourceSha256": "7416495709bd9f44b6ee02773f4a1580e71469182a49407d2c05c6c78e739ae1",
+        "coverageCounts": {
+          "fallback": 0,
+          "omitted": 0,
+          "rendered": 2,
+          "selected": 2,
+          "unavailable": 0
+        },
+        "stages": {
+          "sourceExport": 2.033499265089631,
+          "migrationAndPlanning": 1.025270326063037,
+          "nativeTeXAndPDF": 7.078469051979482,
+          "html": 0.07702846918255091
+        },
+        "artifacts": {
+          "legacy.json": {
+            "bytes": 73081,
+            "sha256": "71ecc051f2aba1ad16b3a142340096311bcbc1242f70a8e0d04ca8b2847b7626"
+          },
+          "plan.json": {
+            "bytes": 163203,
+            "sha256": "0141cf732afc6caa149eeec107f60a36ba9b8406604d5bb697f9b3f21daf1dbf"
+          },
+          "document.pdf": {
+            "bytes": 106565,
+            "sha256": "d1f17973709274bdeb8618bdd3ab44c4eef72371bf005c3a7eddf46a0985e477"
+          },
+          "document.tex": {
+            "bytes": 7505,
+            "sha256": "394fec934f9e9254109957c12895211110d5d065625585a0517d1b59b68d6338"
+          },
+          "document.log": {
+            "bytes": 6670,
+            "sha256": "f493abae1fae3606e068f845b2023c1b4965aa1f2a3ded87317d2b3d81bc90b0"
+          },
+          "document.html": {
+            "bytes": 1493534,
+            "sha256": "7f7bc2e0da6c57294dbebbde0d9707b86cfd93e6e8348cd08accaef28bc4ab4b"
+          },
+          "document.tex.trace.json": {
+            "bytes": 2421,
+            "sha256": "cbd1ea42f273409dca5c504d7d0883df0408b67b93d2eac5d7ce86ab65978631"
+          },
+          "document.html.trace.json": {
+            "bytes": 2733,
+            "sha256": "ef7ee2b7c4320dfe1deb7c6fa6637c39ce82fc783075670f0d3c3f4811d4df31"
+          }
+        }
+      }
+    }
+  },
+  "historicalPdfReview": {
+    "scope": "Pre-repair PDF inspection; superseded or reused only where current PDF SHA256 is identical.",
+    "pages": 469,
+    "navierPdfSha256": "4b2f362c4daa3db47c0beef8f4e40344319c5857aeaba3e8458e82b8f71125d6"
+  },
+  "focused": {
+    "report": "output/acceptance/corpus-focused-typed-final.json",
+    "reportSha256": "c2b0439599430c0a2a6a01fda4247e84b5c29f155f734022c1ddced3b955eb13",
+    "status": "pass",
+    "leanFixtures": 17,
+    "verifiers": 3,
+    "sourceStartSha256": "41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4",
+    "sourceEndSha256": "41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4",
+    "inputStartSha256": "63657d6bf66b8aca0fcd047906d6803180058c30ffc9abff413aad6207eac425",
+    "inputEndSha256": "63657d6bf66b8aca0fcd047906d6803180058c30ffc9abff413aad6207eac425",
+    "ingressArtifact": {
+      "path": "output/targets/ckn-targets/legacy.json",
+      "sha256": "54b81ed3f9fd17baeeb497d87edf8f8d18d3a8c5f359fb8fb93969bd6987c20f"
+    }
+  },
+  "currentPdfReview": {
+    "status": "pass",
+    "pages": 469,
+    "traceEvents": 16247,
+    "targets": {
+      "ckn-expressions": {
+        "report": "output/acceptance/pdf/ckn-expressions/review.json",
+        "reportSha256": "f24ae2c2351644718dcc6b6bf05c3f86acc12b1429c85b6413de5e86f73ccdc1",
+        "sourcePdfSha256": "a107189daad9f323d02d52faac927b42fc3f280446a40066a94444e8e87d1423",
+        "pageCount": 9,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 228,
+        "htmlTraceEqual": true,
+        "finding": "All nine final pages visually inspected at 80 dpi, with dense and representative pages enlarged. Mathematical displays, grouped parameters, nested conditions, inherited fields, section headings, and theorem pages remain within margins; no visible clipping, overlap, or orphaned section title."
+      },
+      "ckn-reference": {
+        "report": "output/acceptance/pdf/ckn-reference/review.json",
+        "reportSha256": "87a7a858ab0f3636f4094dd96f4df3f563b068f4b6fb1c8b29579f00fc3df714",
+        "sourcePdfSha256": "c6ce8c35a2b10d35e2b7b1521df5ebcec65295580aebc7783bff9eed11fa33fd",
+        "pageCount": 9,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 57,
+        "htmlTraceEqual": true,
+        "finding": "All nine final source-reference pages visually inspected at 80 dpi, with representative code-dense pages enlarged. Exact Lean fallback text wraps across lines and pages without visible clipping or overlap; source notation and comments remain legible."
+      },
+      "ckn-targets": {
+        "report": "output/acceptance/pdf/ckn-targets/review.json",
+        "reportSha256": "fd3ab649923c49ad708a3bfd829d5ec63d52b56822e12013c7c81de187e10359",
+        "sourcePdfSha256": "414f04c431d01a85df759bd828c1a5c5e85d3477c99b7cadc4294e97fd72c456",
+        "pageCount": 5,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 135,
+        "htmlTraceEqual": true,
+        "finding": "All five final pages inspected at 80 dpi; enlarged review of the inherited-field continuation and singular-set display shows legible text/math within margins. Section starts and theorem conditions remain together, with no clipping or overlap."
+      },
+      "heat-targets": {
+        "report": "output/acceptance/pdf/heat-targets/review.json",
+        "reportSha256": "658b6f0fd78fe0cf4e0d3b67f20b1ebe6dadbe28f04c24612efdfe1586f79ce4",
+        "sourcePdfSha256": "1a167256c72b614e121e55a83761a96e5d8ee6e0bec750f6fb8b23ee3943fce9",
+        "pageCount": 2,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 50,
+        "htmlTraceEqual": true,
+        "finding": "Both final pages inspected at 80 dpi; enlarged recovery theorem on page 2 is legible, its scoped conditions are complete, and margins are clear."
+      },
+      "kdv-targets": {
+        "report": "output/acceptance/pdf/kdv-targets/review.json",
+        "reportSha256": "54a4a499a110e26c005ebbb2b52f4b465def9e23e531a9c32390a2d00a36b029",
+        "sourcePdfSha256": "31464d878391dc3b34e07387a6534687417842a54642357434e9b974e9b6b98c",
+        "pageCount": 4,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 104,
+        "htmlTraceEqual": true,
+        "finding": "All four final pages inspected at 80 dpi; enlarged final page confirms Friederich\u2019s rigidity section heading and first theorem share page 4. Mathematical displays, inherited fields, and scoped conditions remain legible with no clipping or overlap."
+      },
+      "coarse-de-giorgi": {
+        "report": "output/acceptance/pdf/coarse-de-giorgi/review.json",
+        "reportSha256": "a0ea8816355ab3f4186b86a234e2bf2d9013e073f35906789b36549f3fa32439",
+        "sourcePdfSha256": "1fff6a2333ad07ab01bb92538e6055c3c86761cd419e19a713066d83432399a6",
+        "pageCount": 30,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 913,
+        "htmlTraceEqual": true,
+        "finding": "Inspected all 30 page rasters in three contact sheets and full pages 1, 9, 10, 21, 22, 27, and 30. Repaired stacked weighted-set predicates fit cleanly; long exact Lean fallback and scopes remain legible across page boundaries without clipping or overlap. Strict log has no overfull boxes or missing characters."
+      },
+      "coarse-de-giorgi-mathlib": {
+        "report": "output/acceptance/pdf/coarse-de-giorgi-mathlib/review.json",
+        "reportSha256": "578b33a102bcb0aa35bc80b9cd06bd151fd0eab31d815285d97d91131126559e",
+        "sourcePdfSha256": "3a4943ff5ce8239fb678e510869a0dd3d0a52643719aac5acb880a4073d8c8fb",
+        "pageCount": 32,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 939,
+        "htmlTraceEqual": true,
+        "finding": "Inspected all 32 page rasters in three contact sheets and pages 10, 11, 17, 18, 23, 24, 28, and 32 at full size. Stacked weighted-set predicates, long exact Lean fallbacks, and scope continuations stay within margins without clipping or overlap; strict log has no overfull boxes or missing characters."
+      },
+      "navier-stokes": {
+        "report": "output/acceptance/pdf/navier-stokes/review.json",
+        "reportSha256": "b5d792e910324bc466d370c089b9d72a010a0608f5cabaf348edbc0340cb5ca6",
+        "sourcePdfSha256": "47d83415295b70e9e7af7e90c36c24c4194839447390bb09fa816e7729d20d5c",
+        "pageCount": 376,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 13792,
+        "htmlTraceEqual": true,
+        "finding": "Viewed all 376 pages in 32 contact sheets and full-size pages 1, 23, 44, 45, 80, 82, 94, 95, 108, 232, 257, 259, 319, and 376. The changed hc and H witness rows are visible on pages 44, 45, and 108. No clipping, overlap, or broken page continuation observed. Contact-sheet inspection does not establish every small glyph at full resolution."
+      },
+      "coordinate-patterns": {
+        "report": "output/acceptance/pdf/coordinate-patterns/review.json",
+        "reportSha256": "577ac4a078b066fc5d536ed80df36fa029334252f42ea2c468ceb40fb4044456",
+        "sourcePdfSha256": "db6bc9e6cb2dce0d2c5840e8097c76c60ce15dd200b79ace09ae912d75837aa2",
+        "pageCount": 1,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 12,
+        "htmlTraceEqual": true,
+        "finding": "Inspected the full single-page raster and contact sheet. All three coordinate patterns, notation, and equations fit cleanly within page margins; no clipping or overlap."
+      },
+      "render-guide": {
+        "report": "output/acceptance/pdf/render-guide/review.json",
+        "reportSha256": "c5faf6eef93f9ed1e38a5fa329367256c5e12fbd525f7f8b82ec296b4a0e9b11",
+        "sourcePdfSha256": "d1f17973709274bdeb8618bdd3ab44c4eef72371bf005c3a7eddf46a0985e477",
+        "pageCount": 1,
+        "rasterDpi": 80,
+        "strictLog": {
+          "overfull": 0,
+          "missingCharacter": 0
+        },
+        "traceEvents": 17,
+        "htmlTraceEqual": true,
+        "finding": "Inspected the full single-page raster and contact sheet. Section heading, definitions, quantified hypotheses, and formulas are readable with no clipping or overlap."
+      }
+    }
+  },
+  "currentBrowserReview": {
+    "report": "output/acceptance/browser/report.json",
+    "reportSha256": "3249ffdab005ba0c8136de5262db7883db9c0f50f290b6c3bf20823bcfe107f3",
+    "status": "pass",
+    "viewports": [
+      360,
+      1200
+    ],
+    "targets": {
+      "ckn-expressions": {
+        "htmlSha256": "3870a4b12946984190ebb16004f2a3f524e829d99e2934e230923ff77b23d7f6",
+        "planSha256": "f02b7e74050fec0d79741759f149a381c7e0020ee40307d11d5d345afa88f3cf",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 17,
+              "fields": 29,
+              "scopes": 21,
+              "groups": 4,
+              "katex": 190,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "4792f071dc583307a3eb9acc0a5c28b82e464efcaf449792b3eb7c215c387d0b"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 17,
+              "fields": 29,
+              "scopes": 21,
+              "groups": 4,
+              "katex": 190,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "38ee6913cac6e7869c2a6606fb3c554331082c1d2b1516c2bbc9c43b7576bb27"
+          }
+        }
+      },
+      "ckn-reference": {
+        "htmlSha256": "c74d4eb3de59632f208f5d47bc7f686eb7eb2aaa4cd007dcf275b803b86cae32",
+        "planSha256": "1e8d4e8eece013cc6c87054880bba954e35a887cf3f36d37514543e78916b5bc",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 31,
+              "fields": 0,
+              "scopes": 0,
+              "groups": 0,
+              "katex": 26,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "246dd4e330eca210a235f8af96cc5cb9b142941e1049c864acf44639633fd8d6"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 31,
+              "fields": 0,
+              "scopes": 0,
+              "groups": 0,
+              "katex": 26,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "5fbfcce546227a1a38dd407ba4e8eba97894e96e1bbe98650f5e2bf7d26edc1d"
+          }
+        }
+      },
+      "ckn-targets": {
+        "htmlSha256": "e66482c2d68169dd1de9c8a4b4a708a37d26c34240cc3227f71d7ed777877103",
+        "planSha256": "05984ada1c8bec1a6b9432a976e465b3e338dc767bf16345fc6e913886fe82e7",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 9,
+              "fields": 17,
+              "scopes": 9,
+              "groups": 1,
+              "katex": 102,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "5c81f357af0a5b4092cda4b41f87039125c42d47abfc20fa7afa49f5a83540b6"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 9,
+              "fields": 17,
+              "scopes": 9,
+              "groups": 1,
+              "katex": 102,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "3b93b7fee15dc0db9039017a542d4d922318ae294b28e7a9c87865c250e59d37"
+          }
+        }
+      },
+      "heat-targets": {
+        "htmlSha256": "6a5004b09c0beb8e56f00f00fdfcef53fa6c975a61a5408c2a1eb75172ea7659",
+        "planSha256": "8aa60f7ec32a65d595a43247a35b47ca211df8d668c02087160264f82e0e04e7",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 4,
+              "fields": 0,
+              "scopes": 8,
+              "groups": 0,
+              "katex": 43,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "bd5f94d1527766d028a9c334fc67dd8c0adcc25bf1d188e97f3965f9e403e41c"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 4,
+              "fields": 0,
+              "scopes": 8,
+              "groups": 0,
+              "katex": 43,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "c7a39a62bf9ed489e1782302ec9b46ee6869e73bc23bf87cc4af6f9b1dec04ce"
+          }
+        }
+      },
+      "kdv-targets": {
+        "htmlSha256": "f5069834b76d156a3cb63e5a33f16a65bacf949da5c7ee9a20dd2a1404c5a48c",
+        "planSha256": "44076a94eda4ff19f890173fd5bc1ea79fdc8e65142ea1d28e5552add5d5014f",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 9,
+              "fields": 12,
+              "scopes": 12,
+              "groups": 2,
+              "katex": 72,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 1
+            },
+            "inspected": true,
+            "screenshotSha256": "d3660c32db8fca1021a242af91cc01faa7b36cf3eb446e56f2c74faf8948ccda"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 9,
+              "fields": 12,
+              "scopes": 12,
+              "groups": 2,
+              "katex": 72,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "e0af1fc59ecd776567810f7825f60ab10155b47d19201f2eb2bdc5ee13751555"
+          }
+        }
+      },
+      "coarse-de-giorgi": {
+        "htmlSha256": "4618d94208af18a0e2a7a0dbbf1024433ef6c562b32660aef680a7bc2106f5be",
+        "planSha256": "24c3c6d3bb492ddde7b2fff5714716e398033e7dc81ecb71da74cb08fc1465c2",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 51,
+              "fields": 20,
+              "scopes": 143,
+              "groups": 17,
+              "katex": 925,
+              "katexErrors": 0,
+              "fallback": 24,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "8d30318329e99ff2cd74b26790e6c94a79c40f9e64c30354401bd0eb2d5185dc"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 51,
+              "fields": 20,
+              "scopes": 143,
+              "groups": 17,
+              "katex": 925,
+              "katexErrors": 0,
+              "fallback": 24,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "e56a919c35ea95559444779a42eabdf6ca266553ac2579b70025462090597726"
+          }
+        }
+      },
+      "coarse-de-giorgi-mathlib": {
+        "htmlSha256": "44caad592c5eecc90b9b64a023e3f478b3e67de6ff0ab12377a7c868e5af9249",
+        "planSha256": "4e104e9774980872e698abf87928c279a67ba5be320d81441426571efbfc9fd7",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 55,
+              "fields": 20,
+              "scopes": 145,
+              "groups": 17,
+              "katex": 949,
+              "katexErrors": 0,
+              "fallback": 24,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "d33332c3b03bb7c20f81e5086cecb50fe28508f69ed5e012409e63d7eb5e886f"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 55,
+              "fields": 20,
+              "scopes": 145,
+              "groups": 17,
+              "katex": 949,
+              "katexErrors": 0,
+              "fallback": 24,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "dace74c9c6240084013df245fcb0da8766f5a473fe2e7067dde9b3bff4d7a3ae"
+          }
+        }
+      },
+      "navier-stokes": {
+        "htmlSha256": "5ada44b4bc1a0284f0d4037cba7df685a043a3fb6ac67f3d4023b2d222f53f92",
+        "planSha256": "b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 873,
+              "fields": 932,
+              "scopes": 2226,
+              "groups": 285,
+              "katex": 10217,
+              "katexErrors": 0,
+              "fallback": 143,
+              "scrollableFormulas": 6
+            },
+            "inspected": true,
+            "screenshotSha256": "8f7493adc876cb99b5a7f05d860d3b15c27c97eea53d70225047619296938e70"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 873,
+              "fields": 932,
+              "scopes": 2226,
+              "groups": 285,
+              "katex": 10217,
+              "katexErrors": 0,
+              "fallback": 143,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "f03b579a3e2e0822e8ed3f57249d4f5bea8d126d602a6fcb56f3ed791025a241"
+          }
+        }
+      },
+      "coordinate-patterns": {
+        "htmlSha256": "257e25772b8ecf8b5dd466078d521a712420712c0a49d078d9592d253f4881db",
+        "planSha256": "d31e6f22ffc53bfa6719ff5daf9fa828c78c2692215db90b38e4e460a3e92d42",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 3,
+              "fields": 0,
+              "scopes": 0,
+              "groups": 0,
+              "katex": 15,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "2c32998edb150769eb0811fe1db68b413f31f3af76446511d339f1da502accc3"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 3,
+              "fields": 0,
+              "scopes": 0,
+              "groups": 0,
+              "katex": 15,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "89343ebbf544162f63d50c03807f31b5a38f51b371464e2e72e8d6a5befd39f0"
+          }
+        }
+      },
+      "render-guide": {
+        "htmlSha256": "7f7bc2e0da6c57294dbebbde0d9707b86cfd93e6e8348cd08accaef28bc4ab4b",
+        "planSha256": "0141cf732afc6caa149eeec107f60a36ba9b8406604d5bb697f9b3f21daf1dbf",
+        "views": {
+          "htmlNarrow": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 360,
+              "documentScrollWidth": 360,
+              "bodyScrollWidth": 360,
+              "declarations": 2,
+              "fields": 0,
+              "scopes": 3,
+              "groups": 0,
+              "katex": 12,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "b05d8d47b3360bf500c23b8d244bdc91d1df85a8b3e32d3215aee612c0b87d95"
+          },
+          "htmlWide": {
+            "status": "pass",
+            "metrics": {
+              "viewport": 1200,
+              "documentScrollWidth": 1200,
+              "bodyScrollWidth": 1200,
+              "declarations": 2,
+              "fields": 0,
+              "scopes": 3,
+              "groups": 0,
+              "katex": 12,
+              "katexErrors": 0,
+              "fallback": 0,
+              "scrollableFormulas": 0
+            },
+            "inspected": true,
+            "screenshotSha256": "72eab98f10da2dcda8c17c0be3bf5d796868ebf52376221d3eb59350188def1b"
+          }
+        }
+      }
+    }
+  },
+  "visualReview": {
+    "report": "output/acceptance/visual-review.json",
+    "reportSha256": "68495c14d4a80c8f59d1e69720ea35a530b9520ccdc06890969f466b270a13bc",
+    "status": "pass",
+    "targets": 10,
+    "pdfPages": 469,
+    "browserViews": 20,
+    "traceEvents": 16247
+  },
+  "live": {
+    "report": "output/acceptance/browser/live-host.json",
+    "reportSha256": "4f9ffad03becabf2ecb8eedf848d4a95088710264ccb8432074c13fabd84cd7b",
+    "schema": 1,
+    "status": "pass",
+    "generatedAtUtc": "2026-10-14T22:04:27.954Z",
+    "scope": "Actual unsaved Lean stdin compilation through LivePlanClient and a browser host fixture; prose is supplied by host/editor model, not parsed by this probe.",
+    "input": {
+      "oldSourceSha256": "01e684b0290ff223f28992d7360b420276302d38da5c800f7d7ff63d7bc902b5",
+      "newSourceSha256": "6b55a3556b24f77a430de001bb3874d38e2e547827c0b34d5788a9f7f4261537",
+      "diskSourceSha256": "51fba26fc072d345cde56d6b24cf8601e7306bdb2c540ef643a5f76527f23f4a",
+      "deliberateLeanSleepMs": 1200,
+      "dependencyFingerprint": "ec918e37c5af84028db3ec8dd89704a30925a54951d82141ec38a610d8554f28",
+      "bundleSha256": "75232fca7653543227c528e4258cf182214bc59bc01e71ea49e44197e76d1ccb"
+    },
+    "evidence": {
+      "proseUpdateSyncMs": 0.2,
+      "proseFirstFrameMs": 14.5,
+      "mathCurrentBrowserMs": 2380.2,
+      "mathDoneWallMs": 2398.61,
+      "staleMathAndVisibleProseAtFirstFrame": true,
+      "diskSourceUnchanged": true,
+      "katexErrors": 0,
+      "browserErrors": 0,
+      "declarations": 1
+    }
+  },
+  "performance": {
+    "report": "output/acceptance/browser/performance.json",
+    "reportSha256": "bb28b7f61eafcae3a0f2bcb7f8d5f754eeeb642bf0a9cb8b5e62b8d724d91f11",
+    "method": "Local HTTP streaming plan fetch + Chromium JSON parse, then browser renderPlan + KaTeX + Shadow DOM mount until document.fonts.ready and two animation frames",
+    "scope": "Fresh context means new Chromium context/page in one reused browser process; OS file, process, and compiler caches may be warm. Each fresh context fetches/parses the plan in Chromium, with no plan object transported through Playwright CDP. Warm remounts reuse that parsed plan. End-to-visible wall time starts at bundle injection into an already-open blank page. Timings exclude Lean compilation, editor startup and live transport.",
+    "environment": {
+      "browserVersion": "156.0.8078.4",
+      "nodeVersion": "v24.20.0",
+      "platform": "linux",
+      "arch": "x64",
+      "cpu": "AMD Ryzen 7 7700 8-Core Processor",
+      "bundle": {
+        "path": "web/dist/leanprint-runtime.js",
+        "bytes": 1748882,
+        "sha256": "75232fca7653543227c528e4258cf182214bc59bc01e71ea49e44197e76d1ccb"
+      }
+    },
+    "cases": {
+      "small": {
+        "status": "measured",
+        "input": {
+          "path": "output/acceptance/printer-integration-plan.json",
+          "bytes": 390504,
+          "sha256": "f43c1de7cc6ebd774e3d7849d8d25fa2b66bcac909ad9a826e4ee93d909afbbe",
+          "source": {
+            "path": "tests/printer_structure/Integration.lean",
+            "bytes": 2254,
+            "sha256": "2bb2b94bc68a84213bb1421a76a146d6d5d7ad54a3cbaf73b210baecd18d77db"
+          },
+          "schema": 3,
+          "contractVersion": 2,
+          "declarations": 14
+        },
+        "freshContext": {
+          "runs": [
+            {
+              "iteration": 1,
+              "mountMs": 53.7,
+              "visibleMs": 67.2,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 69.23,
+              "fetchParseMs": 16.9,
+              "fetchParseWallMs": 26.94,
+              "bundleLoadWallMs": 142.4,
+              "pageErrors": [],
+              "endToVisibleWallMs": 238.57,
+              "status": "pass"
+            },
+            {
+              "iteration": 2,
+              "mountMs": 39.2,
+              "visibleMs": 48.6,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 50.51,
+              "fetchParseMs": 13.8,
+              "fetchParseWallMs": 25.92,
+              "bundleLoadWallMs": 122.19,
+              "pageErrors": [],
+              "endToVisibleWallMs": 198.62,
+              "status": "pass"
+            },
+            {
+              "iteration": 3,
+              "mountMs": 42.3,
+              "visibleMs": 54.1,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 55.81,
+              "fetchParseMs": 13.2,
+              "fetchParseWallMs": 26.34,
+              "bundleLoadWallMs": 136.94,
+              "pageErrors": [],
+              "endToVisibleWallMs": 219.09,
+              "status": "pass"
+            }
+          ],
+          "summary": {
+            "fetchParseMs": {
+              "min": 13.2,
+              "median": 13.8,
+              "max": 16.9,
+              "mean": 14.63
+            },
+            "fetchParseWallMs": {
+              "min": 25.92,
+              "median": 26.34,
+              "max": 26.94,
+              "mean": 26.4
+            },
+            "mountMs": {
+              "min": 39.2,
+              "median": 42.3,
+              "max": 53.7,
+              "mean": 45.07
+            },
+            "visibleMs": {
+              "min": 48.6,
+              "median": 54.1,
+              "max": 67.2,
+              "mean": 56.63
+            },
+            "totalWallMs": {
+              "min": 50.51,
+              "median": 55.81,
+              "max": 69.23,
+              "mean": 58.52
+            },
+            "endToVisibleWallMs": {
+              "min": 198.62,
+              "median": 219.09,
+              "max": 238.57,
+              "mean": 218.76
+            },
+            "bundleLoadWallMs": {
+              "min": 122.19,
+              "median": 136.94,
+              "max": 142.4,
+              "mean": 133.84
+            }
+          }
+        },
+        "reusedContext": {
+          "warmup": {
+            "mountMs": 38.5,
+            "visibleMs": 47.2,
+            "declarations": 14,
+            "katex": 31,
+            "katexErrors": 0,
+            "visible": true,
+            "fonts": "loaded",
+            "expectedDeclarations": 14,
+            "totalWallMs": 48.59,
+            "fetchParseMs": 15.7,
+            "fetchParseWallMs": 24.96,
+            "bundleLoadWallMs": 112.96,
+            "pageErrors": [],
+            "endToVisibleWallMs": 186.51,
+            "status": "pass"
+          },
+          "runs": [
+            {
+              "iteration": 1,
+              "mountMs": 19.1,
+              "visibleMs": 27.3,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 28.6,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 2,
+              "mountMs": 24.9,
+              "visibleMs": 32.3,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 33.57,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 3,
+              "mountMs": 19.6,
+              "visibleMs": 31.4,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 32.59,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 4,
+              "mountMs": 23.5,
+              "visibleMs": 32.7,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 33.73,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 5,
+              "mountMs": 15.9,
+              "visibleMs": 31.2,
+              "declarations": 14,
+              "katex": 31,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 14,
+              "totalWallMs": 32.35,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            }
+          ],
+          "summary": {
+            "fetchParseMs": null,
+            "fetchParseWallMs": null,
+            "mountMs": {
+              "min": 15.9,
+              "median": 19.6,
+              "max": 24.9,
+              "mean": 20.6
+            },
+            "visibleMs": {
+              "min": 27.3,
+              "median": 31.4,
+              "max": 32.7,
+              "mean": 30.98
+            },
+            "totalWallMs": {
+              "min": 28.6,
+              "median": 32.59,
+              "max": 33.73,
+              "mean": 32.17
+            },
+            "endToVisibleWallMs": null,
+            "bundleLoadWallMs": null
+          }
+        }
+      },
+      "navier": {
+        "status": "measured",
+        "input": {
+          "path": "output/targets/navier-stokes/plan.json",
+          "bytes": 293525376,
+          "sha256": "b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11",
+          "source": {
+            "path": "tests/corpus/analysisdefs/targets/NavierStokes.lean",
+            "bytes": 333,
+            "sha256": "0dbb18e9b6ac70eff190704179665c6252301d17c5c5b817ead231967f4f5e23"
+          },
+          "sourceSnapshot": {
+            "path": "tests/corpus/liveverso/benchmarks/fixtures/navier-stokes/NavierStokes.lean",
+            "bytes": 1335706,
+            "sha256": "2be9b33e9d846ee8bf7e120c81da1abf89b205cf8652fece0590b5a3f6c40d6a"
+          },
+          "expandedSource": {
+            "path": ".local/migration-source/AnalysisDefsTargets/NavierStokes.lean",
+            "bytes": 1693008,
+            "sha256": "b1d5f90022ff48e038af726f21bfb95105dcc749b74908190f52016e1d96dc39"
+          },
+          "schema": 3,
+          "contractVersion": 2,
+          "declarations": 873
+        },
+        "freshContext": {
+          "runs": [
+            {
+              "iteration": 1,
+              "mountMs": 3779.5,
+              "visibleMs": 8546.1,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 8569.12,
+              "fetchParseMs": 3281.6,
+              "fetchParseWallMs": 3294.94,
+              "bundleLoadWallMs": 103.16,
+              "pageErrors": [],
+              "endToVisibleWallMs": 11967.22,
+              "status": "pass"
+            },
+            {
+              "iteration": 2,
+              "mountMs": 2598.6,
+              "visibleMs": 5989.9,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 6010.73,
+              "fetchParseMs": 2520.7,
+              "fetchParseWallMs": 2533.49,
+              "bundleLoadWallMs": 127.77,
+              "pageErrors": [],
+              "endToVisibleWallMs": 8671.99,
+              "status": "pass"
+            },
+            {
+              "iteration": 3,
+              "mountMs": 4140.5,
+              "visibleMs": 8073.5,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 8105.62,
+              "fetchParseMs": 3009.5,
+              "fetchParseWallMs": 3023.55,
+              "bundleLoadWallMs": 116.59,
+              "pageErrors": [],
+              "endToVisibleWallMs": 11245.76,
+              "status": "pass"
+            }
+          ],
+          "summary": {
+            "fetchParseMs": {
+              "min": 2520.7,
+              "median": 3009.5,
+              "max": 3281.6,
+              "mean": 2937.27
+            },
+            "fetchParseWallMs": {
+              "min": 2533.49,
+              "median": 3023.55,
+              "max": 3294.94,
+              "mean": 2950.66
+            },
+            "mountMs": {
+              "min": 2598.6,
+              "median": 3779.5,
+              "max": 4140.5,
+              "mean": 3506.2
+            },
+            "visibleMs": {
+              "min": 5989.9,
+              "median": 8073.5,
+              "max": 8546.1,
+              "mean": 7536.5
+            },
+            "totalWallMs": {
+              "min": 6010.73,
+              "median": 8105.62,
+              "max": 8569.12,
+              "mean": 7561.82
+            },
+            "endToVisibleWallMs": {
+              "min": 8671.99,
+              "median": 11245.76,
+              "max": 11967.22,
+              "mean": 10628.32
+            },
+            "bundleLoadWallMs": {
+              "min": 103.16,
+              "median": 116.59,
+              "max": 127.77,
+              "mean": 115.84
+            }
+          }
+        },
+        "reusedContext": {
+          "warmup": {
+            "mountMs": 3619.1,
+            "visibleMs": 7042.3,
+            "declarations": 873,
+            "katex": 10217,
+            "katexErrors": 0,
+            "visible": true,
+            "fonts": "loaded",
+            "expectedDeclarations": 873,
+            "totalWallMs": 7065.71,
+            "fetchParseMs": 4855.1,
+            "fetchParseWallMs": 4886.11,
+            "bundleLoadWallMs": 222.01,
+            "pageErrors": [],
+            "endToVisibleWallMs": 12173.83,
+            "status": "pass"
+          },
+          "runs": [
+            {
+              "iteration": 1,
+              "mountMs": 2988.9,
+              "visibleMs": 7181.5,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 7209.4,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 2,
+              "mountMs": 3616.9,
+              "visibleMs": 7531.7,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 7569.27,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 3,
+              "mountMs": 4626.9,
+              "visibleMs": 9092.8,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 9128.45,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 4,
+              "mountMs": 3590.1,
+              "visibleMs": 8384.7,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 8408.61,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            },
+            {
+              "iteration": 5,
+              "mountMs": 3820.4,
+              "visibleMs": 7871.5,
+              "declarations": 873,
+              "katex": 10217,
+              "katexErrors": 0,
+              "visible": true,
+              "fonts": "loaded",
+              "expectedDeclarations": 873,
+              "totalWallMs": 7911.69,
+              "fetchParseMs": null,
+              "fetchParseWallMs": null,
+              "bundleLoadWallMs": null,
+              "pageErrors": [],
+              "endToVisibleWallMs": null,
+              "status": "pass"
+            }
+          ],
+          "summary": {
+            "fetchParseMs": null,
+            "fetchParseWallMs": null,
+            "mountMs": {
+              "min": 2988.9,
+              "median": 3616.9,
+              "max": 4626.9,
+              "mean": 3728.64
+            },
+            "visibleMs": {
+              "min": 7181.5,
+              "median": 7871.5,
+              "max": 9092.8,
+              "mean": 8012.44
+            },
+            "totalWallMs": {
+              "min": 7209.4,
+              "median": 7911.69,
+              "max": 9128.45,
+              "mean": 8045.48
+            },
+            "endToVisibleWallMs": null,
+            "bundleLoadWallMs": null
+          }
+        }
+      }
+    }
+  },
+  "endToVisible": {
+    "report": "output/acceptance/browser/navier-end-to-visible.json",
+    "reportSha256": "eb9ec36c7447c5c1b32f45eecd39758417bbafcda43e763e5de2d6a1bd96628f",
+    "schema": 1,
+    "status": "pass",
+    "generatedAtUtc": "2026-10-14T22:06:09.494Z",
+    "method": "One warm-dependency source wrapper export, canonical Lean plan conversion, then local-HTTP Chromium fetch/parse/KaTeX/Shadow DOM mount through font readiness and two animation frames",
+    "limitation": "One end-to-visible observation; Lean dependencies were already built. Browser startup, local file/OS cache, source export, planning and browser projection are included; this is not a cold toolchain build or an editor startup measurement.",
+    "inputs": {
+      "wrapper": {
+        "path": "tests/corpus/analysisdefs/targets/NavierStokes.lean",
+        "bytes": 333,
+        "sha256": "0dbb18e9b6ac70eff190704179665c6252301d17c5c5b817ead231967f4f5e23"
+      },
+      "sourceSnapshot": {
+        "path": "tests/corpus/liveverso/benchmarks/fixtures/navier-stokes/NavierStokes.lean",
+        "bytes": 1335706,
+        "sha256": "2be9b33e9d846ee8bf7e120c81da1abf89b205cf8652fece0590b5a3f6c40d6a"
+      },
+      "expandedSource": {
+        "path": ".local/migration-source/AnalysisDefsTargets/NavierStokes.lean",
+        "bytes": 1693008,
+        "sha256": "b1d5f90022ff48e038af726f21bfb95105dcc749b74908190f52016e1d96dc39"
+      },
+      "browserBundle": {
+        "path": "web/dist/leanprint-runtime.js",
+        "bytes": 1748882,
+        "sha256": "75232fca7653543227c528e4258cf182214bc59bc01e71ea49e44197e76d1ccb"
+      },
+      "finalTargetPlan": {
+        "path": "output/targets/navier-stokes/plan.json",
+        "bytes": 293525376,
+        "sha256": "b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11"
+      },
+      "timedWrapper": {
+        "sha256": "71b203ac27806661cf806a0ade9c00163a97b49a70e4ae7b4a1e9a47e4fb0f72",
+        "edit": "Only the #export_document output path differs from the frozen wrapper"
+      }
+    },
+    "stages": {
+      "sourceExport": {
+        "wallMs": 106289.88,
+        "exitCode": 0,
+        "signal": null,
+        "outputTail": ""
+      },
+      "migrationAndPlanning": {
+        "wallMs": 9816.18,
+        "exitCode": 0,
+        "signal": null,
+        "outputTail": ""
+      },
+      "browserLaunch": {
+        "wallMs": 36.78,
+        "chromiumVersion": "156.0.8078.4"
+      },
+      "bundleLoad": {
+        "wallMs": 145.12
+      },
+      "browserFetchParseAndVisible": {
+        "wallMs": 9792.79,
+        "schema": 3,
+        "contractVersion": 2,
+        "expectedDeclarations": 873,
+        "declarations": 873,
+        "katexErrors": 0,
+        "visible": true,
+        "fonts": "loaded",
+        "fetchParseMs": 2462.3,
+        "mountMs": 2608.8,
+        "visibleAfterParseMs": 7294.5,
+        "pageErrors": []
+      }
+    },
+    "preflightWallMs": 290.15,
+    "artifacts": {
+      "legacy": {
+        "bytes": 167958228,
+        "sha256": "6e2bc98a9cf2a4fdac1eeb3cd79c4f45b6fdd7005c15ca2fb55916b84131a35b"
+      },
+      "plan": {
+        "bytes": 293525376,
+        "sha256": "b29e9444a48e1b8957facd28c2c66d0c24b7916ae4c056fc360b2da941b07c11"
+      },
+      "planMatchesFinalTarget": true
+    },
+    "endToVisibleWallMs": 126160.76
+  },
+  "kernelFidelity": {
+    "status": "pass",
+    "reports": {
+      "output/acceptance/fidelity.json": "b5ffa6b81576eea3dea27dfd3baea6359ddd1cc6a2e39f251643272760e537a1",
+      "output/acceptance/fidelity-navier-type.json": "45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd",
+      "output/acceptance/fidelity-final-input-audit.json": "75ccc1f00477d43576c26b7aecc3f6f9db279a0b820192ecf2490fb77bd3793c",
+      "docs/reviews/FIDELITY.md": "f620500e62fd5f1d624f18ded85f9202e347a919c182fb43fe32acfb579074e3"
+    },
+    "cknTheoremTypeEqualities": 3,
+    "targetTypeEqualities": 40,
+    "targetBodyEqualities": 18,
+    "selectedTargetDeclarations": 19,
+    "navierExactTypePairEqualities": 2,
+    "negativeControlsRejected": true,
+    "limitations": "Four named historical KdV API changes are excluded; dependents are checked only relative to those changed definitions. CKN theorem proof bodies are not compared and existing source proof placeholders remain. The Navier certificate covers exactly the pinned index246 type pair; these tests do not prove every printer rule or arbitrary mathematical equivalence.",
+    "currentInputAudit": {
+      "schema": 1,
+      "status": "pass",
+      "observedAtUtc": "2026-10-14T22:09:53.921847+00:00",
+      "implementationRevision": "1c03cb5aadd1e93595069063f6c99179c0997b04",
+      "method": "Independent read-only SHA256 audit of certificate inputs against current final artifacts; no Lean rerun or build performed.",
+      "checks": {
+        "output/acceptance/fidelity.json": {
+          "expectedSha256": "b5ffa6b81576eea3dea27dfd3baea6359ddd1cc6a2e39f251643272760e537a1",
+          "actualSha256": "b5ffa6b81576eea3dea27dfd3baea6359ddd1cc6a2e39f251643272760e537a1",
+          "status": "pass"
+        },
+        "output/acceptance/fidelity-navier-type.json": {
+          "expectedSha256": "45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd",
+          "actualSha256": "45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd",
+          "status": "pass"
+        },
+        ".local/build/lib/lean/Math.olean": {
+          "expectedSha256": "841dc535447a9b53926034f96dafbbef0ed90660f37df9e2f25d40bd62d56667",
+          "actualSha256": "841dc535447a9b53926034f96dafbbef0ed90660f37df9e2f25d40bd62d56667",
+          "status": "pass"
+        },
+        ".local/build/lib/lean/AnalysisDefsTargets/CKN.olean": {
+          "expectedSha256": "8cb8c544b8411843e66a1228d61f92738072f7c2f0fa770c55dece2f70b0b3c6",
+          "actualSha256": "8cb8c544b8411843e66a1228d61f92738072f7c2f0fa770c55dece2f70b0b3c6",
+          "status": "pass"
+        },
+        ".local/build/lib/lean/AnalysisDefsTargets/Heat.olean": {
+          "expectedSha256": "91bd6e31c3cb0a12d4f08e02aa21a960eb508ca290f1381a323cb8f2a630b22c",
+          "actualSha256": "91bd6e31c3cb0a12d4f08e02aa21a960eb508ca290f1381a323cb8f2a630b22c",
+          "status": "pass"
+        },
+        ".local/build/lib/lean/AnalysisDefsTargets/KdV.olean": {
+          "expectedSha256": "85abf0b6465e3cd8474611271f23b69ce2ccdae4e48f1df56eb7f4286d357f32",
+          "actualSha256": "85abf0b6465e3cd8474611271f23b69ce2ccdae4e48f1df56eb7f4286d357f32",
+          "status": "pass"
+        },
+        "tests/fidelity/inputs/Challenge.lean.source": {
+          "expectedSha256": "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a",
+          "actualSha256": "7cf586519768cacc3492a4ed1f13a6a79559b0a48a5565567d67ba870606522a",
+          "status": "pass"
+        },
+        "tests/corpus/analysisdefs/examples/CKN.lean": {
+          "expectedSha256": "7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825",
+          "actualSha256": "7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825",
+          "status": "pass"
+        },
+        "tests/corpus/analysisdefs/tests/targets-baseline.json": {
+          "expectedSha256": "907f4af394d60e867da76c8ba7be4ab6bfe2d4dee84fa7c1d15e523153fbea17",
+          "actualSha256": "907f4af394d60e867da76c8ba7be4ab6bfe2d4dee84fa7c1d15e523153fbea17",
+          "status": "pass"
+        },
+        "tests/corpus/projects/analysisdefs/AnalysisDefsTargets/CKN.lean": {
+          "expectedSha256": "76f6e243b7b0d4862baf029db3fdc233ba77edf34cbc0bc9a70004eec0f2c38d",
+          "actualSha256": "76f6e243b7b0d4862baf029db3fdc233ba77edf34cbc0bc9a70004eec0f2c38d",
+          "status": "pass"
+        },
+        "tests/corpus/projects/analysisdefs/AnalysisDefsTargets/Heat.lean": {
+          "expectedSha256": "2fc36fcda4e5fefa0e1c5c79b9042ae192d157a47f82b783d8fc2aca990b8a2b",
+          "actualSha256": "2fc36fcda4e5fefa0e1c5c79b9042ae192d157a47f82b783d8fc2aca990b8a2b",
+          "status": "pass"
+        },
+        "tests/corpus/projects/analysisdefs/AnalysisDefsTargets/KdV.lean": {
+          "expectedSha256": "dcc4320a74021b48c3b5ac358f57979353dda3ea0ca8c7ef53a66c7f72759619",
+          "actualSha256": "dcc4320a74021b48c3b5ac358f57979353dda3ea0ca8c7ef53a66c7f72759619",
+          "status": "pass"
+        },
+        ".local/migration-source/AnalysisDefsTargets/CKN.lean": {
+          "expectedSha256": "49291a413cddd7f70cb9da0fc9e9ce1ea955c78202da9053b235e6a6e43810ee",
+          "actualSha256": "49291a413cddd7f70cb9da0fc9e9ce1ea955c78202da9053b235e6a6e43810ee",
+          "status": "pass"
+        },
+        ".local/migration-source/AnalysisDefsTargets/Heat.lean": {
+          "expectedSha256": "c5192ab555e6d27583a4967ad491e46a3c87d651dfb0b87448b94b214b182b0a",
+          "actualSha256": "c5192ab555e6d27583a4967ad491e46a3c87d651dfb0b87448b94b214b182b0a",
+          "status": "pass"
+        },
+        ".local/migration-source/AnalysisDefsTargets/KdV.lean": {
+          "expectedSha256": "07aaa2a55d3244daa4d0f5811695576a4193b6a83db7f0b655ae489c00efeb2e",
+          "actualSha256": "07aaa2a55d3244daa4d0f5811695576a4193b6a83db7f0b655ae489c00efeb2e",
+          "status": "pass"
+        },
+        "tests/corpus/expected/navier-stokes.presentation.json": {
+          "expectedSha256": "8ced59023429055065b90ef49d4ac1fcfe6376db002e687d06dfa4da3f0246c2",
+          "actualSha256": "8ced59023429055065b90ef49d4ac1fcfe6376db002e687d06dfa4da3f0246c2",
+          "status": "pass"
+        },
+        "output/targets/navier-stokes/legacy.json": {
+          "expectedSha256": "6e2bc98a9cf2a4fdac1eeb3cd79c4f45b6fdd7005c15ca2fb55916b84131a35b",
+          "actualSha256": "6e2bc98a9cf2a4fdac1eeb3cd79c4f45b6fdd7005c15ca2fb55916b84131a35b",
+          "status": "pass"
+        },
+        ".local/build/lib/lean/AnalysisDefsTargets/NavierStokes.olean": {
+          "expectedSha256": "e5c35f48198b7c4c064c4148cef6d5cc8f664a270e24ba5901270419f2cc343f",
+          "actualSha256": "e5c35f48198b7c4c064c4148cef6d5cc8f664a270e24ba5901270419f2cc343f",
+          "status": "pass"
+        },
+        "tests/fidelity/check_navier_type.py": {
+          "expectedSha256": "eba32aaaf0ee39016522ce591ab9850ac7e37c6c94e61e0cb17dc1df19e2d157",
+          "actualSha256": "eba32aaaf0ee39016522ce591ab9850ac7e37c6c94e61e0cb17dc1df19e2d157",
+          "status": "pass"
+        },
+        "tests/fidelity/Kernel.lean": {
+          "expectedSha256": "89047372a0bfc36ea3c2f8165248bd6da41c501575a73fc46a3b6f0633ad608e",
+          "actualSha256": "89047372a0bfc36ea3c2f8165248bd6da41c501575a73fc46a3b6f0633ad608e",
+          "status": "pass"
+        }
+      }
+    }
+  },
+  "generatedAcceptance": {
+    "status": "pass",
+    "checkpoint": "all-ten-final-first-after-proof-witness-and-recursive-scope-fix",
+    "counts": {
+      "pass": 130,
+      "fail": 0,
+      "blocked": 0
+    },
+    "diagnosticCounts": {
+      "pass": 1,
+      "fail": 0,
+      "blocked": 7
+    },
+    "targetReport": "output/acceptance/targets-final-first.json",
+    "targetReportSha256": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+    "targetReportAllTenPass": true,
+    "checkerSourceSha256": "e8f6d9c7bc9a62a2e01f62775c94acdf18fbea21b37b265ae2329fa52c83e4cc",
+    "validatorSourceSha256": "0e59fa6b0a175cd84da1b6662e335552de381ef5910f2d83d3532d92029f4645",
+    "navierCertificateSha256": "45fa9124f7e6c435c4e42aaf6e61c83036a85be04cfbe76135b927c2a48960fd",
+    "corpusReportSha256": "a7dc42bd0cf3c74b11d184f5210a17f0af3e264eb00b3a114e35fa983ec34b3b",
+    "priorFailureArchiveSha256": "e1e373471d512449e7610cc2fe00f9341b4461cf5870606253aeecf5a957ee1f",
+    "nestedScopeEvidenceSha256": {
+      "legacy-declarations.json": "f1e1f84c719e17e62b3f6ab0260b1a123d2689a925fc5f9fdf938a2579fdc342",
+      "plan-declarations.json": "3eccdcd7d8705b73fafec6959e9c62cfa4f49c8c0ff4d79c80057e15781a626c",
+      "fresh-legacy-five.json": "8f5176fc5a7d6f5746fe41b1d231a991ba8c08330824a7398b33def5cb665042",
+      "fresh-plan-five.json": "8d8a5af10f26ed9709004c67ab94fcdb12170a486dce0592b0a2c5fd0051d7a2"
+    },
+    "report": "output/acceptance/generated-gates-final.json",
+    "reportSha256": "bd55c59b4d58a481e4eefec3e3b2a885dd6d7394e1ac0d74fb08436b69259e0e",
+    "nestedScopeChecks": [
+      {
+        "gate": "nested-scope-parity",
+        "status": "pass",
+        "detail": "Preserved 3 real nested theorem chains, ordered bindings, and complete assumption propositions/references",
+        "target": "ckn-expressions"
+      },
+      {
+        "gate": "nested-scope-parity",
+        "status": "pass",
+        "detail": "Preserved 180 real nested theorem chains, ordered bindings, and complete assumption propositions/references",
+        "target": "navier-stokes"
+      }
+    ]
+  },
+  "independentReview": {
+    "status": "pass",
+    "dispositionReport": "docs/reviews/SOL_REVIEW.md",
+    "dispositionReportSha256": "eae28e9d7e0538b119a9ca9383f6e1a63934786c7f78160d975fe53d035679ce",
+    "scope": "Named SOL01\u201314, IA01\u201314 and G01\u201307 findings, with explicitly bounded evidence and remaining unsupported capabilities.",
+    "installedReferenceTools": {
+      "report": "output/acceptance/install-final.json",
+      "reportSha256": "d08906f40f452e34579b72cf51bd3caf1dbed2b01381c9675b17a61d09927ff8",
+      "status": "pass",
+      "scope": "Source-only wheel installed and rendered outside checkout using documented external Node/KaTeX/TeX runtimes; no automatic npm or fresh-network install claim.",
+      "sourceHashesRechecked": 16,
+      "logHashRechecked": true
+    },
+    "localDocumentationLinks": {
+      "filesChecked": 8,
+      "missing": 0
+    }
+  },
+  "reproducibility": {
+    "report": "output/acceptance/reproducibility.json",
+    "reportSha256": "dd43e8f447d9a124acfea738dc9d2a69116c4adc549df0e46c55249292d64071",
+    "status": "pass",
+    "scope": "Two complete ten-target fresh-source executions; compiled imports and OS caches may be reused. Exact controlled artifact bytes, source-module fingerprints, migration provenance, coverage and diagnostics are compared. Build logs and timing are excluded.",
+    "issues": [],
+    "targets": 10,
+    "exactArtifacts": 70,
+    "firstReport": "output/acceptance/targets-final-first.json",
+    "firstReportSha256": "a42fbd32da6234f7d46edae3b0b1db927e84ab032d1828ec5db3890fc03833fe",
+    "repeatReport": "output/acceptance/targets-repeat.json",
+    "repeatReportSha256": "1bb419af1491a6af0c04f0739b42d9adc499b6558c615418f159aa1805671510",
+    "comparatorSourceSha256": "6bb8ca2a275198f8daa1ac8a57d3439391371057e8db38a4e57bba9913160de9"
+  },
+  "evidenceRevisionPolicy": "The tested production implementation is commit 1c03cb5. Later regression-checker, evidence and documentation changes are identified by exact file hashes. The final documentation commit is intentionally not self-hashed.",
+  "matrix": {
+    "path": "output/acceptance/matrix.json",
+    "sha256": "e47aa27341f502c460d6cffd9603ca0d1d94904ce2c8a89a59b27e4b787881c7",
+    "passingRequirements": 22
+  },
+  "aggregateValidation": {
+    "report": "output/acceptance/full.json",
+    "reportSha256": "c00e23af383dd5e973484f0683ac42a8542975d9e97470aae27b4a8d410fdf26",
+    "command": "python3 scripts/validate.py --full --report output/acceptance/full.json",
+    "status": "pass",
+    "counts": {
+      "pass": 161,
+      "fail": 0,
+      "blocked": 0
+    },
+    "diagnosticCounts": {
+      "pass": 1,
+      "fail": 0,
+      "blocked": 7
+    },
+    "diagnosticExplanation": "Seven historical whole-wire hashes differ under the migrated schema; these are non-release diagnostics. Independent visible/source/logical/consumed-output migration gates pass."
+  },
+  "sourceWorkspaceAudit": {
+    "report": "output/acceptance/source-workspaces.json",
+    "reportSha256": "847243b5cf114471ef91a4fc1aef17d63d28944109599a6063aa9c5d61a4c804",
+    "repositories": {
+      "analysisdefs": {
+        "revision": "b41efde47b265a77995ac06df4ee539a1a22ec43",
+        "sourceTreeClean": null,
+        "currentDirtyEntries": 17
+      },
+      "liveverso": {
+        "revision": null,
+        "sourceTreeClean": null,
+        "currentDirtyEntries": 281
+      },
+      "verso": {
+        "revision": "9f8096e40b31715b1d8d5997f15a0bd832f7e37d",
+        "sourceTreeClean": true,
+        "currentDirtyEntries": 0
+      },
+      "mathlib": {
+        "revision": "065356127b1dc0016f66b7283ce0ce2c4055aa55",
+        "sourceTreeClean": true,
+        "currentDirtyEntries": 0
+      }
+    },
+    "limitations": "Owner projects changed concurrently; no source-edit attribution can be made from git status. Frozen captured input hashes are authoritative. Earlier optional validation refreshed reused VersoBlog build artifacts; upstream source trees remain clean."
+  }
+}

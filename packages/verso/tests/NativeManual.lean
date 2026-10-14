@@ -1,6 +1,7 @@
 import LeanPrintVerso.Manual
 import LeanPrintVerso.Generic
 import VersoBlog.Basic
+import HostCases
 
 open Lean Verso Doc
 open Verso.Genre Manual
@@ -163,13 +164,20 @@ private def flatProjectionKeepsOrder : Bool :=
 
 #guard flatProjectionKeepsOrder
 
+private def sharedHostBlocks : Array (Block Genre.Manual) :=
+  LeanPrintVerso.Generic.logicalBlocksWith
+    LeanPrintVerso.Manual.formulaInline LeanPrintVerso.Manual.formulaBlock
+    LeanPrintVerso.HostCases.namelessGroupedScope
+
 private def chapter : Part Genre.Manual := .mk
   #[.text "Adapter test"] "Adapter test" none
-  #[LeanPrintVerso.Manual.formulaBlock math,
+  (#[LeanPrintVerso.Manual.formulaBlock math,
     .para #[.text "Inline: ", LeanPrintVerso.Manual.formulaInline { math with display := false }],
     LeanPrintVerso.Manual.formulaBlock fallback,
-    LeanPrintVerso.Manual.formulaBlock mixedEquation]
-  #[]
+    LeanPrintVerso.Manual.formulaBlock mixedEquation,
+    LeanPrintVerso.Manual.formulaBlock LeanPrintVerso.HostCases.emptyFallback,
+    LeanPrintVerso.Manual.formulaBlock LeanPrintVerso.HostCases.emptyEquation] ++
+    sharedHostBlocks) #[]
 
 private def document : Part Genre.Manual := .mk
   #[.text "LeanPrint Verso test"] "LeanPrint Verso test" none #[] #[chapter]
@@ -198,6 +206,15 @@ def main : IO UInt32 := do
        has html "leanprint-fallback\">unknown_rhs</code>" &&
        has tex "unknown_rhs" && has tex "$x$" && !(has tex "LeanCode")) then
     IO.eprintln "mixed TeX and Lean equation was flattened"; return 1
+  if !(has html "leanprint-fallback\">empty_formula</code>" &&
+       has html "leanprint-fallback\">empty_lhs</code>" &&
+       has html "leanprint-fallback\">empty_rhs</code>" &&
+       has tex "empty_formula" && has tex "empty_lhs" && has tex "empty_rhs" &&
+       !(has html "[math unavailable]") && !(has tex "[math unavailable]")) then
+    IO.eprintln "empty-TeX Lean fallback missing from Manual HTML or TeX"; return 1
+  if !(has html "<code class=\"math inline\">x,y \\in X</code>" &&
+       has tex "$x,y \\in X$" && !(has html "<p>: ")) then
+    IO.eprintln "nameless grouped binding is missing or gained a prefix"; return 1
   if !(has css ".leanprint-math") then
     IO.eprintln "missing CSS asset"; return 1
   IO.println "Manual HTML, TeX, source payload, and CSS checks passed"

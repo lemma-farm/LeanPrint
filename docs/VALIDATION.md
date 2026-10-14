@@ -1,51 +1,52 @@
-# Validation status
+# Validation results
 
-**Final acceptance is pending.** The implementation has substantial executable and independently reviewed evidence, but the final source checkpoint still needs the complete target, corpus, visual, performance and reproducibility results. Do not read an earlier passing checkpoint as approval of later source edits.
+**All 22 acceptance gates pass.** The final aggregate validator reports **161 required checks passed, zero failed and zero blocked** for implementation [`1c03cb5`](https://github.com/jaumededios/LeanPrint/commit/1c03cb5), the pinned Lean/Verso dependencies and captured corpus. Later evidence/documentation changes are recorded by file hashes. This establishes the [specified release contract](ACCEPTANCE.md), with the capability limits below.
 
-The [acceptance contract](ACCEPTANCE.md) defines A01–A22. The generated [matrix](../output/acceptance/matrix.json) records individual commands, artifact hashes and limitations; it is an interim snapshot until the coordinator publishes final results. Historical failures and their repairs remain in the linked reports rather than being presented below as current defects.
+The checked-in [portable evidence record](reviews/FINAL_VALIDATION.json) contains commands, per-gate results, source/artifact hashes, raw performance samples and review limits. Detailed `output/acceptance/` reports and generated PDFs/HTML are gitignored; their paths identify locally regenerable artifacts, not downloadable repository files.
 
-## Evidence established at bounded checkpoints
+## Verified scope
 
-| Area | Observed evidence | Limit |
-| --- | --- | --- |
-| Core and profiles | Current ordinary `lake build` passes 25 jobs and Core tests exit0 after literal-signature repair; typed scope/source/identity checks; environment-owned hooks and captured notation/printer dispatch. [Core](experiments/CORE.md), [profiles](experiments/PROFILES.md). | Final whole-target behavior is separate from these focused contracts. |
-| Dictionary fidelity | Independent final-printer checks close the reported norm/inner-product/inherited-operation and named local/imported dictionary defects using shared compatibility guards and typed canonical witnesses. [Review](reviews/ARCHITECTURE_RECHECK.md#canonical-witness-follow-up). | This is evidence for specified regressions, not a proof of arbitrary custom notation fidelity. |
-| Frozen corpus | A source-stable checkpoint passed all 35 originals or exact reviewed companions: 24 originals passed, 11 retained diagnostics were superseded only by 11 passing hash-pinned companions. All 53 behavior ports and 25 native layout ports passed. Aggregate: 49 pass, zero fail/block, 11 superseded. [Report](reviews/CORPUS_RESULTS.md). | Compiler fingerprint `8cdcea3e926ee1d5ea13ed9ef6130ba5f675d5f6c39f6b534fde5622dd3bd7d2`; subsequent source fixes require the final rerun. Originals remain immutable. |
-| Native publication | Lean/Verso executable builds and runs without Python; all 25 native layout tests pass (77.587s), plus two separate physical section-pagination regressions (8.077s), including multi-page scopes. [Native TeX](experiments/LEAN_TEX.md). | Guarded optional binary build, no-Python smoke, Unicode extraction and byte-identical repeated sample PDF/TeX/trace pass. Full ten-output publication, reviewed semantic deltas and final screenshots remain separate gates. |
-| Verso forms | Actual Manual and Slides output/browser probes pass. Blog components and public-API literate/reference fallbacks preserve mathematics, exact source and readable fallback. [Verso](experiments/VERSO.md). | A17 uses its allowed fallback route; full Blueprint package/site functionality is not claimed. |
-| Navigation | Actual extracted repeated/shadowed binders and same-spelling constants retain distinct targets; independent browser checks exercise per-instance host links, callbacks, keyboard activation and no-JavaScript links. [Review](reviews/ARCHITECTURE_RECHECK.md), [runtime](experiments/RUNTIME.md). | Native term-level hyperlink coverage has limits described below. |
-| Unsaved live host | Real Lean stdin plus a deliberate 1.2-second command: prose changes immediately, prior math is visibly stale at the first browser frame, then accepted current math appears; disk source stays unchanged. [Live](experiments/LIVE.md), [runtime](experiments/RUNTIME.md). | A concrete host fixture, not a full VS Code extension or incremental Lean server. |
-| Kernel fidelity | Separate provisional CKN and target cases pass, with negative controls. [Fidelity](reviews/FIDELITY.md). | Final combined rebuilt-checkpoint result pending; four historical KdV API migrations retain explicit equivalence limits. |
+- **Ten complete documents, twice:** all eight baseline targets plus Coordinates and RenderGuide regenerate through native strict TeX/PDF and HTML. All 70 controlled JSON, plan, TeX, PDF, HTML and trace artifacts match byte-for-byte across both runs. Source-module fingerprints, migration provenance, coverage and diagnostics also agree. Compiled imports and OS caches may be reused.
+- **Migration and mathematics:** 130 generated-artifact checks pass, including all 180 Navier nested theorem chains. Navier retains 873 declaration occurrences and 937 fields: 757 rendered, 116 explicit fallbacks, zero omitted/unavailable. Kernel checks establish three pinned CKN theorem-type equalities, 40 target type and 18 body equalities, plus the exact historical/current Navier type pair. Only named source-reviewed presentation differences are accepted. Four historical KdV API changes remain explicitly excluded; existing source proof placeholders are not certified proofs.
+- **Corpus:** all 35 frozen Lean files execute: 23 pass unchanged; 12 exact reviewed diagnostic changes have passing SHA-pinned companions. All 53 Python behavior ports, 25 native layout ports and two additional pagination tests pass. The atomic report is 50 pass/zero fail/block/12 superseded, with identical source fingerprint `41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4`. The expanded 17-Lean/three-verifier suite also passes. Historical TypeScript claims are mapped to current-host tests or explicit exclusions; the original VS Code suite is preserved, not claimed executed. [Corpus](reviews/CORPUS_RESULTS.md), [web migration](reviews/WEB_CORPUS.md).
+- **Actual output:** 469 PDF pages reviewed, 20 browser views inspected at 360px/1200px, zero overfull/missing-glyph or browser/KaTeX errors, and 16,247 equal TeX/HTML trace events. Nine PDFs reused inspection only after exact hash equality; changed Navier output was rerastered across 376 pages and reviewed through 32 contact sheets plus 14 enlarged pages. Long browser formulas scroll within rows. Contact sheets do not establish every small glyph at full resolution.
+- **Composition and review:** native Manual/Slides and documented Blog/literate/reference fallback probes pass. Host-specific navigation, actual unsaved Lean compilation and stale-result handling pass. Root Lean-only build, optional native CLI/direct-binary checks, isolated reference-wheel installation and independent Astra/Sol finding dispositions pass. [Verso](experiments/VERSO.md), [review dispositions](reviews/SOL_REVIEW.md).
 
-The corpus contains 35 Lean files/250 assertion markers, 78 Python claims mapped one-to-one to 53 behavior plus 25 native layout methods, and 65 named TypeScript tests. The [web migration ledger](reviews/WEB_CORPUS.md) distinguishes portable replacements from original editor-host tests that were preserved but not executed.
+Seven old whole-wire hash diagnostics remain separately marked blocked because the transport schema changed; the independent visible/source/logical migration gates pass. They are not missing release checks.
 
-## Remaining release evidence
+## Measured performance
 
-The final coordinated run must establish all eight baseline outputs plus Coordinates and RenderGuide from current Lean source, final corpus results after the latest literal-signature/predicate-source changes, independent migration fidelity, complete native TeX/HTML consumed traces, inspected PDF/narrow/wide browser output, fixed NavierStokes timing and a reproducibility repeat. Current comparison ledgers document narrow reviewed differences; they are not blanket baseline waivers. See [CKN](reviews/CKN_DELTA_LEDGER.md) and [NavierStokes](reviews/NAVIER_DELTA_LEDGER.md).
+Each browser case has three fresh-context observations and five reused-plan mounts:
 
-Canonical schema 3/contract version 2 stores declarations once in ordered blocks; version 1 remains readable. Whole-wire hash differences are diagnostic only. Release fidelity checks visible mathematical/source content, formal inventories, logical evidence, exact source and independent renderer traces.
+| Input | Fresh browser time to visible, median | Reused-plan visible time, median |
+| --- | ---: | ---: |
+| Small, 14 declarations | 219.09 ms | 31.4 ms |
+| Navier, 873 declarations | 11.25 s | 7.87 s |
 
-## Important capability limits
+The full Navier plan is **293.5 MB**. One actual wrapper export → Lean plan → browser-visible run took **126.16 s**. This imports an already compiled 1.69 MB owner through a 333-byte wrapper; it does not re-elaborate the owner or rebuild dependencies. Fresh browser contexts reuse a browser process and potentially warm OS caches; repeated browser timings exclude Lean compilation. These are measured baselines, not latency guarantees.
 
-- **Native term navigation:** stock Verso formula output retains readable static mathematics and metadata. Rich per-term host actions use the opt-in renderer and instance-local bindings. Some parent-owned TeX command fragments across nested ownership boundaries remain callback-only rather than ordinary hyperlinks. The native TeX/PDF adapter has declaration anchors but **does not yet bind semantic terms to PDF destinations**. It has no term-level host resolver. No universal term-link guarantee is claimed.
-- **Blueprint:** public Manual extension composition and documented source/math fallback pass. The inspected official Blueprint release requires Lean rc4 while this project pins rc2; its complete package, graph/cache and site pipeline are untested. Literate loaders discard opaque `.data` payload, so rich navigation metadata does not survive that fallback.
-- **Performance:** small actual-plan browser measurements exist, including version 2. They separate fetch/parse, mount and visible stages; they do not establish cold Lean compilation or complete NavierStokes latency. The final large-plan report remains required.
-- **Source isolation:** upstream Verso/Mathlib source trees were clean in the [audit](../output/acceptance/source-workspaces.json). AnalysisDefs/LiveVerso have concurrent changes that cannot be attributed from status alone. Optional Lake verification did refresh reused **VersoBlog build artifacts**; shared build trees were not untouched. The helper now rejects stale dependency rebuilds through a preflight.
+The live host fixture displayed new host prose and explicitly stale prior math at the first frame (14.5 ms); new math appeared after 2.38 s including a deliberate 1.2 s Lean delay, without saving the source. [Runtime methods and limits](experiments/RUNTIME.md).
 
-## Final commands and evidence locations
+## Capability limits
 
-Run shared builds only at the coordinator’s source checkpoint:
+- Native PDF has declaration anchors but **does not bind semantic terms to PDF destinations**; it has no term-level host resolver. Browser/opt-in Manual navigation uses per-instance host bindings; some complex parent-owned TeX segments remain callback-only.
+- A17 uses its allowed public-API fallback path. Full official Blueprint requires rc4 versus this project’s rc2 pin and is untested. Literate loaders drop opaque custom payload, so rich navigation metadata does not survive that fallback.
+- The concrete live adapter starts fresh whole-document Lean processes. It is not an incremental editor server or complete VS Code integration; host prose and editor URI/range mapping belong to the host.
+- Optional packages reused pinned existing dependencies; a fresh network install is untested. Upstream Verso/Mathlib source trees are clean. Owner workspaces changed concurrently and their status cannot attribute edits; an earlier optional Lake verification refreshed shared VersoBlog **build artifacts**, without upstream source edits.
+- Arbitrary custom notation remains trusted presentation code. Passing this corpus is not a universal Lean/Mathlib fidelity proof.
+
+## Reproduce
+
+Follow [INSTALL.md](INSTALL.md) for the pinned toolchain and optional validation runtimes. Core and native rendering do not require Python; these commands orchestrate validation:
 
 ```sh
 python3 scripts/capture_baseline.py --verify
 python3 -u scripts/run_corpus.py --report output/acceptance/corpus-results-final.json
-python3 scripts/targets.py --strict-layout
+python3 scripts/targets.py --strict-layout --examples --report output/acceptance/targets-final-first.json
+python3 scripts/targets.py --strict-layout --examples --report output/acceptance/targets-repeat.json
+python3 scripts/compare_runs.py output/acceptance/targets-final-first.json output/acceptance/targets-repeat.json --report output/acceptance/reproducibility.json
 python3 tests/fidelity/run.py
 python3 scripts/validate.py --full --report output/acceptance/full.json
 ```
 
-The full validator also needs the completed matrix and actual inspected evidence in `output/acceptance/visual-review.json`; missing evidence remains blocked. Experiment reports contain the browser/runtime environment and exact specialized commands. Python is validation/migration infrastructure; production TeX uses Lean and Verso.
-
-Source and artifact hashes are recorded in `tests/corpus/manifest.json`, each source-stable corpus report, target reports, browser/performance JSON and the acceptance matrix. Final reports must identify the source checkpoint they tested. This document will be shortened to the final observed outcome once those runs finish.
-
-The current focused build evidence is pinned in `output/acceptance/root-lake-core.json`, `native25-section-final.log`, `native-pagination-final.log` and `verso-lake-final.log`. The two physical pagination tests are independent additions to the 25 legacy layout ports; they are not included in that count. Final full-output runs use the frozen native producer and must still be assessed separately.
+The full validator requires the actual inspected visual evidence and complete matrix; it does not manufacture those approvals. Earlier overflow, proof-witness, checker and non-atomic test-loader failures remain archived, with repairs and superseding exact evidence recorded in the portable manifest.

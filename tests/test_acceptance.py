@@ -1641,6 +1641,13 @@ class CorpusTests(unittest.TestCase):
         plan = {"contractVersion": 2,
                 "blocks": [{"kind": "declaration", "value": declaration}]}
         self.assertEqual(_compare_navier_corrected_lambda(plan)["status"], "pass")
+        split = deepcopy(plan)
+        split_rhs = split["blocks"][0]["value"]["displayBody"]["expr"]["equation"]["rhs"]
+        split_rhs["tex"] = tex.replace(r"\mathit{amplitude}:=(n",
+                                       r"\mathit{amplitude}:=\\&\quad (n")
+        self.assertEqual(_compare_navier_corrected_lambda(split)["status"], "pass")
+        split_rhs["tex"] = split_rhs["tex"].replace(r"\mapsto", r"\to")
+        self.assertEqual(_compare_navier_corrected_lambda(split)["status"], "fail")
         changed = deepcopy(plan)
         changed_rhs = changed["blocks"][0]["value"]["displayBody"]["expr"]["equation"]["rhs"]
         changed_rhs["tex"] = changed_rhs["tex"].replace(r"\mapsto", "")
@@ -1650,6 +1657,130 @@ class CorpusTests(unittest.TestCase):
         changed_rhs["tex"] = tex
         changed_rhs["fragments"].pop()
         self.assertEqual(_compare_navier_corrected_lambda(changed)["status"], "fail")
+
+    def test_nested_scope_gate_rejects_lost_assumptions_math_and_binder_order(self) -> None:
+        def formula(tex: str, reference: str) -> dict:
+            return {"kind": "formula", "expr": {"tex": tex, "references": [reference]}}
+
+        old = {"kind": "scope", "label": "For every",
+               "bindings": [{"id": "x", "bindingTex": "x\\in X"}],
+               "body": {"kind": "scope", "label": "If",
+                        "bindings": [{"id": "h1", "type": {"tex": "P(x)", "references": ["x"]}},
+                                     {"id": "h2", "type": {"tex": "Q(x)", "references": ["x"]}}],
+                        "premises": [formula("P(x)", "x"), formula("Q(x)", "x")],
+                        "body": {"kind": "scope", "label": "For every",
+                                 "bindings": [{"id": "y", "bindingTex": "y\\in Y"}],
+                                 "body": {"kind": "group", "children": []}}}}
+        new = {"kind": "scope", "label": "For every",
+               "bindings": [{"id": "x", "tex": "x\\in X"}],
+               "body": {"kind": "assumption", "label": "If",
+                        "bindings": [{"id": "h1", "tex": "P(x)",
+                                      "formula": {"tex": "P(x)", "references": ["x"]}},
+                                     {"id": "h2", "tex": "Q(x)",
+                                      "formula": {"tex": "Q(x)", "references": ["x"]}}],
+                        "premises": [formula("P(x)", "x"), formula("Q(x)", "x")],
+                        "body": {"kind": "scope", "label": "For every",
+                                 "bindings": [{"id": "y", "tex": "y\\in Y"}],
+                                 "body": {"kind": "group", "children": []}}}}
+        self.assertEqual(_scope_semantic_errors(old, new), [])
+        missing = deepcopy(new)
+        missing["body"] = missing["body"]["body"]
+        self.assertTrue(_scope_semantic_errors(old, missing))
+        missing_tex = deepcopy(new)
+        del missing_tex["bindings"][0]["tex"]
+        self.assertTrue(_scope_semantic_errors(old, missing_tex))
+        sourced_old, sourced_new = deepcopy(old), deepcopy(new)
+        sourced_old["bindings"][0]["sources"] = [{"id": "x"}, {"id": "z"}]
+        sourced_new["bindings"][0]["originalBinding"] = {
+            "sources": [{"id": "x"}, {"id": "z"}]}
+        self.assertEqual(_scope_semantic_errors(sourced_old, sourced_new), [])
+        sourced_new["bindings"][0]["originalBinding"]["sources"].reverse()
+        self.assertTrue(_scope_semantic_errors(sourced_old, sourced_new))
+        changed_math = deepcopy(new)
+        changed_math["body"]["premises"][1]["expr"]["tex"] = "not Q(x)"
+        self.assertTrue(_scope_semantic_errors(old, changed_math))
+        changed_reference = deepcopy(new)
+        changed_reference["body"]["premises"][1]["expr"]["references"] = ["y"]
+        self.assertTrue(_scope_semantic_errors(old, changed_reference))
+        changed_binding_reference = deepcopy(new)
+        changed_binding_reference["body"]["bindings"][0]["formula"] = {
+            "tex": "P(x)", "references": ["y"]}
+        self.assertTrue(_scope_semantic_errors(old, changed_binding_reference))
+        added_premise = deepcopy(new)
+        added_premise["premises"] = [formula("R(x)", "x")]
+        self.assertTrue(_scope_semantic_errors(old, added_premise))
+        carried = deepcopy(new)
+        carried_if = carried["body"]
+        carried_if["kind"] = "scope"
+        carried_if["premises"] = []
+        for binding, premise in zip(carried_if["bindings"], old["body"]["premises"]):
+            binding["formula"] = deepcopy(premise["expr"])
+        self.assertEqual(_scope_semantic_errors(old, carried), [])
+        carried_if["bindings"][0]["formula"]["tex"] = "not P(x)"
+        self.assertTrue(_scope_semantic_errors(old, carried))
+        carried_if["bindings"][0]["formula"]["tex"] = "P(x)"
+        carried_if["bindings"][0]["formula"]["references"] = ["y"]
+        self.assertTrue(_scope_semantic_errors(old, carried))
+        grouped_old = deepcopy(old)
+        grouped_if = grouped_old["body"]
+        grouped_if["bindings"] = [{"id": "h", "type": {
+            "tex": r"P(x) \lor Q(x)", "references": ["x"]}}]
+        grouped_if["premises"] = [{"kind": "group", "role": "alternatives",
+                                   "children": [formula("P(x)", "x"),
+                                                formula("Q(x)", "x")]}]
+        grouped_new = deepcopy(new)
+        inline_if = grouped_new["body"]
+        inline_if["kind"] = "scope"
+        inline_if["bindings"] = [{"id": "h", "tex": r"P(x) \lor Q(x)",
+                                  "formula": {"tex": r"P(x) \lor Q(x)",
+                                              "references": ["x"]}}]
+        inline_if["premises"] = []
+        self.assertEqual(_scope_semantic_errors(grouped_old, grouped_new), [])
+        inline_if["bindings"][0]["formula"]["tex"] = "P(x)"
+        self.assertTrue(_scope_semantic_errors(grouped_old, grouped_new))
+        inline_if["bindings"][0]["formula"]["tex"] = r"P(x) \land Q(x)"
+        self.assertTrue(_scope_semantic_errors(grouped_old, grouped_new))
+        # The same collapse must work recursively inside an explicit
+        # assumption, while retaining every sibling premise and binder.
+        nested_old, nested_new = deepcopy(old), deepcopy(new)
+        nested_old_if = deepcopy(grouped_if)
+        nested_new_if = deepcopy(inline_if)
+        nested_new_if["bindings"][0]["formula"]["tex"] = r"P(x) \lor Q(x)"
+        nested_old_if["bindings"].append({"id": "k", "type": {
+            "tex": "R(x)", "references": ["x"]}})
+        nested_old_if["premises"].append(formula("R(x)", "x"))
+        nested_new_if["bindings"].append({"id": "k", "tex": "R(x)",
+                                           "formula": {"tex": "R(x)",
+                                                       "references": ["x"]}})
+        nested_old_if["body"]["body"]["children"] = [formula("S(y)", "y")]
+        nested_new_if["body"]["body"]["children"] = [formula("S(y)", "y")]
+        nested_old["body"]["premises"][0] = nested_old_if
+        nested_new["body"]["premises"][0] = nested_new_if
+        self.assertEqual(_scope_semantic_errors(nested_old, nested_new), [])
+        dropped_operand = deepcopy(nested_new)
+        dropped_operand["body"]["premises"][0]["bindings"][0]["formula"]["tex"] = "P(x)"
+        self.assertTrue(_scope_semantic_errors(nested_old, dropped_operand))
+        dropped_ref = deepcopy(nested_new)
+        dropped_ref["body"]["premises"][0]["bindings"][0]["formula"]["references"] = []
+        self.assertTrue(_scope_semantic_errors(nested_old, dropped_ref))
+        dropped_binder = deepcopy(nested_new)
+        dropped_binder["body"]["premises"][0]["bindings"].pop()
+        self.assertTrue(_scope_semantic_errors(nested_old, dropped_binder))
+        reordered_binders = deepcopy(nested_new)
+        reordered_binders["body"]["premises"][0]["bindings"].reverse()
+        self.assertTrue(_scope_semantic_errors(nested_old, reordered_binders))
+        changed_child = deepcopy(nested_new)
+        changed_child["body"]["premises"][0]["body"]["body"]["children"][0]["expr"]["tex"] = "T(y)"
+        self.assertTrue(_scope_semantic_errors(nested_old, changed_child))
+        plain_old, plain_new = deepcopy(nested_old), deepcopy(nested_new)
+        plain_old["body"]["premises"][0]["premises"] = []
+        plain_new["body"]["premises"][0]["premises"] = []
+        self.assertEqual(_scope_semantic_errors(plain_old, plain_new), [])
+        plain_new["body"]["premises"][0]["bindings"][0]["formula"]["references"] = ["y"]
+        self.assertTrue(_scope_semantic_errors(plain_old, plain_new))
+        reordered = deepcopy(new)
+        reordered["body"]["body"]["bindings"][0] = {"id": "x", "tex": "x\\in X"}
+        self.assertTrue(_scope_semantic_errors(old, reordered))
 
 
 def issue(gate: str, status: str, detail: str, target: str | None = None) -> dict:
@@ -2461,11 +2592,157 @@ def _compare_reference_literal(path: Path) -> dict:
 
 def _scope_labels(logical: Any) -> list[str]:
     labels: list[str] = []
-    while isinstance(logical, dict) and logical.get("kind") == "scope":
+    while isinstance(logical, dict) and logical.get("kind") in ("scope", "assumption"):
         label = logical.get("label")
         labels.append("Assume that" if label == "If" else label)
         logical = logical.get("body")
     return labels
+
+
+def _scope_tex_equal(old: Any, new: Any) -> bool:
+    """Ignore only independently tested, glyph-preserving layout hints."""
+    return (isinstance(old, str) and isinstance(new, str) and
+            (old == new or _physical_break_only(old, new) or
+             _paired_parenthesis_layout_only(old, new)))
+
+
+def _carried_propositions_match(old_scope: dict, new_scope: dict) -> bool:
+    """Verify an ordinary `If` whose premises moved into proof bindings."""
+    old_parts = old_scope.get("premises", [])
+    old_bindings = old_scope.get("bindings", [])
+    new_bindings = new_scope.get("bindings", [])
+    if (old_scope.get("label") != "If" or new_scope.get("kind") != "scope" or
+            not old_parts or new_scope.get("premises") or
+            len(old_parts) != len(old_bindings) or
+            len(old_bindings) != len(new_bindings)):
+        return False
+    for before, after in zip(old_bindings, new_bindings):
+        old_type = before.get("type") or {}
+        formula = after.get("formula")
+        if (before.get("id") != after.get("id") or
+                not isinstance(formula, dict) or
+                not _scope_tex_equal(old_type.get("tex"), formula.get("tex")) or
+                old_type.get("references", []) != formula.get("references", [])):
+            return False
+    return True
+
+
+def _premise_equivalent(old: Any, new: Any) -> bool:
+    """Compare one legacy/plan premise without transport keys or layout hints."""
+    if not isinstance(old, dict) or not isinstance(new, dict):
+        return False
+    kind = old.get("kind")
+    if kind == "formula" and new.get("kind") == "formula":
+        before, after = old.get("expr"), new.get("expr")
+        return (isinstance(before, dict) and isinstance(after, dict) and
+                _scope_tex_equal(before.get("tex"), after.get("tex")) and
+                before.get("references", []) == after.get("references", []))
+    if kind == "scope" and new.get("kind") in ("scope", "assumption"):
+        if old.get("label") != new.get("label"):
+            return False
+        before, after = old.get("bindings", []), new.get("bindings", [])
+        if len(before) != len(after):
+            return False
+        for left, right in zip(before, after):
+            left_tex = ((left.get("type") or {}).get("tex") if old.get("label") == "If"
+                        else left.get("bindingTex"))
+            if ((left.get("id") or "") != (right.get("id") or "") or
+                    not _scope_tex_equal(left_tex, right.get("tex"))):
+                return False
+            if old.get("label") == "If":
+                old_type = left.get("type") or {}
+                formula = right.get("formula")
+                if (not isinstance(formula, dict) or
+                        not _scope_tex_equal(old_type.get("tex"), formula.get("tex")) or
+                        old_type.get("references", []) != formula.get("references", [])):
+                    return False
+        left_parts, right_parts = old.get("premises", []), new.get("premises", [])
+        parts_equal = ((len(left_parts) == len(right_parts) and
+                        all(_premise_equivalent(left, right)
+                            for left, right in zip(left_parts, right_parts))) or
+                       _carried_propositions_match(old, new))
+        return (parts_equal and
+                _premise_equivalent(old.get("body"), new.get("body")))
+    if kind == "group" and new.get("kind") == "group":
+        left_parts, right_parts = old.get("children", []), new.get("children", [])
+        return (old.get("label") == new.get("label") and
+                old.get("role") == new.get("role") and
+                len(left_parts) == len(right_parts) and
+                all(_premise_equivalent(left, right)
+                    for left, right in zip(left_parts, right_parts)))
+    return False
+
+
+def _scope_semantic_errors(old_logical: Any, new_logical: Any) -> list[str]:
+    """Require the main quantified chain and converted assumptions to agree."""
+    errors: list[str] = []
+    level = 0
+    while isinstance(old_logical, dict) and old_logical.get("kind") == "scope":
+        if not isinstance(new_logical, dict) or new_logical.get("kind") not in ("scope", "assumption"):
+            errors.append(f"level {level}: missing scope or assumption")
+            break
+        label = old_logical.get("label")
+        if new_logical.get("label") != label:
+            errors.append(f"level {level}: {label!r} became {new_logical.get('label')!r}")
+            break
+        before = old_logical.get("bindings", [])
+        after = new_logical.get("bindings", [])
+        if not isinstance(before, list) or not isinstance(after, list) or len(before) != len(after):
+            errors.append(f"level {level}: binding count changed")
+            break
+        for position, (old_binding, new_binding) in enumerate(zip(before, after)):
+            if not isinstance(old_binding, dict) or not isinstance(new_binding, dict):
+                errors.append(f"level {level}: malformed binding {position}")
+                continue
+            old_tex = ((old_binding.get("type") or {}).get("tex") if label == "If"
+                       else old_binding.get("bindingTex"))
+            if not _scope_tex_equal(old_tex, new_binding.get("tex")):
+                errors.append(f"level {level}: binding {position} TeX changed")
+            old_id = old_binding.get("id")
+            if old_id and old_id != new_binding.get("id"):
+                errors.append(f"level {level}: binding {position} identity changed")
+            old_sources = old_binding.get("sources") or []
+            if old_sources:
+                original = new_binding.get("originalBinding") or {}
+                new_sources = original.get("sources") or []
+                if ([item.get("id") for item in old_sources] !=
+                        [item.get("id") for item in new_sources]):
+                    errors.append(f"level {level}: binding {position} source order changed")
+            if label == "If":
+                old_type = old_binding.get("type") or {}
+                formula = new_binding.get("formula")
+                if (not isinstance(formula, dict) or
+                        not _scope_tex_equal(old_type.get("tex"), formula.get("tex")) or
+                        old_type.get("references", []) != formula.get("references", [])):
+                    errors.append(f"level {level}: proof-binding formula {position} changed")
+        old_premises = old_logical.get("premises", [])
+        new_premises = new_logical.get("premises", [])
+        if not old_premises and new_premises:
+            errors.append(f"level {level}: unexpected new premises")
+        if new_logical.get("kind") == "assumption":
+            if label != "If" or not old_premises:
+                errors.append(f"level {level}: assumption has no authored premise group")
+            elif len(old_premises) != len(new_premises):
+                errors.append(f"level {level}: assumption premise count changed")
+            else:
+                for position, (old_part, new_part) in enumerate(zip(old_premises, new_premises)):
+                    if not _premise_equivalent(old_part, new_part):
+                        errors.append(f"level {level}: assumption premise {position} changed")
+        elif old_premises:
+            # An ordinary `If` may carry the complete proposition in each
+            # proof binding's formula. Legacy groups can show the same
+            # conjunction/alternatives as separate presentation nodes. The
+            # authoritative old binding type preserves the full proposition.
+            if not new_premises and _carried_propositions_match(old_logical, new_logical):
+                pass
+            elif len(old_premises) != len(new_premises) or any(
+                    not _premise_equivalent(before_part, after_part)
+                    for before_part, after_part in zip(old_premises, new_premises)):
+                errors.append(f"level {level}: scope premise changed")
+        old_logical = old_logical.get("body")
+        new_logical = new_logical.get("body")
+        level += 1
+    return errors
 
 
 def _compare_scope_translation(legacy: dict | Path, plan: dict,
@@ -2489,11 +2766,14 @@ def _compare_scope_translation(legacy: dict | Path, plan: dict,
         consumed = _scope_labels(after.get("displayBody"))
         if consumed[:len(labels)] != labels:
             errors.append(f"{index}:{before.get('name')} {labels!r} became {consumed!r}")
+        for error in _scope_semantic_errors(old_type.get("logical"), after.get("displayBody")):
+            errors.append(f"{index}:{before.get('name')} {error}")
     if not checked:
         return None, 0
     return issue("nested-scope-parity", "fail" if errors else "pass",
                  "; ".join(errors[:8]) if errors else
-                 f"Preserved {checked} real nested theorem scope prefixes", target), checked
+                 f"Preserved {checked} real nested theorem chains, ordered bindings, "
+                 "and complete assumption propositions/references", target), checked
 
 
 def _compare_ckn_inherited_view(plan_path: Path, legacy_path: Path) -> dict:
@@ -2675,7 +2955,14 @@ def _compare_navier_corrected_lambda(plan: dict, folder: Path | None = None) -> 
         r"r_{\mathrm{curl}}(a_{\psi}(a,\allowbreak \psi),\allowbreak s,"
         r"\allowbreak d,\allowbreak n,\allowbreak x)"
     )
-    if (not isinstance(tex, str) or tex.count(lambda_tex) != 1 or
+    # The native constructor layout may put only the field value on the next
+    # aligned row. Both spellings retain the identical authored lambda after
+    # the caption; no other TeX or mathematical normalization is permitted.
+    split_lambda_tex = lambda_tex.replace(
+        r"\mathit{amplitude}:=(n", r"\mathit{amplitude}:=\\&\quad (n")
+    visible_lambdas = [candidate for candidate in (lambda_tex, split_lambda_tex)
+                       if isinstance(tex, str) and tex.count(candidate) == 1]
+    if (not isinstance(tex, str) or len(visible_lambdas) != 1 or
             rhs.get("leanFallback") is not None or not rhs.get("fragments")):
         return issue(gate, "fail", "Amplitude lambda or curl correction is blank or incomplete", target)
     references: set[str] = set()
@@ -2719,7 +3006,8 @@ def _compare_navier_corrected_lambda(plan: dict, folder: Path | None = None) -> 
                         if event.get("kind") == "formula" and
                         str(event.get("path", "")).endswith("/displayBody/expr")]
             if (len(formulas) != 1 or not isinstance(formulas[0].get("tex"), str) or
-                    formulas[0]["tex"].count(lambda_tex) != 1 or
+                    len(visible_lambdas) != 1 or
+                    formulas[0]["tex"].count(visible_lambdas[0]) != 1 or
                     tex not in formulas[0]["tex"]):
                 return issue(gate, "fail", f"{fmt} consumer omitted the amplitude lambda", target)
     return issue(gate, "pass",

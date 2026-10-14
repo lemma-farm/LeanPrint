@@ -66,6 +66,8 @@ The `leanprint-tex` binary can also be run directly after the build:
 ./.lake/build/bin/leanprint-tex --help
 ```
 
+Native PDF provides declaration anchors but has no term-level host resolver; it does not bind semantic terms to PDF destinations. Browser navigation is configured per render instance.
+
 The Manual adapter's HTML output registers its own CSS through Verso. Static
 mathematics uses the host's KaTeX assets. For opt-in interactive declaration
 panels, build `web/dist/leanprint-runtime.js` from the repository root with:
@@ -104,7 +106,7 @@ On 2026-10-14 with Lean `v4.35.0-rc2`, the root `lake build` passed (25 jobs).
 The optional `leanprint-tex` target passed (304 jobs),
 `lake exe leanprint-tex --help` exited successfully, and both `lake exe` and
 the direct binary rendered the sample to byte-identical TeX and a byte-identical
-20-event trace. The full optional `LeanPrintVerso` library build also passed.
+20-event trace. The full optional `LeanPrintVerso` library build also passed at an earlier checkpoint. After the Core proof-witness repair (`1c03cb5`), the guarded native executable build, direct-binary strict sample and Unicode PDF checks passed again. These package checks do not substitute for the whole-output gates in [VALIDATION.md](VALIDATION.md).
 
 Those optional checks reused an already built LiveVerso dependency tree
 through a temporary path manifest rather than downloading another tree:

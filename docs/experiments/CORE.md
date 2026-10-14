@@ -249,3 +249,12 @@ Version 2 keeps `schema: 3` and emits `contractVersion: 2`, `title`, `assets`, `
 A read-only exact structural projection of the existing Navier version-1 JSON to this representation measured 282,549,262 bytes (269.46 MiB), a 60% reduction. This is a projection measurement; fresh Lean version-2 conversion and full rendering remain the authoritative integration checks.
 
 The remaining evidence tree is still large. A future normalized evidence archive could reduce repeated raw expression subtrees, but is separate from this bounded serialization fix; no provenance was removed to make the target fit.
+
+Quantifier introduction preserves `Binding.display` for every binding category,
+including proposition-valued witnesses subsequently used by dependent expressions.
+A private presentation-role choice distinguishes introductions from assumptions;
+it does not change the wire `role` classification (`hypothesis`/`parameter`) or
+factual `isProp`. Context and assumption policy still select proposition types.
+`tests/review/ProofWitnessScope.lean` exercises actual selection, export, bridge,
+validation, planning and canonical decoding with a named smoothness proof used via
+`hc.of_le`; negative controls reject the old type-only display and a missing binder.

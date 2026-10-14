@@ -39,6 +39,11 @@ const newSource = 'import LeanPrint.Compile\nimport LeanTeX.Builtins\n'
   + `#eval IO.sleep ${slowSleepMs}\n`
   + '@[tex] theorem liveNew (u : Nat) : u = u := rfl\n';
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const saveStatus = report => {
+  fs.mkdirSync(path.dirname(reportPath), {recursive: true});
+  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+};
+saveStatus({schema: 1, status: 'running', generatedAtUtc: new Date().toISOString()});
 let browser;
 try {
   await writeFile(sourcePath, diskSource);
@@ -162,9 +167,12 @@ try {
       katexErrors: finished.errors, browserErrors: pageErrors.length,
       declarations: finished.events.find(event => event.version === 2
         && event.event === 'math-current')?.declarationCount}};
-  fs.mkdirSync(path.dirname(reportPath), {recursive: true});
-  fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
+  saveStatus(report);
   console.log(JSON.stringify({report: reportPath, ...report.evidence}));
+} catch (error) {
+  saveStatus({schema: 1, status: 'fail', generatedAtUtc: new Date().toISOString(),
+    error: String(error)});
+  throw error;
 } finally {
   await browser?.close();
   await rm(scratch, {recursive: true, force: true});
