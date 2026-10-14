@@ -23,19 +23,33 @@ PINS = {
     "tests/ClassicalAnalysis.lean": "9d475c067dd330a292c4aeb5cbc8574aeacd553c12e91ccced302375d0350b48",
     "tests/ExplicitTypes.lean": "3ad6072dcb8d3f7b4f75c1d49df70badf48c0a07e454a2c003de764ea18200e5",
     "tests/FormulaGrouping.lean": "0cf0533d8cbd1866de79070f73e8e88b75c9c70739c86e140c7a503a13cfc90b",
+    "tests/LinearConstructions.lean": "a072a9ba21232337321e73ebcf0dac256958cd1db3baf0e731b5c6bc9145dfc7",
     "tests/Renderer.lean": "d782acc4430693acad612efe58db93cb40308339da510a55722ef69ab6154ac3",
     "tests/QuantifiedBounds.lean": "6b7d7747adedeebaf7ffc782a30d4ea3ad9a7b7bf0d17ab61cd4d2beb76627eb",
     "tests/Records.lean": "535af8ef9860b897a5f9b9e11be8e35794aaf09fbf337085201d1f949828913a",
     "tests/SpaceHierarchy.lean": "6e5ddecb06b04480c01e48af0f08f4de29a26f269ad39bac4df36ff3645c4f25",
+    "tests/TemplateGrouping.lean": "0688d0a1095a501a591016d6f4c91fe70bba0ef375ec8eb45df9143626aa345b",
     "tests/BasicStructures.lean": "056c3d8f68bee7b912a29dc25683a6976704e8e9a35b168a199af9f64a84b70c",
 }
 
 # New typed ingress/output shapes replace only the archived assertion boundary.
 # The mathematical expression on each line remains the exact captured source.
 MANUAL = {
+    "tests/AnalysisRelations.lean": [
+        (33, 'derivative }v', r'derivative }\\allowbreak\\;v',
+         "retain the same derivative variable after the reviewed discretionary line break"),
+    ],
+    "tests/AnalysisPresentationRepairs.lean": [
+        (91, 'run_elab do', 'elab "#repair_bounded_source " t:term : command => liftTermElabM do',
+         "elaborate the same bounded existential from authored term syntax so FB-06 source spans exist"),
+        (92, 'elabTerm (← `(term| ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ x : ℝ, t < x)) none',
+         'elabTerm t none', "retain the exact mathematical expression supplied to the source-backed command"),
+        (103, '\n', '#repair_bounded_source (∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ x : ℝ, t < x)\n\n',
+         "invoke source-backed presentation check on the frozen bounded expression"),
+    ],
     "tests/BasicStructures.lean": [
-        (114, 'Pi.single i (1 : ℝ) j', '(Pi.single i (1 : ℝ) : Fin 4 → ℝ) j',
-         "pin the intended constant-family codomain for current Mathlib elaboration"),
+        (114, 'Pi.single i (1 : ℝ) j', 'Pi.single (M := fun _ : Fin 4 => ℝ) i (1 : ℝ) j',
+         "name the current Mathlib family explicitly; kernel-equivalent to the old codomain adapter and preserves j=i"),
         (120, '#basic (ℝ →ᵇ ℝ)', 'open scoped BoundedContinuousFunction\n#basic (ℝ →ᵇ ℝ)',
          "open Mathlib's bounded-continuous-function notation locally at the assertion"),
     ],
@@ -44,6 +58,8 @@ MANUAL = {
          "typed visible fallback for an unregistered constant"),
     ],
     "tests/Renderer.lean": [
+        (127, r'2 \\cdot 3 + 7', r'2 \\cdot\\allowbreak\\; 3 + 7',
+         "retain the same multiplication with the reviewed physical break opportunity"),
         (215, 'contains "\\\\PrintUnsupported"', 'contains "\\\\LeanCode{LinearMap.trace"',
          "typed visible fallback retains the trace's Lean identity"),
         (246, 'contains "\\\\PrintUnsupported"',
@@ -58,6 +74,26 @@ MANUAL = {
     "tests/SpaceHierarchy.lean": [
         (77, 'groups.toList.map (·.tex)', 'groups.toList.map (·.tex.plain)',
          "typed Tex callback returns the plain string only at the test boundary"),
+        (88, 'check ``dependentGap ["E", "x"] ["real normed vector space"]', r'''check ``dependentGap [] ["real normed vector space"]
+  let (gap, _) ← ((LeanPrint.expression (← getConstInfo ``dependentGap).type).run {}).run {}
+  let gapTree := LeanPrint.Document.logicalTree gap
+  let gapBindings := (gapTree.getObjValAs? (Array Json) "bindings").toOption.getD #[]
+  unless gapBindings.size == 2 &&
+      (gapBindings[0]!.getObjValAs? String "name").toOption == some "E" &&
+      (gapBindings[1]!.getObjValAs? String "name").toOption == some "x" &&
+      (((gapBindings[1]!.getObjValAs? String "bindingTex").toOption.getD "").splitOn "x\\in E").length > 1 &&
+      (((gapBindings[0]!.getObjValAs? String "bindingTex").toOption.getD "").splitOn "real normed vector space").length == 1 &&
+      (((gapBindings[1]!.getObjValAs? String "bindingTex").toOption.getD "").splitOn "real normed vector space").length == 1 do
+    throwError "Dependent gap lost ordered E/x bindings or falsely consolidated a space: {gapTree}"''',
+         "the callback only consolidates spaces; the public logical export retains E then x across the dependency gap"),
+        (93, 'complex inner product space', 'complex inner-product space',
+         "match the reviewed grammatical label while preserving complex scalar and inner-product structure"),
+        (96, 'real inner product space', 'real inner-product space',
+         "match the reviewed grammatical label while preserving real scalar and inner-product structure"),
+    ],
+    "tests/TemplateGrouping.lean": [
+        (25, r'\\exp(x \\cdot y)', r'\\exp(x \\cdot\\allowbreak\\; y)',
+         "retain multiplication inside the authored template with its reviewed physical break opportunity"),
     ],
 }
 
@@ -129,9 +165,9 @@ def fb06_companion(name: str) -> tuple[bytes, dict]:
         escaped_new = json.dumps(new, ensure_ascii=False)[1:-1]
         candidates = [(old, new), (escaped_old, escaped_new)]
         matches = [(before, after) for before, after in candidates if line.count(before) == 1]
-        # An old fragment without a backslash matches either source form.
-        # Its replacement still needs the syntax of the enclosing Lean string.
-        if escaped_old == old and len(matches) == 2:
+        # A single backslash also occurs inside an escaped Lean string, so
+        # choose the complete spelling of that line's string literal.
+        if len(matches) == 2:
             matches = [matches[0] if 'r"' in line else matches[1]]
         if len(matches) != 1:
             raise ValueError(f"Expected fragment is absent or ambiguous: {name}:{case['line']}")

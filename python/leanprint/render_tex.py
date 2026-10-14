@@ -14,6 +14,19 @@ class RenderError(ValueError):
     pass
 
 
+def _same_json(left: Any, right: Any) -> bool:
+    """Compare JSON values without Python's bool == int shortcut."""
+    if type(left) is not type(right):
+        return False
+    if isinstance(left, dict):
+        return left.keys() == right.keys() and all(
+            _same_json(value, right[key]) for key, value in left.items())
+    if isinstance(left, list):
+        return len(left) == len(right) and all(
+            _same_json(a, b) for a, b in zip(left, right))
+    return left == right
+
+
 def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """Index existing block declaration objects without cloning or replanning.
 
@@ -22,7 +35,7 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """
     if plan.get('schema') != 3:
         raise RenderError('Expected LeanPrint plan schema 3')
-    if plan.get('contractVersion') not in (1, 2):
+    if type(plan.get('contractVersion')) is not int or plan['contractVersion'] not in (1, 2):
         raise RenderError('Unsupported LeanPrint plan contract version')
     if not isinstance(plan.get('blocks'), list):
         raise RenderError('Plan blocks must be an array')
@@ -40,7 +53,7 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
 
     visit(plan['blocks'])
     if plan['contractVersion'] == 1:
-        if not isinstance(plan.get('declarations'), list) or plan['declarations'] != declarations:
+        if not isinstance(plan.get('declarations'), list) or not _same_json(plan['declarations'], declarations):
             raise RenderError('Flat declaration index contradicts ordered blocks')
     elif 'declarations' in plan:
         raise RenderError('Contract version 2 must not serialize a duplicate declaration index')

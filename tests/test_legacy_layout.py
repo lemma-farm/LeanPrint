@@ -321,6 +321,44 @@ class LegacyLayoutPorts(unittest.TestCase):
         b = _binding(self.seed, 0, r"x \in X", "header-x")
         tex, _, _, _ = self.render(self.make(display=scope("There exists", [b], leaf("P(x)"))))
         self.assertRegex(tex, r"\\nobreak\s*\\begin\{PrintScope\}")
+        if self.native:
+            # Place the actual production TeX scope at the foot of a fresh
+            # page. A nonbreaking command after the header alone can still
+            # strand that header above the body on the next page.
+            header = r"\PrintRow{There exists}"
+            position = tex.index(header)
+            guard = max(tex.rfind(marker, max(0, position - 100), position)
+                        for marker in (r"\PrintScopeNeedspace", r"\Needspace{4\baselineskip}"))
+            scope_start = guard if guard >= 0 else position
+            scope_end = tex.index(r"\end{PrintScope}", position) + len(r"\end{PrintScope}")
+            preamble = tex[:tex.index(r"\begin{document}")]
+            stressed = (preamble + "\\begin{document}\n"
+                        "\\vspace*{0.95\\textheight}\n" +
+                        tex[scope_start:scope_end] + "\n\\end{document}\n")
+            folder = self.folder / "scope-page-boundary"
+            folder.mkdir(exist_ok=True)
+            source = folder / "scope-page-boundary.tex"
+            source.write_text(stressed, encoding="utf-8")
+            result = subprocess.run(
+                ["lualatex", "-interaction=nonstopmode", "-halt-on-error",
+                 f"-output-directory={folder}", str(source)],
+                cwd=ROOT, env=os.environ.copy(), capture_output=True, text=True,
+                timeout=120, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout[-2000:] + result.stderr[-1000:])
+            pdf = source.with_suffix(".pdf")
+            pdftotext = ROOT / ".local/tex-runtime/usr/bin/pdftotext"
+            extractor = str(pdftotext) if pdftotext.is_file() else "pdftotext"
+            extracted = subprocess.run([extractor, "-layout", str(pdf), "-"],
+                                       capture_output=True, text=True, check=False, timeout=30)
+            self.assertEqual(extracted.returncode, 0, extracted.stderr)
+            pages = extracted.stdout.split("\f")
+            headers = [i for i, page in enumerate(pages) if "There exists" in page]
+            bodies = [i for i, page in enumerate(pages)
+                      if re.search(r"P\s*\(\s*x\s*\)", page)]
+            self.assertEqual(len(headers), 1, pages)
+            self.assertEqual(len(bodies), 1, pages)
+            self.assertEqual(headers, bodies,
+                             "The existential header and first formula split across pages")
 
     def test_lean_identity_and_data_field_names_are_blue(self):
         tex, _, _, _ = self.render(single_declaration(self.seed, "structure"))
@@ -397,6 +435,41 @@ class LegacyLayoutPorts(unittest.TestCase):
         if self.native:
             self.assertTrue(pdf.startswith(b"%PDF-"))
             self.assertNotIn("Overfull", log)
+            plan = self.make(doc="Section's first declaration has a measured description. " * 12)
+            title = plan["blocks"][0]["value"]["title"]
+            section = deepcopy(self.seed["blocks"][0])
+            section["title"] = "Boundary section marker"
+            section["children"] = plan["blocks"]
+            plan["blocks"] = [section]
+            section_tex, _, _, _ = self.render(plan, pdf=True)
+            stressed = section_tex.replace(
+                r"\begin{document}",
+                "\\begin{document}\n\\vspace*{0.78\\textheight}", 1)
+            folder = self.folder / "section-page-boundary"
+            folder.mkdir(exist_ok=True)
+            source = folder / "section-page-boundary.tex"
+            source.write_text(stressed, encoding="utf-8")
+            result = subprocess.run(
+                ["lualatex", "-interaction=nonstopmode", "-halt-on-error",
+                 f"-output-directory={folder}", str(source)],
+                cwd=ROOT, env=os.environ.copy(), capture_output=True, text=True,
+                timeout=120, check=False)
+            self.assertEqual(result.returncode, 0,
+                             result.stdout[-2000:] + result.stderr[-1000:])
+            pdftotext = ROOT / ".local/tex-runtime/usr/bin/pdftotext"
+            extractor = str(pdftotext) if pdftotext.is_file() else "pdftotext"
+            extracted = subprocess.run(
+                [extractor, "-layout", str(source.with_suffix(".pdf")), "-"],
+                capture_output=True, text=True, check=False, timeout=30)
+            self.assertEqual(extracted.returncode, 0, extracted.stderr)
+            pages = extracted.stdout.split("\f")
+            section_pages = [i for i, page in enumerate(pages)
+                             if "Boundary section marker" in page]
+            title_pages = [i for i, page in enumerate(pages) if title in page]
+            self.assertEqual(len(section_pages), 1, pages)
+            self.assertEqual(len(title_pages), 1, pages)
+            self.assertEqual(section_pages, title_pages,
+                             "Section heading and first declaration title split across pages")
 
     def test_description_precedes_identity_and_context(self):
         tex, _, _, _ = self.render(self.make(doc="Description precedes identity."))

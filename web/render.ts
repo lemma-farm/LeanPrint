@@ -10,7 +10,7 @@ export {declarationsOf, PlanContractError as RenderError} from './plan.ts';
 export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
 export type MathRenderer = (tex: string, display: boolean, macros: Record<string, string>,
   allowedReferenceIds?: ReadonlySet<string>, allowStop?: boolean,
-  allowedHrefs?: ReadonlySet<string>) => string;
+  allowedHrefs?: ReadonlySet<string>, allowedFragmentMarkers?: ReadonlyMap<string, string>) => string;
 export interface RenderOptions {
   renderMath: MathRenderer;
   css?: string;
@@ -35,10 +35,13 @@ function safeHref(value: string): string {
 /** Encode only vetted structured fragments; no source TeX annotation parsing. */
 export function referenceTex(fragments: any[],
   resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined,
-  context: NavigationContext = {}): {tex: string; plain: string; ids: Set<string>; hasStop: boolean; hrefs: Set<string>} {
+  context: NavigationContext = {}): {tex: string; plain: string; ids: Set<string>;
+    markers: Map<string, string>; hasStop: boolean; hrefs: Set<string>} {
   const ids = new Set<string>();
+  const markers = new Map<string, string>();
   const hrefs = new Set<string>();
   const links = new Map<any, string | null>();
+  const ordinals = new Map<any, string>();
   let hasStop = false;
   const scan = (items: any[]): void => {
     for (const item of items) {
@@ -50,6 +53,9 @@ export function referenceTex(fragments: any[],
         if (typeof id !== 'string' || !/^[0-9_]+$/.test(id))
           throw new RenderError('Invalid structured reference ID');
         ids.add(id);
+        const ordinal = String(markers.size);
+        markers.set(ordinal, id);
+        ordinals.set(item, ordinal);
         const href = resolveLink?.(item.target as NavigationTarget, context);
         links.set(item, href == null ? null : safeHref(href));
         scan(item.children);
@@ -86,7 +92,7 @@ export function referenceTex(fragments: any[],
         const href = links.get(item) ?? null;
         const boundary = hasOwnershipBoundary(item.children);
         const child = visit(item.children, boundary ? href : null);
-        const wrapped = `\\htmlData{lean-ref=${id}}{${child.tex}}`;
+        const wrapped = `\\htmlData{lean-ref=${id},lean-frag=${ordinals.get(item)}}{${child.tex}}`;
         tex += href && !boundary ? link(href, wrapped) : wrapped;
         plain += child.plain;
       } else if (item?.kind === 'group' && Array.isArray(item.children)) {
@@ -103,7 +109,7 @@ export function referenceTex(fragments: any[],
     }
     return {tex, plain};
   };
-  return {...visit(fragments), ids, hasStop, hrefs};
+  return {...visit(fragments), ids, markers, hasStop, hrefs};
 }
 
 /** A renderer never follows expr arguments or reinterprets a connective. */
@@ -157,7 +163,7 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
       if (reference && reference.plain !== partTex)
         throw new RenderError(`Reference fragments do not match formula TeX at ${path}`);
       const rendered = options.renderMath(reference?.tex ?? partTex, partDisplay, {...currentMacros},
-        reference?.ids, reference?.hasStop, reference?.hrefs);
+        reference?.ids, reference?.hasStop, reference?.hrefs, reference?.markers);
       return fragments ? `<${tag} class="math-with-fragments"${fragments}${contextAttribute}>${rendered}</${tag}>` : rendered;
     };
     if (equation) return `<div class="equation-parts">${renderPart(equation.lhs, false)}<span class="equation-sign">${options.renderMath('\\mathrel{:=}', false, {...currentMacros})}</span>${renderPart(equation.rhs, false)}</div>`;
@@ -286,4 +292,4 @@ export function renderPlan(plan: any, options: RenderOptions): RenderResult {
   return {html, trace};
 }
 
-const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field.field-inline{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:1 1 auto;min-width:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;
+const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-document h1,.declaration-heading h2{overflow-wrap:anywhere}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field.field-inline{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:1 1 auto;min-width:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;

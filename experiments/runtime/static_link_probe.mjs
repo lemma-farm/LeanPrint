@@ -10,17 +10,18 @@ const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 if (!process.env.KATEX_MODULE) throw new Error('Set KATEX_MODULE to an installed KaTeX JS file');
 const katex = require(process.env.KATEX_MODULE);
-const ref = (id, tex) => ({kind: 'reference', target: {id, declaration: `Example.${id}`},
+const ref = (id, tex, occurrence = null) => ({kind: 'reference',
+  target: {id, declaration: `Example.${id}`, occurrence},
   children: [{kind: 'text', tex}]});
 const d = {id: 'Example.equal', occurrenceKey: 'document/0/Example.equal',
   name: 'Example.equal', title: 'Equal', kind: 'theorem', doc: '', hasSorry: false,
   htmlMacros: {}, signature: null, contextRows: [], displayBody: {kind: 'formula',
     expr: {tex: 'x=x', fragments: [{kind: 'reference', target: {id: '1', declaration: 'Eq'},
-      children: [ref('2', 'x'), {kind: 'text', tex: '='}, ref('2', 'x')]}]}}};
+      children: [ref('2', 'x', 1), {kind: 'text', tex: '='}, ref('2', 'x', 2)]}]}}};
 const plan = {schema: 3, contractVersion: 1, title: 'Static links', assets: {htmlMacros: {}},
   blocks: [{kind: 'declaration', value: d}], declarations: [d]};
 const {html} = renderPlan(plan, {renderMath: katexRenderer(katex),
-  resolveLink: target => `https://example.test/${target.id}`});
+  resolveLink: target => `https://example.test/${target.id}/${target.occurrence ?? 0}`});
 
 const browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
 try {
@@ -38,10 +39,10 @@ try {
       children: children.map(node => node.closest('a')?.getAttribute('href') ?? null)};
   });
   assert.deepEqual(links, {errors: 0, nestedAnchors: 0,
-    operator: 'https://example.test/1',
-    children: ['https://example.test/2', 'https://example.test/2']});
-  await Promise.all([page.waitForURL('https://example.test/1'),
-    page.locator('.katex .mrel').click()]);
+    operator: 'https://example.test/1/0',
+    children: ['https://example.test/2/1', 'https://example.test/2/2']});
+  await Promise.all([page.waitForURL('https://example.test/2/2'),
+    page.locator('[data-lean-ref="2"]').last().click()]);
   assert.equal(await page.locator('h1').textContent(), 'Native link reached');
   console.log(JSON.stringify({javaScriptEnabled: false, links, nativeNavigation: page.url()}));
   await context.close();

@@ -300,7 +300,7 @@ def_latex_binop GE.ge " \\geq " 50 .none
 
 def_latex_binop HAdd.hAdd " + " 65 .left
 def_latex_binop HSub.hSub " - " 65 .left
-def_latex_binop HMul.hMul " \\cdot " 70 .left
+def_latex_binop HMul.hMul " \\cdot\\allowbreak\\; " 70 .left
 
 /-- Render equalities between propositions as an iff. -/
 latex_pp_app_rules (const := Eq)

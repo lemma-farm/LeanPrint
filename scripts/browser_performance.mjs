@@ -31,8 +31,12 @@ const largeName = path.basename(largePath) === 'plan.json'
 const reportPath = path.resolve(process.argv[4] || path.join(projectRoot, 'output/acceptance/browser/performance.json'));
 const sourcePath = path.resolve(process.argv[5] || path.join(projectRoot,
   'tests/corpus/analysisdefs/targets/NavierStokes.lean'));
+const smallSourcePath = process.env.LEANPRINT_BROWSER_PERFORMANCE_SMALL_SOURCE
+  ? path.resolve(process.env.LEANPRINT_BROWSER_PERFORMANCE_SMALL_SOURCE) : null;
 const snapshotPath = path.join(projectRoot,
   'tests/corpus/liveverso/benchmarks/fixtures/navier-stokes/NavierStokes.lean');
+const expandedSourcePath = path.join(projectRoot,
+  '.local/migration-source/AnalysisDefsTargets/NavierStokes.lean');
 const bundlePath = path.join(projectRoot, 'web/dist/leanprint-runtime.js');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 async function hashFile(file) {
@@ -41,6 +45,11 @@ async function hashFile(file) {
   return digest.digest('hex');
 }
 const sourceEvidence = name => {
+  if (name === 'small' && smallSourcePath && fs.existsSync(smallSourcePath)) {
+    const bytes = fs.readFileSync(smallSourcePath);
+    return {source: {path: path.relative(projectRoot, smallSourcePath),
+      bytes: bytes.length, sha256: hash(bytes)}};
+  }
   if (name !== largeName) return {};
   const result = {};
   if (fs.existsSync(sourcePath)) {
@@ -51,6 +60,11 @@ const sourceEvidence = name => {
   if (name === 'navier' && fs.existsSync(snapshotPath)) {
     const bytes = fs.readFileSync(snapshotPath);
     result.sourceSnapshot = {path: path.relative(projectRoot, snapshotPath),
+      bytes: bytes.length, sha256: hash(bytes)};
+  }
+  if (name === 'navier' && fs.existsSync(expandedSourcePath)) {
+    const bytes = fs.readFileSync(expandedSourcePath);
+    result.expandedSource = {path: path.relative(projectRoot, expandedSourcePath),
       bytes: bytes.length, sha256: hash(bytes)};
   }
   return result;
@@ -178,7 +192,9 @@ async function measure(page, pageErrors, expectedDeclarations, bundleLoadWallMs 
 }
 
 try {
-  for (const [name, inputPath] of [['small', smallPath], [largeName, largePath]]) {
+  const cases = process.env.LEANPRINT_BROWSER_PERFORMANCE_SMALL_ONLY === '1'
+    ? [['small', smallPath]] : [['small', smallPath], [largeName, largePath]];
+  for (const [name, inputPath] of cases) {
     if (!fs.existsSync(inputPath)) {
       report.cases[name] = {status: 'missing', path: inputPath,
         detail: 'Canonical plan has not been generated', ...sourceEvidence(name)};
@@ -194,8 +210,9 @@ try {
       freshContext: {runs: cold}, reusedContext: {runs: warm}};
     writeReport();
     for (let i = 0; i < 3; i++) {
-      const context = await browser.newContext({viewport: {width: 1200, height: 900}});
+      let context;
       try {
+        context = await browser.newContext({viewport: {width: 1200, height: 900}});
         const {page, pageErrors, bundleLoadWallMs} = await setup(context);
         const fetched = await fetchPlan(page, name);
         if (input.schema === undefined) Object.assign(input, {schema: fetched.schema,
@@ -206,14 +223,25 @@ try {
         cold.push({iteration: i + 1, ...await measure(page, pageErrors,
           input.declarations, bundleLoadWallMs, fetched)});
       } catch (error) { cold.push({iteration: i + 1, status: 'fail', error: String(error)}); }
-      finally { await context.close(); }
+      finally {
+        if (context) {
+          try { await context.close(); }
+          catch (error) { cold.push({iteration: i + 1, status: 'cleanup-failed', error: String(error)}); }
+        }
+      }
       report.cases[name].freshContext.summary = summarize(cold);
       writeReport();
     }
-    const context = await browser.newContext({viewport: {width: 1200, height: 900}});
+    let context;
     try {
+      context = await browser.newContext({viewport: {width: 1200, height: 900}});
       const {page, pageErrors, bundleLoadWallMs} = await setup(context);
       const fetched = await fetchPlan(page, name);
+      if (input.schema === undefined) Object.assign(input, {schema: fetched.schema,
+        contractVersion: fetched.contractVersion, declarations: fetched.declarations});
+      if (fetched.schema !== input.schema || fetched.contractVersion !== input.contractVersion
+          || fetched.declarations !== input.declarations)
+        throw new Error('Reused context parsed inconsistent plan metadata');
       const warmup = await measure(page, pageErrors, input.declarations, bundleLoadWallMs, fetched);
       report.cases[name].reusedContext.warmup = warmup;
       writeReport();
@@ -228,11 +256,22 @@ try {
     } catch (error) {
       report.cases[name] = {status: 'fail', input, freshContext: {runs: cold,
         summary: summarize(cold)}, error: String(error)};
-    } finally { await context.close(); }
+    } finally {
+      if (context) {
+        try { await context.close(); }
+        catch (error) {
+          report.cases[name].status = 'fail';
+          report.cases[name].cleanupError = String(error);
+        }
+      }
+    }
     writeReport();
     process.stdout.write(`${name}: ${report.cases[name].status}\n`);
   }
-} finally { await browser.close(); server.close(); }
+} finally {
+  try { await browser.close(); }
+  finally { server.close(); }
+}
 
 writeReport();
 process.stdout.write(`${reportPath}\n`);

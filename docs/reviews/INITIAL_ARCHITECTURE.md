@@ -10,7 +10,7 @@ Paths are relative to the repository root. Line references identify the initial 
 
 ### IA-01 [P1] Mathematical instances disappear from formulas and evidence
 
-**Latest status:** NORM PATH VERIFIED; BROADER INSTANCE FIDELITY OPEN — see current G-01 custom inner-product failure. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
+**Latest status:** REPAIRED AND INDEPENDENTLY VERIFIED at the final-printer boundary, including custom/local/imported instances; full-output acceptance tracked separately. See the [current recheck](ARCHITECTURE_RECHECK.md); evidence below is historical.
 
 **Initial evidence:** `packages/mathlib/LeanPrint/Mathematics.lean:613–630` filters application arguments through `explicitArgs`, then renders `Norm.norm` using only its operand and carrier. `LeanPrint/Export.lean:182` excludes instance arguments from full expression export.
 

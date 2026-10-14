@@ -74,7 +74,8 @@ def compiler_fingerprint() -> str:
              ROOT / "scripts/validation_environment.py",
              ROOT / "scripts/run_corpus.py",
              ROOT / "tests/test_legacy_behaviors.py", ROOT / "python/leanprint/render_tex.py",
-             ROOT / "tests/test_legacy_layout.py", ROOT / "packages/verso/Main.lean",
+             ROOT / "tests/test_legacy_layout.py", ROOT / "tests/test_native_pagination.py",
+             ROOT / "packages/verso/Main.lean",
              ROOT / "tests/HeldOut.lean",
              MANIFEST, ROOT / "tests/corpus/python_migration.json",
              PLAN_PROBE, INVALID_TEMPLATE, COMPANION_GENERATOR, FB06_LEDGER,
@@ -162,18 +163,22 @@ def run_lean_fixture(row: dict, timeout: int) -> dict:
 
 
 EXPECTED_OLD_DIAGNOSTICS = {
-    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times", "Lost bounded existential"],
-    "AnalysisRelations.lean": ["Expected (-\\infty,1)"],
+    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times"],
+    "AnalysisRelations.lean": ["Expected derivative }v", "Expected (-\\infty,1)"],
     "BasicStructures.lean": ["Application type mismatch", "elaboration function for `Mathlib.Tactic.superscriptTerm`", "Expected C_b"],
     "ClassicalAnalysis.lean": ["Expected \\int_{2}^{1}", "Expected [\\min(2,1),\\max(2,1)]"],
-    "ExplicitTypes.lean": ["Expected \\mapsto x + 1"],
+    "ExplicitTypes.lean": ["Expected 0_{(\\mathbb{N})}", "Expected \\mapsto n",
+                            "Expected \\mapsto x + 1"],
     "FormulaGrouping.lean": ["Expected [0,1)", "Expected [0,1]"],
+    "LinearConstructions.lean": ["Expected \\operatorname{inv}_{\\mathrm{or}\\,0}(0_"],
     "QuantifiedBounds.lean": ["Assumption consumer was not given its scoped condition",
                               "Nested quantified assumption lost its canonical tree"],
     "Records.lean": ["Expected PrintUnsupported"],
-    "Renderer.lean": ["Expected 2\\,e_{0}", "Expected \\PrintUnsupported", "Expected \\PrintUnsupported"],
+    "Renderer.lean": ["Expected 2\\,e_{0}", "Expected 2 \\cdot 3 + 7", "Expected \\mapsto X",
+                      "Expected \\PrintUnsupported", "Expected \\PrintUnsupported"],
     "SpaceHierarchy.lean": ["Type mismatch", "(kernel) declaration has metavariables",
                              "Failed to find LCNF signature", "elaboration function for", "elaboration function for"],
+    "TemplateGrouping.lean": ["Expected \\exp(x \\cdot y)"],
 }
 
 
@@ -324,7 +329,10 @@ def bridge_plans(timeout: int, ready: dict[str, bool]) -> list[dict]:
                 target = OUTPUT / "corpus-plan" / (name + ".json")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
-                rows.append({"fixture": name, "status": "pass", "declarations": len(plan.get("declarations", [])),
+                if str(ROOT / "python") not in sys.path:
+                    sys.path.insert(0, str(ROOT / "python"))
+                from leanprint.render_tex import declarations_of
+                rows.append({"fixture": name, "status": "pass", "declarations": len(declarations_of(plan)),
                              "output": str(target.relative_to(ROOT))})
             except (subprocess.TimeoutExpired, ValueError) as exc:
                 rows.append({"fixture": name, "status": "fail", "detail": str(exc)})
@@ -395,14 +403,15 @@ def python_port(timeout: int, selector: str) -> dict:
     return {"status": status, "detail": detail, "log": str(log.relative_to(ROOT))}
 
 
-def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
-    """Exercise all frozen layout cases with the production native Verso CLI."""
-    source = ROOT / "tests/test_legacy_layout.py"
+def native_unittest_port(timeout: int, seed_fresh: bool, filename: str,
+                         module: str, expected_count: int, log_name: str) -> dict:
+    """Run a strict native TeX/PDF suite with a fresh held-out plan."""
+    source = ROOT / "tests" / filename
     seed = OUTPUT / "heldout-plan.json"
     if not source.is_file() or not seed.is_file() or not seed_fresh:
-        return {"status": "blocked", "detail": "Native layout test or fresh schema-3 held-out seed unavailable"}
+        return {"status": "blocked", "detail": "Native test or fresh schema-3 held-out seed unavailable"}
     prerequisite = run([sys.executable, str(ROOT / "scripts/build.py"),
-                        "LeanPrintVerso.RenderTeX"], timeout=timeout)
+                        str(ROOT / "packages/verso/Main.lean")], timeout=timeout)
     if prerequisite.returncode:
         return {"status": classify_failure(prerequisite.stdout),
                 "detail": "Native Verso renderer compilation failed",
@@ -416,25 +425,39 @@ def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
     env["LEANPRINT_NATIVE_COMMAND"] = json.dumps(
         ["lean", "--run", str(ROOT / "packages/verso/Main.lean")])
     env.pop("LEANPRINT_LAYOUT_ORACLE", None)
-    command = [sys.executable, "-m", "unittest", "discover", "-s", "tests",
-               "-p", "test_legacy_layout.py", "-v"]
+    command = [sys.executable, "-m", "unittest", "-v", module]
     try:
         result = run(command, timeout=timeout, env=env)
         output = result.stdout
         ran = re.search(r"Ran (\d+) tests? in", output)
         count = int(ran.group(1)) if ran else 0
-        status = "pass" if result.returncode == 0 and count == 25 and "skipped=" not in output else (
+        status = "pass" if (result.returncode == 0 and count == expected_count and
+                            "skipped=" not in output and "expected failures=" not in output) else (
             "blocked" if count == 0 and "BLOCKED:" in output else "fail")
-        detail = f"exit {result.returncode}; native tests run={count}/25"
+        detail = f"exit {result.returncode}; native tests run={count}/{expected_count}"
     except subprocess.TimeoutExpired as exc:
         output = exc.stdout or b""
         if isinstance(output, bytes):
             output = output.decode(errors="replace")
         status, detail = "fail", f"timed out after {timeout}s"
-    log = OUTPUT / "corpus-python-native-layout.log"
+    log = OUTPUT / log_name
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(output)
     return {"status": status, "detail": detail, "log": str(log.relative_to(ROOT))}
+
+
+def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
+    """Exercise all 25 frozen layout ports through the production native CLI."""
+    return native_unittest_port(timeout, seed_fresh, "test_legacy_layout.py",
+                                "tests.test_legacy_layout.LegacyLayoutPorts", 25,
+                                "corpus-python-native-layout.log")
+
+
+def native_pagination_port(timeout: int, seed_fresh: bool) -> dict:
+    """Exercise two separate, measured section-heading pagination regressions."""
+    return native_unittest_port(timeout, seed_fresh, "test_native_pagination.py",
+                                "tests.test_native_pagination.NativePaginationTests", 2,
+                                "corpus-python-native-pagination.log")
 
 
 def main() -> int:
@@ -465,6 +488,7 @@ def main() -> int:
               "bridgePlans": [], "planProbe": None,
               "invalidTemplate": None, "pythonPort": None, "pythonSource": None,
               "pythonImplications": None, "pythonSecurity": None, "pythonLayout": None,
+              "nativePagination": None,
               "compilerSourceStartSha256": compiler_fingerprint(),
               "typescriptHostTests": {"status": "not-run", "count": 65,
                   "reason": "Original TypeScript tests import the separate LiveVerso host application; web-renderer ports require their own adapter."}}
@@ -513,6 +537,8 @@ def main() -> int:
             result["pythonSecurity"] = python_port(args.timeout, "SecurityAdapterPorts")
             result["pythonLayout"] = python_layout_port(
                 args.timeout, bool(result["heldoutExample"] and result["heldoutExample"].get("freshOutput")))
+            result["nativePagination"] = native_pagination_port(
+                args.timeout, bool(result["heldoutExample"] and result["heldoutExample"].get("freshOutput")))
     except KeyboardInterrupt:
         interrupted = True
         result["interrupted"] = True
@@ -535,6 +561,8 @@ def main() -> int:
         rows.append(result["pythonSecurity"])
     if result["pythonLayout"]:
         rows.append(result["pythonLayout"])
+    if result["nativePagination"]:
+        rows.append(result["nativePagination"])
     counts = {status: sum(row["status"] == status for row in rows)
               for status in ("pass", "fail", "blocked", "superseded")}
     full_scope = not args.only and not args.skip_lean and not args.skip_python
@@ -542,7 +570,7 @@ def main() -> int:
         counts["blocked"] += 1
         result["scope"] = "partial: interrupted or full 35-fixture, fresh HeldOut, invalid-template, five-bridge/Python and native-layout gate was not requested"
     else:
-        result["scope"] = "all 35 original Lean fixtures and hash-pinned companions, CKN and HeldOut examples, invalid-template rejection, five bridge plans, Python and native layout ports"
+        result["scope"] = "all 35 original Lean fixtures and hash-pinned companions, CKN and HeldOut examples, invalid-template rejection, five bridge plans, Python ports, native layout and pagination suites"
     result["compilerSourceEndSha256"] = compiler_fingerprint()
     if result["compilerSourceStartSha256"] != result["compilerSourceEndSha256"]:
         counts["fail"] += 1

@@ -322,7 +322,8 @@ class LegacyBehaviorPorts(unittest.TestCase):
         """Port of test_document.GenericRenderer.test_expansion_keeps_definition_signature."""
         declaration = desc(self.renderer, "ExpandedWeighted")
         self.assertEqual(declaration["lhs"]["tex"].replace(r"\allowbreak", ""), "W(a, b)")
-        self.assertEqual(declaration["body"]["expr"]["tex"], r"2 \cdot a + b")
+        # The physical break after multiplication preserves the same expanded formula.
+        self.assertEqual(declaration["body"]["expr"]["tex"], r"2 \cdot\allowbreak\; a + b")
 
     def test_unannotated_theorem_name_is_not_mathematical_notation(self):
         """Port of test_document.GenericRenderer.test_unannotated_theorem_name_is_not_mathematical_notation."""

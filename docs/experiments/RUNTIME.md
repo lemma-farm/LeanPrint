@@ -69,9 +69,13 @@ physical geometry rule must also hold in the native Lean/Verso TeX emitter.
 
 Static HTML can contain all canonical declarations, headings, source text,
 and pre-rendered KaTeX with bundled local CSS/fonts. PDF can print the same
-plan with TeX's page-aware typography. Reference clicks, editor positions,
-and live diagnostics need an interactive host and optional reference metadata;
-they are not required to render the semantic document. Source-version,
+plan with TeX's page-aware typography. The browser mount can bind typed term
+targets to per-instance host callbacks or ordinary static `href`s when a host
+supplies destinations. The current native Generic/TeX/PDF projection retains
+the same formula content but does not emit term-level hyperlinks or invoke a
+term resolver; the Verso Manual opt-in panel gets that behavior by mounting
+the browser renderer. Editor positions and live diagnostics likewise need an
+interactive host; none is required to render the semantic document. Source-version,
 generation, selected declaration, cancellation and stale-result rejection
 belong in a live transport envelope around plan requests/results, not in
 the durable plan. LiveVerso already checks document version and selection
@@ -157,19 +161,33 @@ registered `\LeanCode` as a declaration-scoped asset: its grouped fallback
 stays one math expression with three stop boundaries. The same probe clicks
 two visually identical `x` constants extracted from Lean and receives
 different `PrinterIntegration.leftX` and `PrinterIntegration.rightX` targets.
-It also clicks the shadowed local binders and receives separate `_uniq.1802`
-and `_uniq.1801` identities.
+It also clicks the shadowed local binders and receives separate `_uniq.2263`
+and `_uniq.2264` identities in the latest extracted plan.
 `experiments/runtime/static_link_probe.mjs` renders the same typed-link
 mechanism to standalone KaTeX HTML, disables page JavaScript in Chromium,
-then follows the parent `=` operator's ordinary anchor to a locally fulfilled
-URL. Child `x` anchors retain their separate destination with no nested
-anchors. Parent-owned TeX command fragments that cannot be independently
+then follows the second `x` occurrence's ordinary anchor to a locally
+fulfilled URL. Both same-ID `x` occurrences retain separate typed destinations
+and the parent `=` retains its own link, with no nested anchors.
+`experiments/runtime/repeated_occurrence_probe.mjs` mounts a v2 plan in two
+independent browser hosts: the same semantic ID twice in one formula has
+separate structural marker ordinals, typed occurrences, links, preview and
+activation callbacks. A default host invents no destination.
+`experiments/runtime/extracted_occurrence_probe.mjs` repeats that check on
+the fresh Lean-extracted `PrinterIntegration.repeated` plan: the two visible
+`x` references share binder ID `_uniq.2241` but have typed occurrences 5 and
+6. Chromium routed each marker to its own URL and callback in two independent
+hosts; the default host had no URL, and all three had zero KaTeX errors.
+TeX command fragments that cannot be independently
 wrapped stay callback-only in interactive mounts; `web/README.md` records
 that bounded hyperlink limitation.
-This establishes a
-working per-instance host
-contract; it does not implement a graph or require an editor in the standalone
-document.
+In the Navier plan, two explicit generated-Lean fallback fragments contain
+`\\char953{}` for the binder `ι`. Installed KaTeX reports one text-mode font
+metrics warning per fragment, but isolated Chromium rendered the glyph with
+zero KaTeX errors. It uses a fallback font rather than matching the surrounding
+monospaced code exactly; the final narrow/wide review captures both regions
+to check for overlap. No glyph-specific mathematics substitution is applied.
+This establishes a working per-instance host contract; it does not implement
+a graph or require an editor in the standalone document.
 
 The actual live compiler/client integration produced an accepted unsaved
 schema-3 plan at `output/acceptance/live-plan.json` for source hash
@@ -182,6 +200,19 @@ with its declaration context, and observed zero KaTeX errors or nested links.
 This is an unsaved-buffer compiler/client/browser chain; a production editor
 host and source-range-to-editor-URI navigation remain separate integration
 work.
+
+The bounded host-composition probe `experiments/runtime/live_host_probe.mjs`
+also passed against the coordinated built Lean compiler. It uses actual
+unsaved stdin snapshots through `createLeanCompiler` and `LivePlanClient`,
+while host-supplied prose updates independently. On an edit with a deliberate
+`#eval IO.sleep 1200`, new prose was assigned synchronously in 0.1 ms. At
+the first browser frame (14.5 ms), the prior mathematical view was still
+visible and explicitly marked stale for version 2. The newly compiled math
+became current at 2182.3 ms browser time (2198.71 ms wall); the on-disk source
+was unchanged, and Chromium reported zero KaTeX or page errors. The report
+`output/acceptance/browser/live-host.json` pins both source snapshots,
+dependency fingerprint and browser bundle hashes. This demonstrates host
+composition with real Lean latency, not a Verso prose parser or full editor.
 
 ## Browser timing evidence
 
@@ -196,17 +227,28 @@ and CDP-inclusive wall time. It checkpoints each attempt, including failures.
 Fresh contexts reuse one browser process and possibly warm OS caches; none of
 these numbers include Lean compilation, live transport, or editor startup.
 
-An interim run on the current five-declaration Core sample and actual
+An interim run on the then-current five-declaration Core sample and actual
 14-declaration printer-integration plan passed all 16 measured mounts. The
-printer plan has a 1,277,222-byte input and median mount/visible times of
+printer plan in that report had a 1,277,222-byte input and median mount/visible times of
 61.2/141.7 ms in fresh contexts and 20.0/53.0 ms in the reused context in
 the latest run. These are observed values under current machine load, not a
 latency guarantee. The
 machine-readable run, individual values and hashes are at
-`output/acceptance/browser/performance-printer.json`. The default Navier run
-currently records its plan as missing in
-`output/acceptance/browser/performance.json`; no Navier timing claim is made
-until `output/targets/navier-stokes/plan.json` exists.
+`output/acceptance/browser/performance-printer.json`. That historical report
+predates the final Navier contract; no Navier timing claim follows from it.
+
+The source-extracted schema-3 v2 printer Integration plan was measured again
+after the compact contract and latest browser bundle. Its 391,088-byte plan
+has SHA-256 `c1cbb4aa8c3cd2d203c5084507ea945a3bbc03181ade744a4eababdffb4e24d1`;
+the 2,254-byte `tests/printer_structure/Integration.lean` source has SHA-256
+`2bb2b94bc68a84213bb1421a76a146d6d5d7ad54a3cbaf73b210baecd18d77db`.
+All three fresh Chromium contexts, the warmup and five reused-context mounts
+passed with 14 declarations and zero KaTeX errors. Fresh medians were 19.8 ms
+browser fetch/parse, 66.8 ms mount, 86.5 ms through fonts and two frames,
+and 301.23 ms bundle-injection-to-visible wall. Reused-context medians were
+25.3 ms mount and 33.7 ms visible. Individual values, environment and bundle
+hashes are in `output/acceptance/browser/performance-small.json`. This is a
+browser projection measurement, not unsaved Lean compilation.
 
 An additional full-document run used the source-extracted 31-declaration
 CKN reference plan (`output/targets/ckn-reference/plan.json`, SHA-256

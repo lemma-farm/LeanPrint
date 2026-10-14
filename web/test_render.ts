@@ -78,8 +78,8 @@ test('identical glyphs keep distinct explicit navigation identities', () => {
     },
   });
   assert.deepEqual(seen.map(x => x[1]), [['1_1'], ['2_2']]);
-  assert.ok(seen[0][0].includes('lean-ref=1_1'));
-  assert.ok(seen[1][0].includes('lean-ref=2_2'));
+  assert.ok(seen[0][0].includes('lean-ref=1_1,lean-frag=0'));
+  assert.ok(seen[1][0].includes('lean-ref=2_2,lean-frag=0'));
   assert.throws(() => referenceTex(fragment('unsafe}')), /Invalid structured reference ID/);
 });
 
@@ -96,7 +96,7 @@ test('nested-expression groups stop ancestor references without hiding child ref
   assert.equal(result.plain, 'f(1)+x');
   assert.equal(result.hasStop, true);
   assert.ok(result.tex.includes('htmlData{lean-stop=1}{1}'));
-  assert.ok(result.tex.includes('htmlData{lean-ref=120}{x}'));
+  assert.ok(result.tex.includes('htmlData{lean-ref=120,lean-frag=1}{x}'));
   assert.throws(() => referenceTex([{kind: 'text', tex: '\\htmlData{lean-ref=102}{x}'}]),
     /Untrusted HTML annotation/);
 });
@@ -130,7 +130,7 @@ test('links are resolved per render instance from typed targets, with no default
     seen.push({tex, hrefs: [...(hrefs ?? [])]}); return '<span>x</span>';
   };
   renderPlan(plan, {renderMath, interactiveReferences: true});
-  assert.ok(seen.at(-1)?.tex.includes('htmlData{lean-ref=7}'));
+  assert.ok(seen.at(-1)?.tex.includes('htmlData{lean-ref=7,lean-frag=0}'));
   assert.ok(!seen.at(-1)?.tex.includes('\\href'));
   const contexts: unknown[] = [];
   renderPlan(plan, {renderMath, resolveLink: (target, context) => {
@@ -154,8 +154,24 @@ test('nested linked references keep parent-owned text linked without nested anch
   assert.equal(result.plain, 'x=x');
   assert.deepEqual([...result.hrefs].sort(), ['/1', '/2']);
   assert.ok(result.tex.includes('\\href{/1}{=}'));
-  assert.ok(result.tex.includes('\\href{/2}{\\htmlData{lean-ref=2}{x}}'));
-  assert.ok(!result.tex.includes('\\href{/1}{\\htmlData{lean-ref=1}'));
+  assert.ok(result.tex.includes('\\href{/2}{\\htmlData{lean-ref=2,lean-frag=1}{x}}'));
+  assert.ok(!result.tex.includes('\\href{/1}{\\htmlData{lean-ref=1,lean-frag=0}'));
+});
+
+test('same semantic ID with distinct typed occurrences receives distinct fragment markers and links', () => {
+  const ref = (occurrence: number) => ({kind: 'reference',
+    target: {id: '42', declaration: 'Example.same', occurrence},
+    children: [{kind: 'text', tex: 'x'}]});
+  const fragments = [ref(1), {kind: 'text', tex: '='}, ref(2)];
+  const seen: number[] = [];
+  const result = referenceTex(fragments, target => {
+    seen.push(target.occurrence!);
+    return `/same/${target.occurrence}`;
+  });
+  assert.deepEqual(seen, [1, 2]);
+  assert.deepEqual([...result.markers], [['0', '42'], ['1', '42']]);
+  assert.ok(result.tex.includes('\\href{/same/1}{\\htmlData{lean-ref=42,lean-frag=0}{x}}'));
+  assert.ok(result.tex.includes('\\href{/same/2}{\\htmlData{lean-ref=42,lean-frag=1}{x}}'));
 });
 
 test('occurrence keys distinguish repeated declaration IDs and mixed equations keep source fallback', () => {

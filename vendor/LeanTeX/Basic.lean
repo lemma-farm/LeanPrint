@@ -331,13 +331,30 @@ def withReference (e : Expr) (data : LatexData) : LatexPrinterM LatexData := do
 /-- A contextual dictionary may use ordinary notation when its class itself
 depends on local parameters. A local override of a closed class, such as
 `Norm ℝ`, needs a visible qualifier even if it wins instance synthesis. -/
-private def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool :=
+def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool :=
   withoutModifyingState do
     try
       let type ← Meta.inferType candidate
       if candidate.hasFVar && !type.hasFVar then return false
-      Meta.isDefEq candidate (← Meta.synthInstance type)
+      let selected ← Meta.synthInstance type
+      if !type.hasFVar then
+        if let .const name _ := selected.getAppFn then
+          match ← Meta.getInstanceAttrKind? name with
+          | some .local | some .scoped => return false
+          | _ => pure ()
+      Meta.isDefEq candidate selected
     catch _ => return false
+
+/-- Attach a generated, typed dictionary qualifier while retaining references in
+the operation being qualified. Concrete profile rules can use this when their
+selected ambient instance differs from the canonical operation they depict. -/
+def qualifyWithDictionary (data : LatexData) (dictionary : Expr) : LatexPrinterM LatexData := do
+  let source ← withOptions (·.setBool `pp.proofs true) do
+    return (← PrettyPrinter.ppExpr dictionary).pretty
+  let label ← withReference dictionary <| LatexData.atomText
+    (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+  let (body, size) := data.render
+  return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub label
 
 /-- Specialised and default printers alike may omit instance arguments. Attach
 their generated source to the grouped result after printer dispatch. -/
@@ -363,6 +380,10 @@ private def qualifyHiddenDictionaries (e : Expr) (data : LatexData) : LatexPrint
 and if this fails it runs `defaultLatexPP`. -/
 def latexPP (e : Expr) : LatexPrinterM LatexData := do
   let result ← latexPPFor e (getExprKind e) <|> defaultLatexPP e
+  -- A rule may succeed while emitting no mathematical glyphs. Resolve that
+  -- omission here, before a parent printer can compose it into nonempty TeX.
+  let result ← if result.render.1.plain.trimAscii.toString.isEmpty then
+      defaultLatexPP e else pure result
   if hasUnresolvedTemplateSlot result.latex.1 then
     throwError "Unresolved notation template in mathematical output: {result.latex.1}"
   withReference e (← qualifyHiddenDictionaries e result)

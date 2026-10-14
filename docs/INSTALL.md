@@ -51,9 +51,11 @@ lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
 
 `--format pdf` runs **LuaLaTeX twice** and writes the companion `.tex` and
 `.log` files. It requires a TeX installation with `fontspec`, `luaotfload`,
-DejaVu Serif/Sans/Mono fonts, and the LaTeX packages `geometry`, `microtype`,
-`xcolor`, `amsmath`, `amssymb`, `fancyhdr`, `enumitem`, `hyperref`, `needspace`,
-and `mdframed`. The native renderer uses `Verso.Output.TeX` for TeX syntax and
+DejaVu Serif/Sans/Mono and Latin Modern Math fonts, and the LaTeX packages
+`geometry`, `microtype`, `xcolor`, `amsmath`, `amssymb`, `breqn`, `fancyhdr`,
+`enumitem`, `hyperref`, `needspace`, and `mdframed`. Check the installation with
+`kpsewhich breqn.sty` if PDF generation reports a missing package. The native
+renderer uses `Verso.Output.TeX` for TeX syntax and
 Verso's document extension callbacks for Manual integration. `--trace FILE`
 writes ordered traversal events; `--strict-layout` fails on layout diagnostics.
 See [native TeX evidence](experiments/LEAN_TEX.md).
@@ -114,7 +116,10 @@ python3 experiments/verso/lake_reuse.py \
 
 This helper is **only for validation with an existing built checkout**. A
 `--no-build` preflight rejects stale upstream targets before a build or exe
-command. It removes its temporary manifest on exit and leaves no duplicate
+command. To check freshness without starting a build, insert
+`--preflight-only` before `build`. This invokes only Lake's `--no-build` check;
+local LeanPrint targets may be stale, but shared dependency targets must be
+current. The helper removes its temporary path manifest on exit and leaves no duplicate
 dependency tree. Lake warns that the temporary path entry differs from the
 package's pinned Git dependency. The first complete optional-library build
 refreshed several VersoBlog build artifacts in that shared dependency tree,

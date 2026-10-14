@@ -19,35 +19,46 @@ export interface NavigationBindings {
   onPreview?: (target: NavigationTarget, context: NavigationContext) => void;
 }
 
-function findTarget(fragments: unknown, id: string): NavigationTarget | undefined {
+function findTarget(fragments: unknown, id: string, ordinal?: number): NavigationTarget | undefined {
   if (!Array.isArray(fragments)) return;
-  for (const fragment of fragments) {
-    if (!fragment || typeof fragment !== 'object') continue;
-    if (fragment.kind === 'reference') {
-      const target = fragment.target;
-      if (target?.id === id && typeof target.id === 'string'
-          && /^[0-9_]+$/.test(target.id)
-          && (target.declaration === null || typeof target.declaration === 'string')
-          && (target.bindingId == null || typeof target.bindingId === 'string')
-          && (target.occurrence == null || Number.isSafeInteger(target.occurrence)))
-        return {id: target.id, declaration: target.declaration,
-          bindingId: target.bindingId ?? null, occurrence: target.occurrence ?? null};
-      const nested = findTarget(fragment.children, id);
-      if (nested) return nested;
-    } else if (fragment.kind === 'group') {
-      const nested = findTarget(fragment.children, id);
-      if (nested) return nested;
+  let cursor = 0;
+  const matches: NavigationTarget[] = [];
+  const visit = (items: any[]): void => {
+    for (const fragment of items) {
+      if (!fragment || typeof fragment !== 'object') continue;
+      if (fragment.kind === 'reference') {
+        const position = cursor++;
+        const target = fragment.target;
+        if (target?.id === id && (ordinal === undefined || ordinal === position)
+            && typeof target.id === 'string' && /^[0-9_]+$/.test(target.id)
+            && (target.declaration === null || typeof target.declaration === 'string')
+            && (target.bindingId == null || typeof target.bindingId === 'string')
+            && (target.occurrence == null || (Number.isSafeInteger(target.occurrence)
+              && target.occurrence >= 0)))
+          matches.push({id: target.id, declaration: target.declaration,
+            bindingId: target.bindingId ?? null, occurrence: target.occurrence ?? null});
+        if (Array.isArray(fragment.children)) visit(fragment.children);
+      } else if (fragment.kind === 'group' && Array.isArray(fragment.children))
+        visit(fragment.children);
     }
-  }
+  };
+  visit(fragments);
+  // Old single-attribute markers are accepted only if the semantic ID occurs
+  // once; an ambiguous legacy marker must never route to an arbitrary target.
+  return matches.length === 1 ? matches[0] : undefined;
 }
 
 function targetAt(marker: Element, root: Element): {target: NavigationTarget; context: NavigationContext} | undefined {
   const id = marker.getAttribute('data-lean-ref');
   if (!id || !/^[0-9_]+$/.test(id)) return;
+  const fragmentIndex = marker.getAttribute('data-lean-frag');
+  if (fragmentIndex !== null && !/^(0|[1-9][0-9]*)$/.test(fragmentIndex)) return;
+  const ordinal = fragmentIndex === null ? undefined : Number(fragmentIndex);
+  if (ordinal !== undefined && !Number.isSafeInteger(ordinal)) return;
   const owner = marker.closest('[data-math-fragments]');
   if (!owner || !root.contains(owner)) return;
   try {
-    const target = findTarget(JSON.parse(owner.getAttribute('data-math-fragments') ?? ''), id);
+    const target = findTarget(JSON.parse(owner.getAttribute('data-math-fragments') ?? ''), id, ordinal);
     if (!target) return;
     const context = JSON.parse(owner.getAttribute('data-math-context') || '{}');
     if (!context || typeof context !== 'object' || Array.isArray(context)) return;

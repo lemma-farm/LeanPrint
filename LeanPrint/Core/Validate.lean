@@ -45,6 +45,21 @@ def validateFormula (formula : Formula) (scope : Array BinderId := #[]) : Except
     validateFragments equation.lhs.tex equation.lhs.fragments scope
     validateFragments equation.rhs.tex equation.rhs.fragments scope
 
+/-- Check the representation actually chosen for display. Metadata-only formulas
+may be empty; every selected formula and each mixed-equation operand must not be. -/
+def validateFormulaPresentation (formula : Formula) : Except String Unit := do
+  let check (tex : String) (fallback : Option String) : Except String Unit := do
+    match fallback with
+    | some generated =>
+      unless !generated.trimAscii.toString.isEmpty do throw "Selected generated Lean fallback is blank"
+    | none =>
+      unless !tex.trimAscii.toString.isEmpty do throw "Selected mathematical formula is blank"
+  if let some equation := formula.equation then
+    check equation.lhs.tex equation.lhs.leanFallback
+    check equation.rhs.tex equation.rhs.leanFallback
+  else
+    check formula.tex formula.leanFallback
+
 /-- Empty IDs identify display-only groups, never a fresh semantic binder.
 Original grouped IDs may be explicitly supplied in `sources`. -/
 private def sourceIds (sources : Array Json) : Array String := sources.filterMap fun source =>

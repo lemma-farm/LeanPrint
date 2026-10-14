@@ -8,8 +8,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'python'))
 from leanprint.render_tex import declarations_of
 
-plan = json.loads((ROOT / 'output/targets/ckn-expressions/plan.json').read_text())
-legacy = json.loads((ROOT / 'output/targets/ckn-expressions/legacy.json').read_text())
+if len(sys.argv) not in (1, 3):
+    raise SystemExit('Usage: verify_ckn_inheritance.py [PLAN_JSON LEGACY_JSON]')
+plan_path = Path(sys.argv[1]) if len(sys.argv) == 3 else ROOT / 'output/targets/ckn-expressions/plan.json'
+legacy_path = Path(sys.argv[2]) if len(sys.argv) == 3 else ROOT / 'output/targets/ckn-expressions/legacy.json'
+plan = json.loads(plan_path.read_text())
+legacy = json.loads(legacy_path.read_text())
 frozen = json.loads((ROOT / 'tests/corpus/golden/analysisdefs/output/pdf/ckn-expressions.json').read_text())
 name = 'CKNChallenge.LocalWeakNSESolution'
 parent_name = 'CKNChallenge.NSEData'
@@ -86,7 +90,8 @@ for field in fields[1:]:
     check(field['binderId'] not in refs(field['type']), field['name'] + ': no free self-proof reference')
 for field_name in ['equations', 'energyInequality']:
     field = next(f for f in fields if f['name'] == field_name)
-    check(refs(field['type']) == {receiver}, field_name + ': only free dependency is receiver')
+    check(refs(field['type']) == {receiver, context['Ω'], context['I']},
+          field_name + ': exact receiver and implicit domain dependencies')
 check(context['q'] in refs(fields[1]['type']), 'energy condition retains exponent parameter q')
 
 # Approve only this field quartet and these exact source-backed substitutions.

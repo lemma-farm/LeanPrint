@@ -146,7 +146,7 @@ latex_pp_app_rules (const := Not)
     return atomTex ("\\{\\text{finite enumerations of }" ++ (← textOf e) ++ "\\}")
   | ``Bornology.IsBounded, #[s] => return rowTex tex!"{← textOf s}\\text\{ is bounded}"
   | ``HasDerivAt, #[g, v, x] =>
-    return rowTex tex!"{← textOf g}\\text\{ has derivative }{← textOf v}\\text\{ over }{← textOf raw[0]!}\\text\{ at }{← textOf x}"
+    return rowTex tex!"{← textOf g}\\text\{ has derivative }\\allowbreak\\;{← textOf v}\\text\{ over }{← textOf raw[0]!}\\text\{ at }{← textOf x}"
   | ``HasFDerivAt, #[g, v, x] =>
     return rowTex tex!"{← textOf g}\\text\{ has Fr\\'echet derivative }{← textOf v}\\text\{ over }{← textOf raw[0]!}\\text\{ at }{← textOf x}"
   | ``iteratedDeriv, #[m, g, x] =>

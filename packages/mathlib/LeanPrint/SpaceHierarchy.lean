@@ -7,6 +7,11 @@ namespace LeanPrint.SpaceHierarchy
 
 private def textOf (e : Expr) : LatexPrinterM Tex := return (← latexPP e).render.1
 
+/-- Indefinite articles for the controlled mathematical noun phrases below.
+Scalar adjectives such as “real” and “complex” belong to the whole phrase. -/
+private def indefinitePhrase (phrase : String) : String :=
+  (if phrase == "inner-product space" then "an " else "a ") ++ phrase
+
 @[latex_pp_app any] def measurableOrUniform : LatexAppPrinter := fun f args _ => do
   let name := f.constName?.getD .anonymous
   unless [``MeasurableSpace, ``UniformSpace, ``NormedField].contains name && args.size == 1 do failure
@@ -43,8 +48,8 @@ spaces; its name alone is not evidence that the norm separates points. -/
       isDefEq args[3]! parent
   let adjective := if name == ``NormedSpace then
       (if separated then "normed vector space" else "seminormed vector space")
-    else if separated then "inner product space" else "space with a positive semidefinite inner product"
-  return (LatexData.ofText ((← textOf carrier) ++ "\\text{ is a " ++ adjective ++
+    else if separated then "inner-product space" else "space with a positive semidefinite inner product"
+  return (LatexData.ofText ((← textOf carrier) ++ "\\text{ is " ++ indefinitePhrase adjective ++
     " over }" ++ (← textOf args[0]!)) 0 (.NonAssoc 0) (.NonAssoc 0))
 
 private def seminormedUniform (carrier group : Expr) : MetaM Expr := do
@@ -125,7 +130,7 @@ private def describe (bound : Array (Expr × Bool)) (carrierIndex : Nat) :
   let description := if scalar.isNone then
       (if complete then "complete " else "") ++
       (if separated then "normed additive group" else "seminormed additive group")
-    else if inner then (if complete then "Hilbert space" else "inner product space")
+    else if inner then (if complete then "Hilbert space" else "inner-product space")
     else if !separated then
       (if complete then "complete " else "") ++ "seminormed vector space"
     else if complete then "Banach space" else "normed vector space"
@@ -141,11 +146,13 @@ private def spaceText (spaces : Array Space) : LatexPrinterM Tex := do
       else if scalar.isConstOf ``Complex then pure ("complex ", ("" : Tex))
       else pure ("", "\\text{ over }" ++ (← textOf scalar))
   return Tex.intercalate "," names ++ "\\text{ " ++
-    (if spaces.size == 1 then "a " else "") ++ scalar ++ first.description ++
+    (if spaces.size == 1 then indefinitePhrase (scalar ++ first.description)
+      else scalar ++ first.description) ++
     (if spaces.size == 1 then "}" else "s}") ++ suffix
 
-/-- Process only uninterrupted type/instance blocks. Ordinary parameters and
-hypotheses keep their order and remain available to bounded-quantifier grouping. -/
+/-- Independent ordinary binders may separate a space carrier from its compatible
+instances. A value that depends on an earlier member of the space blocks the
+group, so its binder scope is never moved across that member. -/
 def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPresentation) := do
   let mut result := #[]
   let mut start := 0
@@ -158,11 +165,40 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
       let x := bound[stop]!.1
       unless (← inferType x).isSort || (← x.fvarId!.getDecl).binderInfo.isInstImplicit do break
       stop := stop + 1
-    let block := bound.extract start stop
+    let contiguousStop := stop
+    -- Include independent value binders only when a later instance completes
+    -- the group. Proof assumptions delimit this search.
+    let mut probe := stop
+    while probe < bound.size do
+      let x := bound[probe]!.1
+      let instanceBinder := (← x.fvarId!.getDecl).binderInfo.isInstImplicit
+      if (← isProof x) && !instanceBinder then break
+      if instanceBinder then stop := probe + 1
+      probe := probe + 1
+    let mut block := bound.extract start stop
     let mut spaces : Array Space := #[]
     for i in [:block.size] do
       if (← inferType block[i]!.1).isSort then
         if let some space ← describe block i then spaces := spaces.push space
+    let consumed := spaces.flatMap (·.consumed)
+    let mut dependentGap := false
+    for i in [contiguousStop - start:block.size] do
+      let x := block[i]!.1
+      unless (← x.fvarId!.getDecl).binderInfo.isInstImplicit do
+        let ty ← inferType x
+        for member in [:i] do
+          let prior := block[member]!.1
+          let instanceBinder := (← prior.fvarId!.getDecl).binderInfo.isInstImplicit
+          if (consumed.contains member || instanceBinder) &&
+              ty.containsFVar prior.fvarId! then
+            dependentGap := true
+    if dependentGap then
+      stop := contiguousStop
+      block := bound.extract start stop
+      spaces := #[]
+      for i in [:block.size] do
+        if (← inferType block[i]!.1).isSort then
+          if let some space ← describe block i then spaces := spaces.push space
     unless spaces.isEmpty do
       let consumed := spaces.flatMap (·.consumed)
       let mut pieces : Array Tex := #[]
@@ -189,7 +225,7 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
           if (← x.fvarId!.getDecl).binderInfo.isInstImplicit then
             extra := extra.push (← extraStructure x)
       let suffix := if extra.isEmpty then ("" : Tex) else
-        "\\text{ satisfying }" ++ Tex.intercalate ",\\;" extra
+        "\\text{ satisfying }\\allowbreak\\;" ++ Tex.intercalate ",\\allowbreak\\;" extra
       -- Each piece introduces an independent binder or space. Let narrow
       -- TeX and browser math rows wrap at that authored boundary.
       result := result.push {

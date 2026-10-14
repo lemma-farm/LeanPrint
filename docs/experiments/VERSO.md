@@ -121,6 +121,17 @@ The default build unexpectedly refreshed several VersoBlog build artifacts in
 the reused backend tree. Its source was not edited, but that run did write to
 shared dependency build output. The validation helper now runs a `--no-build`
 preflight and rejects any stale dependency target before build/exe commands.
+The preflight-only invocation is:
+
+```sh
+python3 experiments/verso/lake_reuse.py \
+  --backend /home/jaume/Projects/Research/ChatGPT/LiveVerso/backend \
+  --preflight-only build leanprint-tex
+```
+
+At this checkpoint, it reported only stale local LeanPrint targets and
+no stale shared dependency targets. It did not start a build; its temporary
+manifest was removed afterward.
 Lake also warns that the temporary path dependency differs from the declared
 pinned Git dependency. A fresh network install of this optional package was
 not tested. See [installation](../INSTALL.md) for the normal Lake commands and

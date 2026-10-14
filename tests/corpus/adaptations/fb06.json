@@ -2,14 +2,14 @@
   "schema": 1,
   "policy": "FB-06: source-authored explicit annotations or coercions receive a visible type indication; inferred types do not",
   "feedback": "docs/FEEDBACK.md#fb-06--explicit-type-annotations-require-source-provenance",
-  "status": "nine narrow source-authored marker expectations; original assertions remain executed and any other difference fails",
+  "status": "fourteen narrow source-authored marker expectations; original assertions remain executed and any other difference fails",
   "cases": [
     {
       "fixture": "tests/AnalysisPresentationRepairs.lean",
       "line": 36,
       "sourceExpression": "(Set.univ : Set ℝ) ×ˢ (Set.Icc 0 1 : Set ℝ)",
       "oldExpectedFragment": "\\mathbb R\\times",
-      "newExpectedFragment": "\\mathbb R_{(\\mathcal P(\\mathbb R))}\\times [0,1]_{(\\mathcal P(\\mathbb R))}",
+      "newExpectedFragment": "{\\mathbb R}_{(\\mathcal P(\\mathbb R))}\\times {[0,1]}_{(\\mathcal P(\\mathbb R))}",
       "justification": "Both set operands have authored Set ℝ ascriptions, so both type markers are visible."
     },
     {
@@ -17,7 +17,7 @@
       "line": 101,
       "sourceExpression": "Set.Ioo (0 : ℝ) 1",
       "oldExpectedFragment": "t \\in (0,1)",
-      "newExpectedFragment": "t \\in (0_{(\\mathbb R)},1)",
+      "newExpectedFragment": "t \\in ({0}_{(\\mathbb R)},1)",
       "justification": "The lower bound has the authored annotation (0 : ℝ); the upper bound 1 is inferred."
     },
     {
@@ -25,15 +25,23 @@
       "line": 59,
       "sourceExpression": "𝓝[<] (1 : ℝ)",
       "oldExpectedFragment": "(-\\infty,1)",
-      "newExpectedFragment": "(-\\infty,1_{(\\mathbb R)})",
+      "newExpectedFragment": "(-\\infty,{1}_{(\\mathbb R)})",
       "justification": "The neighborhood endpoint is explicitly annotated (1 : ℝ)."
+    },
+    {
+      "fixture": "tests/BasicStructures.lean",
+      "line": 115,
+      "sourceExpression": "Pi.single i (1 : ℝ) j",
+      "oldExpectedFragment": "\\begin{cases}1",
+      "newExpectedFragment": "\\begin{cases}{1}_{(\\mathbb R)}",
+      "justification": "The authored scalar (1 : ℝ) remains visibly typed inside the piecewise Pi.single family after the pinned current-Mathlib codomain adaptation."
     },
     {
       "fixture": "tests/ClassicalAnalysis.lean",
       "line": 28,
       "sourceExpression": "∫ x in (2 : ℝ)..1, x + 1",
       "oldExpectedFragment": "\\int_{2}^{1}",
-      "newExpectedFragment": "\\int_{2_{(\\mathbb R)}}^{1}",
+      "newExpectedFragment": "\\int_{{2}_{(\\mathbb R)}}^{1}",
       "justification": "The lower integration endpoint is annotated (2 : ℝ); the upper endpoint 1 is inferred."
     },
     {
@@ -41,15 +49,31 @@
       "line": 42,
       "sourceExpression": "Set.uIcc (2 : ℝ) 1",
       "oldExpectedFragment": "[\\min(2,1),\\max(2,1)]",
-      "newExpectedFragment": "[\\min(2_{(\\mathbb R)},1),\\max(2_{(\\mathbb R)},1)]",
+      "newExpectedFragment": "[\\min({2}_{(\\mathbb R)},1),\\max({2}_{(\\mathbb R)},1)]",
       "justification": "The first interval endpoint is annotated (2 : ℝ); the second endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/ExplicitTypes.lean",
+      "line": 16,
+      "sourceExpression": "(0 : ℕ)",
+      "oldExpectedFragment": "0_{(\\mathbb{N})}",
+      "newExpectedFragment": "{0}_{(\\mathbb{N})}",
+      "justification": "The natural numeral is explicitly annotated; braces protect the entire annotated operand."
+    },
+    {
+      "fixture": "tests/ExplicitTypes.lean",
+      "line": 18,
+      "sourceExpression": "fun (n : ℕ) => (↑n : ℝ)",
+      "oldExpectedFragment": "\\mapsto n",
+      "newExpectedFragment": "\\mapsto {n}_{(\\mathbb R)}",
+      "justification": "The authored real cast and ascription on the result are now shown; this contradicts the archived visual-implicit comment but follows FB-06."
     },
     {
       "fixture": "tests/ExplicitTypes.lean",
       "line": 22,
       "sourceExpression": "fun (x : ℝ) => (x + 1 : ℝ)",
       "oldExpectedFragment": "\\mapsto x + 1",
-      "newExpectedFragment": "\\mapsto (x + 1)_{(\\mathbb R)}",
+      "newExpectedFragment": "\\mapsto {x + 1}_{(\\mathbb R)}",
       "justification": "The complete sum is explicitly annotated (x + 1 : ℝ)."
     },
     {
@@ -57,7 +81,7 @@
       "line": 43,
       "sourceExpression": "Set.Ico (0 : ℝ) 1",
       "oldExpectedFragment": "[0,1)",
-      "newExpectedFragment": "[0_{(\\mathbb R)},1)",
+      "newExpectedFragment": "[{0}_{(\\mathbb R)},1)",
       "justification": "The first endpoint is annotated (0 : ℝ); the second endpoint 1 is inferred."
     },
     {
@@ -65,16 +89,32 @@
       "line": 44,
       "sourceExpression": "Set.Icc (0 : ℝ) 1",
       "oldExpectedFragment": "[0,1]",
-      "newExpectedFragment": "[0_{(\\mathbb R)},1]",
+      "newExpectedFragment": "[{0}_{(\\mathbb R)},1]",
       "justification": "The first endpoint is annotated (0 : ℝ); the second endpoint 1 is inferred."
+    },
+    {
+      "fixture": "tests/LinearConstructions.lean",
+      "line": 32,
+      "sourceExpression": "((0 : ℝ →L[ℝ] ℝ).inverse)",
+      "oldExpectedFragment": "\\operatorname{inv}_{\\mathrm{or}\\,0}(0_",
+      "newExpectedFragment": "\\operatorname{inv}_{\\mathrm{or}\\,0}({0}_{(\\mathcal L(\\mathbb R,\\mathbb R))}",
+      "justification": "The zero continuous linear map has an authored ℝ →L[ℝ] ℝ ascription; its grouped type marker remains inside the inverse-or-zero operator."
     },
     {
       "fixture": "tests/Renderer.lean",
       "line": 48,
       "sourceExpression": "EuclideanSpace.single (0 : Fin 3) (2 : ℝ)",
       "oldExpectedFragment": "2\\,e_{0}",
-      "newExpectedFragment": "2_{(\\mathbb R)}\\,e_{0}",
+      "newExpectedFragment": "{2}_{(\\mathbb R)}\\,e_{0}",
       "justification": "Only the scalar numeral has an authored ℝ ascription; the basis vector is inferred."
+    },
+    {
+      "fixture": "tests/Renderer.lean",
+      "line": 136,
+      "sourceExpression": "fun (X : Type) => (Set.univ : Set X)",
+      "oldExpectedFragment": "\\mapsto X",
+      "newExpectedFragment": "\\mapsto {X}_{(\\mathcal P(X))}",
+      "justification": "The set universe has an authored Set X ascription; its carrier is now visibly typed."
     }
   ]
 }

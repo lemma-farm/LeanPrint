@@ -224,8 +224,11 @@ latex_pp_const_rule Complex.ofReal := do
     guard (raw.size >= 2)
     let given := raw[raw.size - 1]!
     let ambient ← ambientPresentationInstance given
-    if !ambient then
-      return atom "\\operatorname{norm}"
+    let canonical ← canonicalNormPresentationInstance ``Norm.norm raw[0]! given
+    if !ambient || !canonical then
+      let result := atom "\\operatorname{norm}"
+      if ambient then return ← qualifyWithDictionary result given
+      return result
     return atom "\\lVert\\cdot\\rVert"
   | ``Compl.compl, #[] => return atom "\\operatorname{compl}"
   | ``Compl.compl, #[x] =>

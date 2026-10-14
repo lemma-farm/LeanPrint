@@ -167,6 +167,22 @@ def test_contract_two_structural_index_and_legacy_consistency():
     first = plan['blocks'][0]['children'][0]['value']
     assert declarations_of(plan)[0] is first
     v1_trace = render_tex_with_trace(plan)[1]
+    plan['contractVersion'] = True
+    try:
+        declarations_of(plan)
+    except RenderError as error:
+        assert 'contract version' in str(error)
+    else:
+        raise AssertionError('boolean plan contract version was accepted')
+    plan['contractVersion'] = 1
+    plan['declarations'] = [{**plan['declarations'][0], 'hasSorry': 1},
+                            *plan['declarations'][1:]]
+    try:
+        declarations_of(plan)
+    except RenderError as error:
+        assert 'contradicts ordered blocks' in str(error)
+    else:
+        raise AssertionError('different JSON primitive types were treated as identical')
     plan['declarations'] = [{**plan['declarations'][0], 'title': 'Contradictory'},
                             *plan['declarations'][1:]]
     try:

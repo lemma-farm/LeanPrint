@@ -18,7 +18,7 @@ parity waiver.
 | `NSEData.weakDerivative` field | Compact `… for a.e. t ∈ I` becomes `For almost every t ∈ I, […]` | Source uses `∀ᵐ t ∂volume.restrict I`, lines 143–145 | Equivalent quantifier only if measure restriction and body remain intact. Review as a named layout/wording delta; preserve source-bound `t` identity. |
 | `HasEnergyRegularityOn` root type; `SolvesDistributionalNSE` and `SatisfiesLocalEnergyInequality` root types; `LocalWeakNSESolution.toNSEData` field | `Data(Ω, I)` gains `\allowbreak` after the comma | Source applications at lines 162, 180, 196, 209 | Line-break hint only. A narrowly scoped TeX comparison may ignore this control sequence after PDF width and ordered argument checks; the raw old-wire hash remains diagnostic. |
 | `HasEnergyRegularityOn.velocityTimeBound` field | `∞` becomes `∞_{([0,∞])}` | Source `essSup … < ∞` has **no explicit annotation** on the infinity, lines 165–168 | **FB-06 defect candidate.** The inferred result type alone must not trigger an explicit type marker. Require paired explicit/inferred source tests; do not strip typed markers or approve this field delta without a source fact. |
-| `LocalWeakNSESolution.toNSEData`, `energyRegularity`, `equations`, `energyInequality` fields | The inherited projection `toNSEData` becomes expanded `(u,D_xu,p,f)`; the projection’s binding caption also changes | Source `extends NSEData Ω I` and three uses of `toNSEData`, lines 207–217 | **Pending semantic presentation review.** The tuple may denote the same inherited data, but field identity, display name and source route must survive in the plan. Add an explicit source-authored presentation if expansion is intentional; do not silently equate strings. |
+| `LocalWeakNSESolution.toNSEData`, `energyRegularity`, `equations`, `energyInequality` fields | The inherited projection `toNSEData` becomes expanded `(u,D_xu,p,f)`; the projection’s binding caption also changes | Source `extends NSEData Ω I` and three uses of `toNSEData`, lines 207–217 | **Approved exact FB-08 structural view, after the independent 50-assertion audit below.** The complete inherited record and original receiver remain in the canonical evidence; the tuple is only its four-data-component display. |
 | `epsilonRegularityL3` root type | `\lvert u\rvert^3`, `\lvert p\rvert^{3/2}`, `\lvert f\rvert^q` become norm forms with explicit real exponent subscripts; `Q_{(1/2)}` becomes `Q_{1/2}` | Source uses `‖u z‖ₑ ^ (3 : ℝ)`, `‖p z‖ₑ ^ (3 / 2 : ℝ)`, `‖f z‖ₑ ^ (q : ℝ)`, `Q (1 / 2)`, lines 280–292 | Norm and exponent typing can be more faithful to source, but require independently authored expected math plus a check that the source type marker is present only when explicit. The radius and restored Dxu grouping need separate visual review. |
 | `epsilonRegularityGradient` root type | `\limsup_{r\downarrow 0}` becomes `\limsup_{r\to 0^{+}_{(ℝ)}}`; implication delimiters differ | Source `limsup … (𝓝[>] (0 : ℝ))`, lines 305–313 | Right-sided limit is source-backed; explicit `ℝ` marker is a proposed FB-06 delta. Verify direction and binder dependency with a dedicated expected expression. Restored Dxu grouping is a separate typography delta. |
 | `caffarelliKohnNirenberg` root type | Only TeX grouping around the restored `{D_xu}` projection differs in captured root TeX | Source theorem lines 316–322 and late attribute line 147 | Name identity is restored. Review grouping as a named presentation delta; no theorem-wide exception. |
@@ -214,15 +214,13 @@ Approved new SHA-256: `5f36c9f95238a19e878c5bad93025cacc0d2e5df167f8c1ce07d2acbf
   right-sided and scoped to the radius of `β² Dₓu z₀`, with threshold `ε₁²` and
   conclusion `z₀ ∉ singularSet Ω I u` unchanged. Do not waive the whole theorem
   for this local difference.
-- **Inherited `LocalWeakNSESolution` fields:** its source says `extends NSEData`
-  and passes the inherited receiver `toNSEData` to three predicates. It does not
-  explicitly destructure that receiver here. Automatically substituting
-  `(u,D_xu,p,f)` is not FB-06 or a line-break change, and the tuple omits the
-  parent's proof fields. Whether it is intended depends on the separate
-  explicit-unpacking contract. **Keep these fields red** until the compiler
-  restores the receiver or an independently justified source-authored unpack
-  supplies the component scope. The later theorems do contain actual explicit
-  destructuring and must be checked separately.
+- **Inherited `LocalWeakNSESolution` fields:** resolved by the independent
+  full-parent audit below. The source `extends NSEData Ω I` supplies the
+  constructor/field metadata required by FB-08; no source `let` is needed for
+  this inherited-record structural view. The four-component tuple is not the
+  full mathematical record: all four proof fields remain separately represented.
+  The later theorems' explicit local destructuring is a different case and
+  remains subject to its own tests.
 
 Braces around `y'` and instance names preserve those exact binder spellings;
 `\allowbreak` after the comma in `Data(Ω,I)` changes only legal break positions.
@@ -232,3 +230,169 @@ space” and “normed vector space over ℝ” denote the same hypothesis; the 
 “a inner product space” is a grammatical blemish, not a mathematical change.
 No theorem-wide normalization or fresh-output snapshot is authorized by these
 observations.
+
+
+## Resolved inherited-record view: exact CKN field quartet
+
+The independently authored receiver test
+`tests/printer_structure/verify_ckn_inheritance.py` passes **50 assertions** on
+the fresh contract-v2 plan. This resolves the earlier concern rather than
+normalizing away its spelling. FB-08 allows an inherited structure view based
+on actual constructor/field metadata when its dependencies and local scope
+remain intact. The source at lines 207–217 declares exactly this inheritance.
+
+The audit establishes all of the following:
+
+- The canonical original constructor telescope retains `toNSEData`,
+  `energyRegularity`, `equations`, and `energyInequality`, in order, with four
+  distinct local binder identities. The display planner's parent section does
+  not delete that original telescope.
+- The parent is exactly `CKNChallenge.NSEData` applied to the original `Ω` and
+  `I`, in order. All eight projection IDs remain: `isOpenSpace`, `isOpenTime`,
+  `ordConnectedTime`, `u`, `Dxu`, `p`, `f`, and `weakDerivative`. Their proof flags
+  are exactly `true,true,true,false,false,false,false,true`. Therefore the
+  visible tuple's four entries do not stand in for omitted proof assumptions.
+- The openness and order-convexity fields retain their exact parameter
+  dependencies. In raw elaborated evidence for `weakDerivative`, both
+  `NSEData.u` and `NSEData.Dxu` receive the original `Ω`, `I`, and receiver
+  `FVarId`, before their space-time arguments. This establishes the actual
+  parent-projection route, not an inference from printed `u` or `D_xu`.
+- The child equations and energy-inequality predicates retain exactly the
+  receiver and implicit `Ω,I` free dependencies. The energy-regularity condition
+  also retains `q`. No inherited projection invents a component binder or a
+  proof variable; the proof fields stay certified by the original receiver's
+  type. The Core validator checks the original full field telescope before
+  the inherited views.
+
+The accepted transformation is limited to the four fields of
+`CKNChallenge.LocalWeakNSESolution`, and to their `nameTex`, `bindingTex`, and
+`type.tex` surfaces. Starting from each exact frozen string, replace only
+`\mathit{toNSEData}` with `(u,D_xu,p,f)` and
+`\mathsf{Data}(\Omega, I)` with
+`\mathsf{Data}(\Omega,\allowbreak I)`. All remaining bytes must agree.
+The test additionally requires exactly four old and new fields in the same
+order. This is not a global permission to replace receiver names with tuples.
+The parent components heading itself is a plain display formula; this review
+claims identity preservation through the original receiver and projection
+routes, not a new per-component clickable target in that heading.
+
+Concrete old/new field type strings follow. The full field-caption and binder
+checks remain in the independent test.
+
+`toNSEData`:
+
+Old:
+
+```tex
+\mathsf{Data}(\Omega, I)
+```
+
+Approved new:
+
+```tex
+\mathsf{Data}(\Omega,\allowbreak I)
+```
+
+`energyRegularity`:
+
+Old:
+
+```tex
+\forall U : \mathcal P(\ensuremath{\mathbb R^3}),\ \forall J : \mathcal P(\mathbb R),\ U\text{ is open} \wedge \ensuremath{U \Subset \Omega} \wedge J\text{ is order-convex} \wedge \ensuremath{J \Subset I} \implies \mathsf{Energy}_{q}(\mathit{toNSEData};U\times J)
+```
+
+Approved new:
+
+```tex
+\forall U : \mathcal P(\ensuremath{\mathbb R^3}),\ \forall J : \mathcal P(\mathbb R),\ U\text{ is open} \wedge \ensuremath{U \Subset \Omega} \wedge J\text{ is order-convex} \wedge \ensuremath{J \Subset I} \implies \mathsf{Energy}_{q}((u,D_xu,p,f);U\times J)
+```
+
+`equations`:
+
+Old:
+
+```tex
+\mathsf{NSE}_{\mathrm{dist}}(\mathit{toNSEData})
+```
+
+Approved new:
+
+```tex
+\mathsf{NSE}_{\mathrm{dist}}((u,D_xu,p,f))
+```
+
+`energyInequality`:
+
+Old:
+
+```tex
+\mathsf{LEI}(\mathit{toNSEData})
+```
+
+Approved new:
+
+```tex
+\mathsf{LEI}((u,D_xu,p,f))
+```
+
+
+## Final restricted-a.e. and explicit-type body checkpoint
+
+The final profile checkpoint resolves the three remaining body conditions above.
+Each approval is still one exact old/new whole-body pair. The acceptance
+`frozen-definition-bodies` gate now checks nine bodies: three unchanged and six
+individually reviewed deltas. The separate `ckn-inheritance` release gate runs
+the 50 structural assertions against the validator's explicit artifact paths.
+
+- `testFunctions` retains all three ordered source conjuncts. Its one smoothness
+  order annotation comes from `(⊤ : ℕ∞)`, and now groups the complete infinity
+  before attaching that type marker.
+- `parabolicHausdorffMeasure` retains the product map's order and direction and
+  the Hausdorff measure domain. All three authored type locations are retained;
+  grouped bases eliminate the former duplicate-subscript defect.
+- `aeHolderNormOn` now restores the restricted almost-everywhere condition
+  `w=g` on `U` with volume `μ_X`. The aligned infimum retains its function binder,
+  subtype supremum over `U`, and Hölder seminorm sum. Its vector norm is displayed
+  with double bars. The unsupported-filter fallback is gone.
+
+### Final `testFunctions` body
+
+Old SHA-256: `9464ba45d98937c4426b07d33115a4cd0cc5dbf123185bfcfb5adf4c9edf571b`
+
+```tex
+\bigl\{\varphi:X \to Y\mid \varphi\in C^{\infty}_{\mathbb R} \wedge \varphi\text{ has compact support} \wedge \operatorname{supp}(\varphi) \subseteq \Omega\bigr\}
+```
+
+Approved new SHA-256: `85ad06c5ec27e9480eab03cab7f3cb6d0c85340af5dcbfbf0e38e15c27586bb8`
+
+```tex
+\left\{\varphi : X \to Y\;\middle|\;\begin{aligned}&\varphi\in C^{{\infty}_{(\mathbb N\cup\{\infty\})}}_{\mathbb R}\\&{}\land \varphi\text{ has compact support}\\&{}\land \operatorname{supp}(\varphi) \subseteq \Omega\end{aligned}\right\}
+```
+
+### Final `parabolicHausdorffMeasure` body
+
+Old SHA-256: `dec0c47cbda2c6043a00da68bd1c2286e728816e44fa4b91b5a5da1da7b1410e`
+
+```tex
+(\mathrm{id}_{\ensuremath{\mathbb R^3}}\times \mathrm{id}_{\mathbb R,\mathrm{snow}(\frac{1}{2})})_{*}\mathcal H^{d}_{\ensuremath{\mathbb R^3} \times \mathbb R_{\mathrm{snow},1/2}}
+```
+
+Approved new SHA-256: `6b05c2ab476f0302ee7e596453fb7ef88b6daf89cf79ecc5e9366275d4e83909`
+
+```tex
+(\mathrm{id}_{\ensuremath{\mathbb R^3}}\times {\mathrm{id}_{\mathbb R,\mathrm{snow}({\frac{1}{2}}_{(\mathbb R)})}}_{(\operatorname{Homeomorph}(\operatorname{Snowflake}_{{\frac{1}{2}}_{(\mathbb R)}}(\mathbb R),\allowbreak \mathbb R))})_{*}{\mathcal H^{d}_{\ensuremath{\mathbb R^3} \times \mathbb R_{\mathrm{snow},1/2}}}_{(\operatorname{Measures}(\ensuremath{\mathbb R^3} \times \mathbb R_{\mathrm{snow},1/2}))}
+```
+
+### Final `aeHolderNormOn` body
+
+Old SHA-256: `5526549d23d4758b2dfebb0941b9da2d087af56710212fb52d961e83b8d52696`
+
+```tex
+\inf_{w\in X \to Y} \inf_{w=g\text{ a.e. on }U;\mu_{X}} \Bigl[\left(\sup_{x'\in U} \lvert w(x')\rvert\right) + [w]_{C^{\gamma}(U)}\Bigr]
+```
+
+Approved new SHA-256: `4abf033dbfdd710bff4b41d51276e10959e3098feb75a4c2c34a20e3b3bfa18b`
+
+```tex
+\begin{aligned}[t]&\inf\quad \bigl(\sup_{{x'}\in U} \lVert w({x'})\rVert\bigr) + [w]_{C^{\gamma}(U)}\\[5pt]&\text{over }w\in X \to Y\\[2pt]&\text{subject to }w=g\text{ a.e. on }U;\mu_{X}\end{aligned}
+```

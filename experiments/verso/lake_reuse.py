@@ -22,7 +22,7 @@ NAMES = ("verso", "Cli", "illuminate", "plausible", "MD4Lean", "subverso")
 LOCAL_TARGETS = ("LeanPrint", "LeanTeX", "Main", "«leanprint-tex»")
 
 
-def preflight(lake_args: list[str]) -> int:
+def preflight(lake_args: list[str], *, verbose: bool = False) -> int:
     """Reject an operation that would compile into the shared dependency tree."""
     if lake_args[0] == "build":
         probe = ["build", *lake_args[1:]]
@@ -33,6 +33,9 @@ def preflight(lake_args: list[str]) -> int:
         return 2
     result = subprocess.run(["lake", "--no-build", *probe], cwd=PACKAGE,
                             text=True, capture_output=True, check=False)
+    if verbose:
+        print(result.stdout + result.stderr, end="")
+        print(f"Lake no-build exit status: {result.returncode}")
     failures = re.findall(r"^✖ \[\d+/\d+\] Building ([^\n]+)$",
                           result.stdout + result.stderr, re.MULTILINE)
     shared = [name for name in failures if not name.startswith(LOCAL_TARGETS)]
@@ -50,6 +53,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backend", type=Path, required=True,
                         help="existing built LiveVerso backend checkout")
+    parser.add_argument("--preflight-only", action="store_true",
+                        help="check shared dependency freshness without building")
     parser.add_argument("lake_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     if not args.lake_args:
@@ -75,8 +80,8 @@ def main() -> int:
                 "packages": entries}
     MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
     try:
-        check = preflight(args.lake_args)
-        if check:
+        check = preflight(args.lake_args, verbose=args.preflight_only)
+        if check or args.preflight_only:
             return check
         return subprocess.run(["lake", *args.lake_args], cwd=PACKAGE, check=False).returncode
     finally:

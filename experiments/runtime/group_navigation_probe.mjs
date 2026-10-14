@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {renderPlan} from '../../web/render.ts';
+import {katexRenderer} from '../../web/katex.ts';
 
 const require = createRequire(import.meta.url);
 const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -25,13 +26,7 @@ const declaration = {id: 'Group', occurrenceKey: 'document/0/Group', title: 'Gro
 const plan = {schema: 3, contractVersion: 1, title: 'Grouped navigation',
   assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: declaration}], declarations: [declaration]};
 const {html} = renderPlan(plan, {css, interactiveReferences: true,
-  renderMath: (tex, display, macros, ids, allowStop) => katex.renderToString(tex, {
-    displayMode: display, throwOnError: true, strict: 'ignore', macros,
-    trust: context => context.command === '\\htmlData'
-      && Object.keys(context.attributes ?? {}).length === 1
-      && (ids?.has(context.attributes?.['data-lean-ref']) === true
-        || (allowStop === true && context.attributes?.['data-lean-stop'] === '1')),
-  })});
+  renderMath: katexRenderer(katex)});
 const source = fs.readFileSync(path.resolve(import.meta.dirname, '../../web/navigation.ts'), 'utf8');
 const compiled = ts.transpileModule(source, {compilerOptions: {
   target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS,

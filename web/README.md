@@ -42,6 +42,9 @@ An existing compatible installation can instead be selected with
 `ESBUILD_MODULE`, `KATEX_MODULE`, and `KATEX_CSS`; no dependency directory is
 copied. The native Verso `Interactive.withRuntimeAsset` opt-in helper accepts
 the generated bundle text.
+This opt-in Manual panel uses the browser renderer for term navigation. The
+current native Generic/TeX/PDF emitters do not turn formula fragments into
+term-level hyperlinks or call a host resolver.
 
 The bundle exposes `window.LeanPrintRuntime.mountLeanPrint(container, plan,
 bindings)`. Call it once per panel with a canonical schema-3 plan and host
@@ -61,6 +64,11 @@ occurrence supplied by the compiler; `context` includes the declaration ID,
 occurrence key, formula path and source evidence when available. Each mount
 uses only its own callbacks. With no host callbacks or link, formulas and
 declarations still display and no navigation destination is invented. A
+generated reference marker also carries a per-formula structural fragment
+ordinal. This lets two occurrences with the same semantic ID dispatch their
+distinct typed `occurrence` values to the right host action or static link;
+an older marker without the ordinal is routed only when its ID is unique
+within that formula. A
 resolved safe link is emitted as a normal `href` for no-JavaScript navigation;
 `onActivate`, when supplied, takes control of the click. References without an
 `href` become focusable buttons when the host supplies an activation handler;

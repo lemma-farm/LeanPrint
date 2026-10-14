@@ -39,12 +39,14 @@ private def parameterValues (whole index k S J family : Expr) : LatexPrinterM La
           let component := (mkAppN family #[i, X]).headBeta
           let derivative ← mkAppM ``iteratedFDerivWithin #[mkConst ``Real, n, component, J, η]
           let size ← mkAppM ``norm #[derivative]
-          return atomTex ("\\{0\\}\\cup\\left\\{" ++ (← textOf size) ++
-            "\\;\\middle|\\;" ++ (← textOf i) ++ "\\in " ++ (← textOf index) ++
-            ",\\;" ++ (← textOf X) ++ "\\in " ++ (← textOf S) ++
-            ",\\;" ++ (← textOf n) ++ "\\in\\mathbb N,\\;" ++ (← textOf n) ++
-            "\\le " ++ (← textOf k) ++ ",\\;" ++ (← textOf η) ++ "\\in " ++
-            (← textOf J) ++ "\\right\\}")
+          let bounds : Array Tex := #[
+            (← textOf i) ++ "\\in " ++ (← textOf index),
+            (← textOf X) ++ "\\in " ++ (← textOf S),
+            (← textOf n) ++ "\\in\\mathbb N,\\;" ++ (← textOf n) ++ "\\le " ++ (← textOf k),
+            (← textOf η) ++ "\\in " ++ (← textOf J)]
+          let conditions := "\\begin{aligned}[t]&" ++ Tex.intercalate ",\\\\&" bounds ++ "\\end{aligned}"
+          return atomTex ("\\{0\\}\\cup" ++ setComprehensionTex (← textOf size) conditions true)
+
 
 @[latex_pp_app any] def parameterCkApp : LatexAppPrinter := fun f raw _ => do
   let .const name _ := f | failure

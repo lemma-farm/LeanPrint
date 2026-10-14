@@ -205,7 +205,10 @@ private partial def logical (glyphs : Json) (node : PlannedLogical)
       -- The chosen continuation is a separate phrase. A break before it
       -- keeps deeply nested existential rows within the current line width.
       seq #[.raw "\\allowbreak\\enspace ", escapedText glyphs continuation]
-    let head := row glyphs label (seq #[shown, ending])
+    -- Keep the visible introduction with the first line of its scope. TeX's
+    -- \nobreak alone cannot prevent mdframed from starting on the next page.
+    let head := seq #[.raw "\\PrintScopeNeedspace\n",
+      row glyphs label (seq #[shown, ending])]
     let printedBody ← logical glyphs body (path ++ "/body")
     let framed := seq #[head, .raw "\\nobreak\n",
       .environment "PrintScope" #[] #[] #[printedBody]]
@@ -234,7 +237,8 @@ private partial def logical (glyphs : Json) (node : PlannedLogical)
       TeX.environment "PrintConditions" #[] #[] rendered else seq rendered
     let ending := if continuation.isEmpty then TeX.empty else
       row glyphs continuation .empty
-    return seq #[row glyphs label .empty, .raw "\\nobreak\n",
+    return seq #[.raw "\\PrintScopeNeedspace\n", row glyphs label .empty,
+      .raw "\\nobreak\n",
       .environment "PrintScope" #[] #[]
         #[renderedPremises, ending, ← logical glyphs body (path ++ "/body")]]
   | .group role label children =>
@@ -337,8 +341,9 @@ private def declaration (glyphs : Json) (value : PlannedDeclaration)
   return line <| cmd "KeepIfFits" #[seq output]
 
 private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
-    (basePath : String) : RenderM TeX := do
+    (basePath : String) (leadingHeadings : Array TeX := #[]) : RenderM TeX := do
   let mut output : Array TeX := #[]
+  let mut pending := leadingHeadings
   for i in [:items.size] do
     let path := s!"{basePath}/{i}"
     match items[i]! with
@@ -346,25 +351,53 @@ private partial def blocks (glyphs : Json) (items : Array PlannedBlock)
       let state ← get
       let number := state.declarations + 1
       modify fun state => {state with declarations := number}
+      -- A requested page break belongs before the section title too.
       if value.original.newPage && number > 1 then
         output := output.push (.raw "\\clearpage\n")
-      output := output.push (← declaration glyphs value number (path ++ "/declaration"))
+      let rendered ← declaration glyphs value number (path ++ "/declaration")
+      if pending.isEmpty then
+        output := output.push rendered
+      else
+        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
+        pending := #[]
     | .paragraph text =>
-      output := output.push <| line <| cmd "PrintComment" #[prose glyphs text]
+      let rendered := line <| cmd "PrintComment" #[prose glyphs text]
+      if pending.isEmpty then
+        output := output.push rendered
+      else
+        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
+        pending := #[]
     | .formula formula =>
-      output := output.push (← formulaDisplay glyphs formula (path ++ "/expr"))
+      let rendered ← formulaDisplay glyphs formula (path ++ "/expr")
+      if pending.isEmpty then
+        output := output.push rendered
+      else
+        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
+        pending := #[]
     | .literal source =>
-      output := output.push <| .environment "quote" #[] #[]
+      let rendered := TeX.environment "quote" #[] #[]
         #[.raw "\\ttfamily ", escapedText glyphs source.text]
+      if pending.isEmpty then
+        output := output.push rendered
+      else
+        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
+        pending := #[]
     | .section _ title _ children =>
       let state ← get
       let number := state.sections + 1
       modify fun state => {state with sections := number}
-      output := output.push <| line <| cmd "PrintSection"
+      let heading := line <| cmd "PrintSection"
         #[.raw (toString number), escapedText glyphs title]
-      output := output.push (← blocks glyphs children (path ++ "/child"))
+      -- Keep only the heading and first actual child together.  The rest of
+      -- a long section must remain free to cross pages.
+      output := output.push (← blocks glyphs children (path ++ "/child") (pending.push heading))
+      pending := #[]
     | .inclusion _ children =>
-      output := output.push (← blocks glyphs children (path ++ "/child"))
+      output := output.push (← blocks glyphs children (path ++ "/child") pending)
+      pending := #[]
+  -- Empty sections and inclusions still emit their headings in order.
+  if !pending.isEmpty then
+    output := output.push (seq pending)
   return seq output
 
 private def preamble : String := r###"\documentclass[11pt,a4paper,fleqn]{article}
@@ -376,6 +409,8 @@ private def preamble : String := r###"\documentclass[11pt,a4paper,fleqn]{article
 \usepackage[left=36mm,right=19mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
 \usepackage[expansion=false]{microtype}
 \usepackage{xcolor,amsmath,amssymb,fancyhdr,enumitem,hyperref,needspace,mdframed}
+\usepackage{breqn}
+\setlength{\mathindent}{0pt}
 % Presentation packages and mathematical macros follow.
 PRESENTATION_PACKAGES
 \definecolor{ink}{HTML}{34343A}
@@ -386,40 +421,44 @@ PRESENTATION_PACKAGES
 \newcommand{\PrintUnboxed}[1]{\par #1\par}
 \newcommand{\KeepBlock}[2]{\par\begingroup\setbox\PrintMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #2\par}\ifdim\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox\relax<#1\textheight\Needspace{\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox+6pt\relax}\fi #2\par\endgroup}
 \newcommand{\KeepIfFits}[1]{\KeepBlock{0.70}{#1}}
+% Keep a section title with its first block when both fit on one page.
+% Oversized first blocks start on a fresh page and may then split naturally.
+\newsavebox{\PrintSectionMeasureBox}
+\newcommand{\KeepSectionFirst}[2]{\par\begingroup
+  \setbox\PrintSectionMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #1#2\par}%
+  \ifdim\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox\relax<\textheight
+    \Needspace{\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox+6pt\relax}%
+    #1#2%
+  \else
+    \clearpage
+    #1{\let\KeepIfFits\PrintUnboxed #2}%
+  \fi\par\endgroup}
 \newcommand{\PrintHeading}[2]{\par\Needspace{6\baselineskip}\addvspace{11pt}\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{12}{15}\selectfont\bfseries #2\par}\nobreak\vspace{3pt}}
 \newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
-\newcommand{\PrintRow}[2]{\par\addvspace{3pt}\nointerlineskip\noindent\llap{\parbox[t]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}\begin{minipage}[t]{\dimexpr\linewidth-0.5pt\relax}\vspace{0pt}\raggedright #2\par\end{minipage}\par}
-\newsavebox{\PrintMathBox}
+% Row bodies remain ordinary paragraphs so long exact source can cross pages.
+\newcommand{\PrintRow}[2]{\par\addvspace{3pt}\nointerlineskip\noindent\llap{\parbox[t]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}\begingroup\raggedright #2\par\endgroup\par}
 % An explicit document asset may provide its own PrintDisplay.
-\providecommand{\PrintDisplay}[1]{\sbox{\PrintMathBox}{$\displaystyle #1$}\ifdim\wd\PrintMathBox<\linewidth\[\displaystyle #1\]\else\par\noindent\begingroup\raggedright\(\displaystyle #1\)\par\endgroup\fi}
+\providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\par\noindent\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}
 \newcommand{\PrintFieldCaption}[1]{\par\addvspace{7pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
 \newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}
 \newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}
 \setlistdepth{32}
-\makeatletter
-\@tempcnta=3
-\loop\ifnum\@tempcnta<33
-  \expandafter\@definecounter\expandafter{mdf@env@\romannumeral\@tempcnta}
-  \advance\@tempcnta by 1
-\repeat
-\patchcmd{\mdf@preenvsetting}{\needspace{\mdf@needspace@length}}{\ifdim\mdf@needspace@length>\z@\needspace{\mdf@needspace@length}\fi}{}{\PackageError{LeanPrint}{Cannot preserve scope-header page binding}{}}
-\patchcmd{\mdf@preenvsetting}{\ifnum\mdf@envdepth >\tw@}{\ifnum\mdf@envdepth >31}{}{\PackageError{LeanPrint}{Cannot extend frame nesting}{}}
-\makeatother
 \newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=.7pt,innerleftmargin=6pt,innerrightmargin=0pt,innertopmargin=0pt,innerbottommargin=0pt,skipabove=0pt,skipbelow=0pt]{PrintScopeFrame}
-\makeatletter
+\newcount\PrintScopeDepth
+\newcommand{\PrintScopeNeedspace}{\ifnum\PrintScopeDepth=0\Needspace{4\baselineskip}\fi}
+% Only the outer scope needs a breakable frame; nested scopes use lists.
 \newenvironment{PrintScope}{%
-  \ifnum\mdf@envdepth>0
+  \ifnum\PrintScopeDepth>0
     \def\PrintCloseScope{\end{list}}%
     \begin{list}{}{\setlength{\leftmargin}{6.7pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0pt}}\item\relax
   \else
     \def\PrintCloseScope{\end{PrintScopeFrame}}%
     \begin{PrintScopeFrame}%
-  \fi
+  \fi\advance\PrintScopeDepth by 1\relax
 }{\PrintCloseScope}
-\makeatother
 \newmdenv[backgroundcolor=rule!18,linecolor=rule,linewidth=.4pt,roundcorner=3pt,innerleftmargin=8pt,innerrightmargin=8pt,innertopmargin=6pt,innerbottommargin=7pt,skipabove=7pt,skipbelow=6pt]{PrintInheritance}
 \newenvironment{PrintStatement}{\par\addvspace{5pt}}{\par\addvspace{3pt}}
 \newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{0pt}\setlength{\itemsep}{0pt}}}{\end{list}}

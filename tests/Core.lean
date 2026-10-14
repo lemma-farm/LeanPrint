@@ -324,6 +324,43 @@ private def mixedPlanJson := (planDeclaration mixedDefinition).toJson
 #guard (((mixedPlanJson.getObjVal? "equation").bind (·.getObjVal? "equation")).bind
   (fun equation => (equation.getObjVal? "rhs").bind (·.getObjValAs? String "nodeKey"))).isOk
 
+/- Empty mathematical leaves cannot silently survive the canonical plan boundary. -/
+#guard (validateFormulaPresentation {tex := ""}).toOption.isNone
+#guard (validateFormulaPresentation {tex := " \n\t"}).toOption.isNone
+#guard (validateFormulaPresentation {tex := "x", leanFallback := some " \n"}).toOption.isNone
+#guard (validateFormulaPresentation {tex := "", leanFallback := some "fun x => x"}).isOk
+#guard (validateFormulaPresentation {tex := "f := ", equation := some {
+  lhs := {tex := "f"}, rhs := {tex := ""}}}).toOption.isNone
+#guard (validateFormulaPresentation {tex := " := x", equation := some {
+  lhs := {tex := ""}, rhs := {tex := "x"}}}).toOption.isNone
+private def blankFormulaDocument : Document := {title := "No silent omission", blocks := #[
+  .declaration {
+    id := "Demo.blank", title := "Blank RHS", kind := .definition,
+    body := .letBindings #[outer] (.formula {tex := ""}),
+    definition := some {lhs := {tex := "f"}, body := .letBindings #[outer] (.formula {tex := ""})}}]}
+#guard (validatePlannedDocument (plan blankFormulaDocument)).toOption.isNone
+#guard (decodePlan (plan blankFormulaDocument).toJson).toOption.isNone
+#guard (decodePlan (plan blankFormulaDocument).toJsonV1).toOption.isNone
+private def literalWithEmptyMetadata : Document := {title := "Literal", blocks := #[
+  .declaration {
+    id := "Demo.literal", title := "Literal", kind := .literal,
+    body := .formula {tex := ""}, source := some {file := "Empty.lean", startByte := 0, endByte := 0, text := ""}}]}
+#guard (validatePlannedDocument (plan literalWithEmptyMetadata)).isOk
+#guard (decodePlan (plan literalWithEmptyMetadata).toJson).isOk
+
+/- Literal bodies are metadata, but their optional signatures are displayed. -/
+private def literalSignatureDocument (signature : Formula) : Document := {
+  literalWithEmptyMetadata with blocks := literalWithEmptyMetadata.blocks.map fun block =>
+    match block with
+    | .declaration decl => .declaration {decl with signature := some signature}
+    | other => other }
+#guard (validatePlannedDocument (plan (literalSignatureDocument {tex := ""}))).toOption.isNone
+#guard (decodePlan (plan (literalSignatureDocument {tex := " \n"})).toJson).toOption.isNone
+#guard (decodePlan (plan (literalSignatureDocument {tex := ""})).toJsonV1).toOption.isNone
+#guard (decodePlan (plan (literalSignatureDocument {tex := "D"})).toJson).isOk
+#guard (plan (literalSignatureDocument {tex := "", leanFallback := some "Nat"})).coverage.fallback.size == 1
+#guard (decodePlan (plan (literalSignatureDocument {tex := "", leanFallback := some "Nat"})).toJson).isOk
+
 def main : IO Unit := do
   let document := plan {sample with blocks := sample.blocks ++ #[
   .declaration mixedDefinition] ++ assumptionDocument.blocks ++ fractionalDocument.blocks ++ #[.declaration {

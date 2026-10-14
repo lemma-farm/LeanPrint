@@ -70,19 +70,33 @@ def matchNotation (pattern actual : Expr) : MetaM Bool := withTransparency .defa
 
 /-- Higher priority wins; most recently activated wins ties. Failed matches
 continue to lower-priority rules, in an isolated metavariable state. -/
+private def matchingNotationArguments? (rule : NotationRule) (e : Expr) :
+    LatexPrinterM (Option (Array Expr)) := do
+  withMCtx (← getMCtx) do
+    let levels ← rule.levels.mapM fun _ => mkFreshLevelMVar
+    let pattern := rule.pattern.instantiateLevelParamsArray rule.levels levels
+    let (vars, _, body) ← lambdaMetaTelescope pattern (some rule.numVars)
+    unless ← matchNotation body e do return none
+    let mut args := #[]
+    for i in rule.operands do
+      let arg ← instantiateMVars vars[i]!
+      if arg.hasMVar then return none
+      args := args.push arg
+    return some args
+
+/-- Test whether an active notation actually matches this elaborated expression.
+A shared syntax kind alone does not establish ownership of an unrelated term. -/
+def hasMatchingNotation (e : Expr) : LatexPrinterM Bool := do
+  for rule in notationRules.getState (← getEnv) do
+    if rule.kind != LeanTeX.getExprKind e then continue
+    if (← matchingNotationArguments? rule e).isSome then return true
+  return false
+
 def nativeNotationPrinter : LatexPrinter := fun e => do
   for rule in notationRules.getState (← getEnv) do
     if rule.kind != LeanTeX.getExprKind e then continue
-    let result ← withMCtx (← getMCtx) do
-      let levels ← rule.levels.mapM fun _ => mkFreshLevelMVar
-      let pattern := rule.pattern.instantiateLevelParamsArray rule.levels levels
-      let (vars, _, body) ← lambdaMetaTelescope pattern (some rule.numVars)
-      unless ← matchNotation body e do return none
-      let mut args := #[]
-      for i in rule.operands do
-        let arg ← instantiateMVars vars[i]!
-        if arg.hasMVar then return none
-        args := args.push (← latexPP arg)
+    if let some operands ← matchingNotationArguments? rule e then
+      let args ← operands.mapM latexPP
       let mut tex : Tex := .text ""
       for k in [:rule.parts.size] do
         match rule.parts[k]! with
@@ -99,8 +113,7 @@ def nativeNotationPrinter : LatexPrinter := fun e => do
               (l.endsWith "{" && r.startsWith "}")
             | _, _ => false
           tex := tex ++ (if enclosed then args[i]!.render.1 else args[i]!.toAtom.render.1)
-      return some (atom tex)
-    if let some result := result then return result
+      return atom tex
   failure
 
 syntax (name := renders_as) "renders_as " str (" (" &"priority" " := " num ")")? : attr

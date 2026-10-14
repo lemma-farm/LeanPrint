@@ -78,8 +78,8 @@ partial def texFragments : Tex → Array Core.MathFragment
   | .reference target body =>
     let children := texFragments body
     match target.identity with
-    | .constant name => #[.reference { id := referenceId name, declaration := some name.toString } children]
-    | .local id => #[.reference { id := referenceId id.name, bindingId := some id.name.toString } children]
+    | .constant name => #[.reference { id := referenceId name, declaration := some name.toString, occurrence := some target.occurrence } children]
+    | .local id => #[.reference { id := referenceId id.name, bindingId := some id.name.toString, occurrence := some target.occurrence } children]
     | .literal _ | .expression _ => #[.group children]
 
 def texFragmentsJson (value : Tex) : Json := toJson (texFragments value)
@@ -236,7 +236,10 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
           ("fragments", texFragmentsJson itemTex),
           ("display", toJson (decide (itemSize > 1))), ("sources", toJson sources)]
       j := j.setObjVal! "sequenceItems" (toJson items)
-  let structural := ["forall", "lambda", "scope", "let", "destructure"].contains ((j.getObjValAs? String "kind").toOption.getD "") ||
+  -- A lambda can be the final formula of a logical let. The logical tree does
+  -- not decompose arbitrary functions, so its own TeX must remain available
+  -- even when a parent requested compact expression evidence.
+  let structural := ["forall", "scope", "let", "destructure"].contains ((j.getObjValAs? String "kind").toOption.getD "") ||
     ["binder", "sequence", "alternatives", "equivalence"].contains ((j.getObjValAs? String "layout").toOption.getD "")
   if LeanPrint.compact.get (← getOptions) && !needsTex && structural then
     return j.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
@@ -605,9 +608,9 @@ def declaration (n : Name) : LatexPrinterM Json := do
         if let some alias ← schemaFieldAlias (n ++ si.fieldNames[i - ctor.numParams]!) then
           localEnv := views.addEntry localEnv (`localName ++ xs[i]!.fvarId!.name, alias)
       let parentVars := ((xs.extract ctor.numParams xs.size).zipIdx.filter fun (_, i) =>
-        (isSubobjectField? env n si.fieldNames[i]!).isSome).map (·.1)
-      let mut parents : Array (Expr × Name × Array (Name × Name × Expr)) := #[]
-      for x in parentVars do
+        (isSubobjectField? env n si.fieldNames[i]!).isSome)
+      let mut parents : Array (Expr × Name × Array (Name × Name × Expr) × String) := #[]
+      for (x, fieldIndex) in parentVars do
         let parentType ← inferType x
         let parentName := parentType.getAppFn.constName!
         let mut components := #[]
@@ -621,10 +624,16 @@ def declaration (n : Name) : LatexPrinterM Json := do
               base ++ "_{\\mathsf{" ++ parentName.getString!.toLatex ++ "}}" else base
             localEnv := inheritedNames.modifyState localEnv (·.insert value tex)
             visible := visible.push tex
-        if !visible.isEmpty then
+        let componentsTex := if visible.isEmpty then "" else
+          "(" ++ String.intercalate "," visible.toList ++ ")"
+        -- The parent receiver is a projected field. Its author-supplied name
+        -- takes precedence over the default tuple, while the tuple remains
+        -- available as the inherited component display below.
+        let alias ← schemaFieldAlias (n ++ si.fieldNames[fieldIndex]!)
+        if !componentsTex.isEmpty && alias.isNone then
           localEnv := views.addEntry localEnv (`localName ++ x.fvarId!.name,
-            {kind := "symbol", tex := "(" ++ String.intercalate "," visible.toList ++ ")"})
-        parents := parents.push (x, parentName, components)
+            {kind := "symbol", tex := componentsTex})
+        parents := parents.push (x, parentName, components, componentsTex)
       let mut unpackType := Expr.sort .zero
       for x in xs.extract ctor.numParams xs.size do
         let type ← inferType x
@@ -634,15 +643,13 @@ def declaration (n : Name) : LatexPrinterM Json := do
             break
       withEnv localEnv <| withParameterNames n (xs.extract 0 ctor.numParams) <|
         withExplicitUnpacks unpackType do
-        let parentData ← parents.mapM fun (x, parentName, components) => do
+        let parentData ← parents.mapM fun (x, parentName, components, componentsTex) => do
           let inherited ← components.mapM fun (owner, field, value) => do
             let type ← inferType value
             return obj [("name", str field.toString), ("declarationName", str (owner ++ field).toString), ("nameTex", str (← render value)),
               ("type", ← expression type (!(← isProp type))), ("isProp", toJson (← isProp type)),
               ("parent", toJson false),
               ("doc", str (← doc (owner ++ field)))]
-          let hasData ← components.anyM fun (_, _, value) => return !(← isProof value)
-          let componentsTex ← if hasData then render x else pure ""
           return obj [("name", str parentName.toString), ("type", ← expression (← inferType x)),
             ("componentsTex", str componentsTex), ("fields", toJson inherited)]
         let params ← contextParameters (xs.extract 0 ctor.numParams)

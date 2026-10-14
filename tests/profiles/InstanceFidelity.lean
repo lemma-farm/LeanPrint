@@ -42,6 +42,7 @@ private def renderTerm (stx : Syntax) : CommandElabM String := do
   return (← presentationTerm stx).latex.1
 
 private def contains (s part : String) : Bool := (s.splitOn part).length > 1
+private def count (s part : String) : Nat := (s.splitOn part).length - 1
 
 run_cmd do
   let ordinary ← renderTerm (← `(term| inner ℝ (2 : ℝ) (3 : ℝ)))
@@ -112,3 +113,55 @@ run_cmd do
     (← `(term| fun {α : Type} [n : Norm α] (x : α) => @Norm.norm α n x))
   if contains genericNorm "\\LeanCode{n}" then
     throwError "generic contextual norm was unnecessarily qualified: {genericNorm}"
+
+/- A section-local instance is a closed constant, not a free variable. The
+   selected dictionary must still remain visible exactly once. -/
+section LocalRealNorm
+noncomputable local instance customRealNorm : Norm ℝ := normA
+run_cmd do
+  let full ← renderTerm (← `(term| ‖(2 : ℝ)‖))
+  let partialRendered ← renderTerm (← `(term| @Norm.norm ℝ customRealNorm))
+  unless contains full "customRealNorm" && count full "\\LeanCode{" == 1 &&
+      contains partialRendered "customRealNorm" && count partialRendered "\\LeanCode{" == 1 do
+    throwError "local closed Real norm lost or duplicated its dictionary: {full} / {partialRendered}"
+end LocalRealNorm
+
+section LocalRealInner
+noncomputable local instance customRealInner : Inner ℝ ℝ := innerA
+run_cmd do
+  let full ← renderTerm (← `(term| inner ℝ (2 : ℝ) (3 : ℝ)))
+  let partialRendered ← renderTerm (← `(term| @Inner.inner ℝ ℝ customRealInner (2 : ℝ)))
+  unless contains full "customRealInner" && count full "\\LeanCode{" == 1 &&
+      contains partialRendered "customRealInner" && count partialRendered "\\LeanCode{" == 1 do
+    throwError "local closed Real inner product lost or duplicated its dictionary: {full} / {partialRendered}"
+end LocalRealInner
+
+@[instance_reducible] private noncomputable def canonicalNormAlias : Norm ℝ := inferInstance
+section AliasRealNorm
+noncomputable local instance aliasRealNorm : Norm ℝ := canonicalNormAlias
+run_cmd do
+  let rendered ← renderTerm (← `(term| ‖(2 : ℝ)‖))
+  unless contains rendered "\\lvert" && !contains rendered "\\operatorname{norm}" &&
+      count rendered "\\LeanCode{" ≤ 1 do
+    throwError "definitionally canonical alias changed concrete norm typography: {rendered}"
+end AliasRealNorm
+
+@[instance_reducible] private noncomputable def canonicalInnerAlias : Inner ℝ ℝ := inferInstance
+section AliasRealInner
+noncomputable local instance aliasRealInner : Inner ℝ ℝ := canonicalInnerAlias
+run_cmd do
+  let rendered ← renderTerm (← `(term| inner ℝ (2 : ℝ) (3 : ℝ)))
+  unless contains rendered "\\cdot" && !contains rendered "\\operatorname{inner}" &&
+      count rendered "\\LeanCode{" ≤ 1 do
+    throwError "definitionally canonical alias changed concrete inner-product typography: {rendered}"
+end AliasRealInner
+
+namespace ScopedRealNorm
+noncomputable scoped instance scopedRealNorm : Norm ℝ := normB
+end ScopedRealNorm
+
+open scoped ScopedRealNorm
+run_cmd do
+  let rendered ← renderTerm (← `(term| ‖(2 : ℝ)‖))
+  unless contains rendered "scopedRealNorm" && count rendered "\\LeanCode{" == 1 do
+    throwError "scoped Real norm lost or duplicated its dictionary: {rendered}"

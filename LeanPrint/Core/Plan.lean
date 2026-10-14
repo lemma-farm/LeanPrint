@@ -1,4 +1,4 @@
-import LeanPrint.Core.Model
+import LeanPrint.Core.Validate
 
 /-! Shared wording, grouping and display planning. Backends only choose physical
 widths, pagination, fonts and markup; they do not inspect Lean expressions. -/
@@ -382,7 +382,7 @@ private def declarationFallback (decl : PlannedDeclaration) : Bool :=
   | .structure => common || decl.fields.any (fun f => logicalFallback f.body) ||
       decl.parents.any (fun p => formulaFallback p.original.type || p.original.components.any formulaFallback ||
         p.fields.any (fun f => logicalFallback f.body))
-  | .literal => decl.original.writtenAs.any formulaFallback
+  | .literal => decl.original.signature.any formulaFallback || decl.original.writtenAs.any formulaFallback
 
 private def coverage (selections : Option (Array Selection)) (declarations : Array PlannedDeclaration) : CoverageReport := Id.run do
   let mut rendered := #[]
@@ -467,9 +467,47 @@ def validateOccurrences (doc : PlannedDocument) : Except String Unit := do
       throw s!"Duplicate or empty document occurrence: {decl.occurrenceKey}"
     seen := seen.push decl.occurrenceKey
 
+private partial def validateLogicalPresentation : PlannedLogical → Except String Unit
+  | .formula formula => validateFormulaPresentation formula
+  | .scope _ _ bindings _ body _ _ | .letBindings _ bindings body => do
+    bindings.forM (fun binding => validateFormulaPresentation binding.formula)
+    validateLogicalPresentation body
+  | .assumption _ _ premises _ body => do
+    premises.forM validateLogicalPresentation
+    validateLogicalPresentation body
+  | .group _ _ children => children.forM validateLogicalPresentation
+
+private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except String Unit := do
+  -- Every declaration kind displays its optional signature before its body.
+  if let some signature := decl.original.signature then validateFormulaPresentation signature
+  if decl.original.kind == .literal then
+    if let some written := decl.original.writtenAs then validateFormulaPresentation written
+    return
+  decl.context.forM (fun binding => validateFormulaPresentation binding.formula)
+  match decl.original.kind with
+  | .theorem | .definition =>
+    validateLogicalPresentation decl.displayBody
+    if !decl.definitionLabel.isEmpty then
+      if let some definition := decl.original.definition then validateFormulaPresentation definition.lhs
+  | .structure =>
+    for field in decl.fields do validateLogicalPresentation field.body
+    for parent in decl.parents do
+      validateFormulaPresentation parent.original.type
+      if let some components := parent.original.components then validateFormulaPresentation components
+      for field in parent.fields do validateLogicalPresentation field.body
+  | .literal => pure ()
+
+private partial def validateBlockPresentation : PlannedBlock → Except String Unit
+  | .declaration decl => (validateDeclarationPresentation decl).mapError
+      (fun message => s!"{decl.original.id}: {message}")
+  | .formula formula => validateFormulaPresentation formula
+  | .section _ _ _ children | .inclusion _ children => children.forM validateBlockPresentation
+  | .paragraph _ | .literal _ => pure ()
+
 /-- Audit the selected-plan inventory against the actual emitted plan, without
 reconstructing or changing any mathematical presentation choices. -/
 def validatePlannedDocument (doc : PlannedDocument) : Except String Unit := do
+  doc.blocks.forM validateBlockPresentation
   validateOccurrences doc
   validateCoverage doc.coverage
   let declarations := doc.blocks.flatMap PlannedBlock.declarations

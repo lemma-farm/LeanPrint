@@ -50,7 +50,7 @@ private def reconstructibleInstance (arg : Expr) : MetaM Bool :=
   | ``DifferentiableOn, #[k, g, s] =>
     return rowTex tex!"{← textOf g}\\text\{ is differentiable over }{← textOf k}\\text\{ on }{← textOf s}"
   | ``HasDerivWithinAt, #[g, value, s, x] =>
-    return rowTex tex!"{← textOf g}\\text\{ has derivative }{← textOf value}\\text\{ over }{← textOf raw[0]!}\\text\{ at }{← textOf x}\\text\{ within }{← textOf s}"
+    return rowTex tex!"{← textOf g}\\text\{ has derivative }\\allowbreak\\;{← textOf value}\\text\{ over }{← textOf raw[0]!}\\text\{ at }{← textOf x}\\text\{ within }{← textOf s}"
   | ``iteratedFDerivWithin, #[k, order, g, s, x] =>
     let operator := (atom "D").sup (← latexPP order) |>.sub
       (rowTex tex!"{← textOf k};{← textOf s}")

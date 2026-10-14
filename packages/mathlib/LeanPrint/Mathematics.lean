@@ -1,6 +1,7 @@
 import Mathlib.Tactic.Positivity
 import LeanTeX.Builtins
 import LeanPrint.Registry
+import LeanPrint.Notation
 import LeanPrint.Records
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Order.Interval.Finset.Basic
@@ -29,6 +30,49 @@ import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
 open Lean Meta LeanTeX LeanPrint
 namespace MathPresentation
+
+/- These dictionaries are resolved while the presentation profile is built,
+before a consumer can introduce another Real or Complex instance. They specify
+the concrete operations depicted by bars and the Real scalar dot. -/
+@[instance_reducible] private noncomputable def canonicalRealNorm : Norm ℝ := inferInstance
+@[instance_reducible] private noncomputable def canonicalComplexNorm : Norm ℂ := inferInstance
+@[instance_reducible] private noncomputable def canonicalRealENorm : ENorm ℝ := inferInstance
+@[instance_reducible] private noncomputable def canonicalComplexENorm : ENorm ℂ := inferInstance
+@[instance_reducible] private noncomputable def canonicalRealInner : Inner ℝ ℝ := inferInstance
+
+private def matchesCanonicalInstance (candidate canonical : Expr) : MetaM Bool :=
+  withoutModifyingState do
+    try isDefEq candidate canonical
+    catch _ => return false
+
+/-- The concrete bars convention has a fixed operation; a consumer's later
+instance declaration must not silently redefine it. Generic carrier norms are
+still governed by the current mathematical context. -/
+def canonicalNormPresentationInstance (operation : Name) (carrier candidate : Expr) : MetaM Bool := do
+  let carrier ← whnf carrier
+  let canonical? :=
+    if operation == ``Norm.norm then
+      if carrier.isConstOf ``Real then some (mkConst ``canonicalRealNorm)
+      else if carrier.isConstOf ``Complex then some (mkConst ``canonicalComplexNorm)
+      else none
+    else if operation == ``ENorm.enorm then
+      if carrier.isConstOf ``Real then some (mkConst ``canonicalRealENorm)
+      else if carrier.isConstOf ``Complex then some (mkConst ``canonicalComplexENorm)
+      else none
+    else none
+  match canonical? with
+  | some canonical => matchesCanonicalInstance candidate canonical
+  | none => return true
+
+def concreteRealInner (raw : Array Expr) : MetaM Bool := do
+  if raw.size < 3 then return false
+  let scalar ← whnf raw[0]!
+  let carrier ← whnf raw[1]!
+  return scalar.isConstOf ``Real && carrier.isConstOf ``Real
+
+def canonicalInnerPresentationInstance (raw : Array Expr) : MetaM Bool := do
+  unless ← concreteRealInner raw do return true
+  matchesCanonicalInstance raw[2]! (mkConst ``canonicalRealInner)
 
 /-- The finite ordinal, with its actual zero-based Lean indexing. -/
 latex_pp_app_rules (const := Fin)
@@ -156,8 +200,7 @@ def applicationArguments (args : Array Expr) : LatexPrinterM LatexData := do
 /-- A notation that omits a typeclass dictionary is safe only for the instance
 selected in the current context. An explicit alternative must remain visible. -/
 def ambientPresentationInstance (candidate : Expr) : MetaM Bool := withoutModifyingState do
-  try isDefEq candidate (← synthInstance (← inferType candidate))
-  catch _ => return false
+  dictionaryMatchesNotationContext candidate
 
 /-- Instances hidden by `explicitArgs` that cannot use ordinary notation. -/
 def nonAmbientPresentationInstances (raw : Array Expr) (kinds : Array ParamKind) :
@@ -317,16 +360,55 @@ where
       if (getStructureInfo? (← getEnv) constructor.induct).isSome &&
           !isClass (← getEnv) constructor.induct && raw.size == constructor.numParams + constructor.numFields then
         let fields := getStructureFields (← getEnv) constructor.induct
-        let mut entries : Array Tex := #[]
+        let mut entries : Array (Tex × Tex × Bool) := #[]
         for field in fields, arg in raw.extract constructor.numParams raw.size do
           unless ← isProof arg do
-            entries := entries.push (identifier field ++ ":=" ++ (← textOf arg))
+            entries := entries.push
+              (identifier field ++ ":=", ← textOf arg, arg.consumeMData.isLambda)
         let type ← inferType (mkAppN f raw)
-        return rowTex ("\\left\\langle " ++ Tex.intercalate ",\\;" entries ++
+        let rows := entries.map fun (caption, value, function) =>
+          -- A function field has its own binder/header. Keep its ordinary
+          -- printer result intact and give it a row after the field caption.
+          caption ++ (if entries.size ≥ 2 && function then "\\\\&\\quad " else "") ++ value
+        let contents := if entries.size < 2 then Tex.intercalate ",\\;" rows
+          else "\\begin{aligned}&" ++ Tex.intercalate ",\\\\&" rows ++ "\\end{aligned}"
+        return rowTex ("\\left\\langle " ++ contents ++
           "\\right\\rangle_{" ++ (← textOf type) ++ "}")
   if let some name ← recordTypeName? n then
     return applied (atom name) (← applicationArguments (← recordTypeArguments raw ks))
   failure
+
+/-- Preserve the left additive spine without reassociation. A right-nested
+subtraction stays one protected operand, and nonambient dictionaries keep their
+ordinary qualified printer instead of being absorbed into a layout. -/
+partial def additiveRows (e : Expr) : LatexPrinterM (Array Tex) := do
+  -- An explicit annotation or source notation owns its typography.
+  if e.isMData then return #[← textOf e]
+  let expression := e.consumeMData
+  let name := expression.getAppFn.constName?.getD .anonymous
+  let args := expression.getAppArgs
+  if (name == ``HAdd.hAdd || name == ``HSub.hSub) && args.size == 6 then
+    if (← lookup name).isSome then return #[← textOf e]
+    if ← hasMatchingNotation expression then
+      return #[← textOf e]
+    if ← dictionaryMatchesNotationContext args[3]! then
+      let rows ← additiveRows args[4]!
+      let operator ← withReference expression (atom (if name == ``HAdd.hAdd then "+" else "-"))
+      let right ← latexPP args[5]!
+      return rows.push ("{}" ++ operator.render.1 ++ (right.protectLeft 65).render.1)
+  return #[← textOf e]
+
+/-- A multi-term numerator has natural additive row boundaries. Smaller and
+nested fractions keep the standard printer's fraction/slash policy. -/
+latex_pp_app_rules (const := HDiv.hDiv)
+  | _, #[_, _, _, dictionary, numerator, denominator] => do
+    guard ((← read).smallness < 2)
+    guard (← dictionaryMatchesNotationContext dictionary)
+    let rows ← additiveRows numerator
+    guard (rows.size ≥ 3)
+    let top := atomTex ("\\begin{aligned}&" ++ Tex.intercalate "\\\\&" rows ++ "\\end{aligned}")
+    let bottom ← withExtraSmallness 1 <| latexPP denominator
+    return LatexData.frac top bottom
 
 /-- A local definition stays a local definition; its name is the Lean binder name. -/
 latex_pp_rules (kind := letE)
@@ -335,7 +417,7 @@ latex_pp_rules (kind := letE)
     let n ← getUnusedName n b
     -- Presentation retains the defining value even for nondependent source lets.
     withLetDecl n t v fun x => do
-      return rowTex tex!"\\text\{let }{← textOf x}:={value}\\text\{ in }{← textOf (b.instantiate1 x)}"
+      return rowTex tex!"\\begin\{aligned}[t]&\\text\{let }{← textOf x}:={value}\\\\&\\text\{in }{← textOf (b.instantiate1 x)}\\end\{aligned}"
 
 @[latex_pp_app any] def recordLetApp : LatexAppPrinter := fun f raw _ => do
   let some m ← recordMatch? (mkAppN f raw) | failure
@@ -413,28 +495,87 @@ partial def constrainedExtremum (op : Name) (g : Expr) (bounds : Array Tex := #[
     return .Row (symbol ++ "_{" ++ sub ++ "} " ++ operand)
       (.NonAssoc 65) (.NonAssoc 65) (max 1 pp.render.2)
 
-/-- Set-builder conjunctions break only between whole clauses. Leading
-existentials stay outside the grouped conjunction; no binder is reordered. -/
-private partial def setPredicate (e : Expr) (binders : Array Tex := #[]) :
-    LatexPrinterM Tex := do
+/-- A mathematical predicate's physical layout. Scope is explicit in the tree;
+no connective is recovered from TeX, and opaque alternatives stay indivisible. -/
+inductive PredicateLayout where
+  | leaf (tex : Tex)
+  | conjunction (parts : Array PredicateLayout)
+  | scope (header : Tex) (body : PredicateLayout)
+  | implication (premise body : PredicateLayout)
+
+namespace PredicateLayout
+
+/-- Quantified conditions need their own width instead of sharing the set header. -/
+partial def hasScope : PredicateLayout → Bool
+  | .leaf _ => false
+  | .conjunction parts => parts.any hasScope
+  | .scope _ _ | .implication _ _ => true
+
+private def aligned (rows : Array Tex) : Tex :=
+  "\\begin{aligned}&" ++ Tex.intercalate "\\\\&" rows ++ "\\end{aligned}"
+
+/-- Each scope encloses its complete continuation. In particular, conjunctions
+below an implication stay below it, and sibling conditions stay outside it. -/
+partial def render : PredicateLayout → Tex
+  | .leaf tex => tex
+  | .conjunction parts =>
+    aligned (parts.mapIdx fun i part =>
+      (if i == 0 then ("" : Tex) else "{}\\land ") ++ part.render)
+  | .scope header (.leaf tex) => header ++ "\\;" ++ tex
+  | .scope header body =>
+    aligned #[header, "\\quad\\left[" ++ body.render ++ "\\right]"]
+  | .implication premise body =>
+    aligned #["\\left(" ++ premise.render ++ "\\right)\\implies",
+      "\\quad\\left[" ++ body.render ++ "\\right]"]
+
+end PredicateLayout
+
+/-- Physical set-builder projection, shared by predicate and indexed-image
+printers. The caller provides already scoped, structured mathematical leaves. -/
+def setComprehensionTex (element conditions : Tex) (stacked : Bool := false) : Tex :=
+  if stacked then
+    "\\left\\{\\begin{aligned}[t]&" ++ element ++
+      "\\\\&\\bigm|\\;" ++ conditions ++ "\\end{aligned}\\right\\}"
+  else "\\left\\{" ++ element ++ "\\;\\middle|\\;" ++ conditions ++ "\\right\\}"
+
+/-- Open binders in their actual local context and print leaves before leaving
+that context. A proof-dependent arrow remains a named universal binder. This
+small layout interpreter intentionally does not unfold named predicates or
+split conjunctions beneath disjunction or negation. -/
+partial def predicateLayout (e : Expr) : LatexPrinterM PredicateLayout := do
+  -- Authored presentation owns this entire node, including explicit types and
+  -- custom connective notation. Keep it opaque instead of reconstructing it.
+  if e.isMData then return .leaf (← textOf e)
+  if let some name := e.getAppFn.constName? then
+    if (← lookup name).isSome then return .leaf (← textOf e)
+  if ← hasMatchingNotation e then
+    return .leaf (← textOf e)
+  if let .forallE name domain body info := e then
+    let name ← getUnusedName name body
+    return ← withLocalDecl name info domain fun x => do
+      let continuation ← predicateLayout (body.instantiate1 x)
+      if (← isProp domain) && !body.hasLooseBVar 0 then
+        return .implication (← predicateLayout domain) continuation
+      return .scope ("\\forall " ++ (← renderBinding x) ++ ",") continuation
   if let some args := cargs? e ``Exists then
-    let pred := args.back!
-    let ty ← whnf (← inferType pred)
-    return ← withBindingBodyUnusedName' pred `y fun name body => do
-      let binder := tex!"\\exists {← renderBinderName name}:{← textOf ty.bindingDomain!},"
-      setPredicate body (binders.push binder)
-  let rec clauses (p : Expr) : Array Expr :=
-    match p with
-    | .app (.app (.const ``And _) a) b => clauses a ++ clauses b
-    | _ => #[p]
-  let parts := clauses e
-  if parts.size < 2 then
-    return Tex.intercalate "\\;" binders ++ (← textOf e)
-  let rows ← parts.mapM fun part => return (← latexPP part).render.1
-  let body := "\\begin{aligned}&" ++ Tex.intercalate "\\\\&{}\\land " rows ++ "\\end{aligned}"
-  if binders.isEmpty then return body
-  return "\\begin{aligned}&" ++ Tex.intercalate "\\;" binders ++
-    "\\\\&\\quad\\left[" ++ body ++ "\\right]\\end{aligned}"
+    let pred ← ensureLam args.back! (some `y)
+    let name ← getUnusedName pred.bindingName! pred.bindingBody!
+    return ← withLocalDecl name pred.binderInfo pred.bindingDomain! fun x => do
+      let header := "\\exists " ++ (← renderBinding x) ++ ","
+      return .scope header (← predicateLayout (pred.bindingBody!.instantiate1 x))
+  if let some args := cargs? e ``And then
+    let left ← predicateLayout args[0]!
+    let right ← predicateLayout args[1]!
+    let parts : PredicateLayout → Array PredicateLayout
+      | .conjunction ps => ps
+      | other => #[other]
+    return .conjunction (parts left ++ parts right)
+  let printed ← latexPP e
+  -- An opaque disjunction/equivalence used as a conjunction clause must keep
+  -- its grouping; its internal conjunctions are never lifted into outer rows.
+  let tex := if e.getAppFn.isConstOf ``Or || e.getAppFn.isConstOf ``Iff then
+      printed.parens.render.1 else printed.render.1
+  return .leaf tex
 
 -- Scalar types and standard relations.
 latex_pp_const_rule Real := pure <| atom "\\mathbb R"
@@ -515,7 +656,7 @@ def_latex_binop And " \\wedge " 35 .right
   | ``Real.exp, #[x] => return (atom "e").sup (← latexPP x)
   | ``Real.cosh, #[x] => return applied (atom "\\cosh") (← latexPP x)
   | ``HSMul.hSMul, #[a, x] =>
-    return (← latexPP a).protectRight 70 ++ LatexData.nonAssocOp " \\cdot " 70 ++
+    return (← latexPP a).protectRight 70 ++ LatexData.nonAssocOp " \\cdot\\allowbreak\\; " 70 ++
       (← latexPP x).protectLeft 70
   | ``Finset.sum, #[s, g] => finiteSumPresentation "\\sum" s g
   | ``Set.OrdConnected, #[u] => return rowTex tex!"{← textOf u}\\text\{ is order-convex}"
@@ -526,7 +667,8 @@ def_latex_binop And " \\wedge " 35 .right
     let n ← getUnusedName lam.bindingName! lam.bindingBody!
     withLocalDecl n lam.binderInfo lam.bindingDomain! fun x =>
       withInitialBinderPatterns (lam.bindingBody!.instantiate1 x) #[x] fun body => do
-        return atomTex tex!"\\left\\\{{← renderBinding x}\\;\\middle|\\;{← setPredicate body}\\right\\}"
+        let predicate ← predicateLayout body
+        return atomTex (setComprehensionTex (← renderBinding x) predicate.render predicate.hasScope)
   | ``Prod.fst, #[z] | ``Prod.snd, #[z] =>
     if let some entries := cargs? z.consumeMData ``Prod.mk then
       if entries.size == 4 then return ← latexPP entries[if n == ``Prod.fst then 2 else 3]!
@@ -687,29 +829,43 @@ def printCoe (a : Array Expr) : LatexPrinterM LatexData := do
     guard (raw.size >= 2)
     let given := raw[raw.size - 2]!
     let ambient ← ambientPresentationInstance given
-    if !ambient then
-      let operation := if n == ``Norm.norm then "norm" else "enorm"
-      return applied (atom ("\\operatorname{" ++ operation ++ "}")) (← latexPP g)
     let ty ← whnf (← inferType g)
-    if ty.isConstOf ``Real || ty.isConstOf ``Complex then
+    let canonical ← canonicalNormPresentationInstance n ty given
+    let concrete := ty.isConstOf ``Real || ty.isConstOf ``Complex
+    if !canonical || (!ambient && !concrete) then
+      let operation := if n == ``Norm.norm then "norm" else "enorm"
+      let result := applied (atom ("\\operatorname{" ++ operation ++ "}")) (← latexPP g)
+      if ambient then return ← qualifyWithDictionary result given
+      return result
+    if concrete then
       return enclosed "\\lvert " "\\rvert" (← latexPP g)
     return enclosed "\\lVert " "\\rVert" (← latexPP g)
   | ``Inner.inner, #[scalar, u, v] =>
     guard (scalar.isConstOf ``Real)
     let nonAmbient ← nonAmbientPresentationInstances raw ks
-    if !nonAmbient.isEmpty then
-      return ← nonAmbientOperation "\\operatorname{inner}" #[u, v]
+    let canonical ← canonicalInnerPresentationInstance raw
+    let concrete ← concreteRealInner raw
+    if !canonical || (!nonAmbient.isEmpty && !concrete) then
+      let result ← nonAmbientOperation "\\operatorname{inner}" #[u, v]
+      if nonAmbient.isEmpty then return ← qualifyWithDictionary result raw[2]!
+      return result
     return (← latexPP u).protectRight 70 ++ LatexData.nonAssocOp "\\cdot " 70 ++ (← latexPP v).protectLeft 70
   | ``Inner.inner, #[scalar, u] =>
     guard (scalar.isConstOf ``Real)
     let nonAmbient ← nonAmbientPresentationInstances raw ks
-    guard (!nonAmbient.isEmpty)
-    return ← nonAmbientOperation "\\operatorname{inner}" #[u]
+    let canonical ← canonicalInnerPresentationInstance raw
+    guard (!nonAmbient.isEmpty || !canonical)
+    let result ← nonAmbientOperation "\\operatorname{inner}" #[u]
+    if nonAmbient.isEmpty then return ← qualifyWithDictionary result raw[2]!
+    return result
   | ``Inner.inner, #[scalar] =>
     guard (scalar.isConstOf ``Real)
     let nonAmbient ← nonAmbientPresentationInstances raw ks
-    guard (!nonAmbient.isEmpty)
-    return ← nonAmbientOperation "\\operatorname{inner}" #[]
+    let canonical ← canonicalInnerPresentationInstance raw
+    guard (!nonAmbient.isEmpty || !canonical)
+    let result ← nonAmbientOperation "\\operatorname{inner}" #[]
+    if nonAmbient.isEmpty then return ← qualifyWithDictionary result raw[2]!
+    return result
   | ``fderiv, #[scalar, g, x] =>
     guard (scalar.isConstOf ``Real)
     derivative "D_x " g x <|> pure (applied (atom "D " ++ (← latexPP g)) (← latexPP x))
@@ -1065,7 +1221,7 @@ end MathPresentation
 print_html_macro "\\PrintAverageSum" := "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}"
 
 -- The generic document writer obtains package and glyph choices here.
-print_preamble "\\usepackage{amsmath,amssymb}\n\\usepackage{breqn}\n\\setlength{\\mathindent}{0pt}\n\\renewcommand{\\Subset}{\\mathrel{\\subset\\!\\subset}}\n\\newcommand{\\PrintInline}[1]{\\(#1\\)}\n\\newcommand{\\PrintValue}[1]{\\(\\displaystyle #1\\)}\n\\newcommand{\\PrintDisplay}[1]{\\begingroup\\setbox0=\\hbox{$\\displaystyle #1$}\\ifdim\\wd0>\\dimexpr\\linewidth-\\mathindent\\relax\\setlength{\\abovedisplayskip}{0pt}\\setlength{\\belowdisplayskip}{0pt}\\setlength{\\abovedisplayshortskip}{0pt}\\setlength{\\belowdisplayshortskip}{0pt}\\begin{dmath*}[indentstep=1.5em,compact]#1\\end{dmath*}\\else\\par\\noindent\\hspace*{\\mathindent}\\(\\displaystyle #1\\)\\par\\fi\\endgroup}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
+print_preamble "\\usepackage{amsmath,amssymb}\n\\renewcommand{\\Subset}{\\mathrel{\\subset\\!\\subset}}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
 
 open Lean Elab Command in
 run_cmd do

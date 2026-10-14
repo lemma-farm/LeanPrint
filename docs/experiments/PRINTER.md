@@ -60,3 +60,99 @@ The test and vendor modules passed with Lean v4.35.0-rc2 using a small private
 output directory and existing toolchain artifacts, without a copied dependency
 or build tree. Compiler/profile migration and browser target verification are
 separate integration checks; this local test does not assert their completion.
+
+## Expression-driven physical layouts
+
+The mathematical profile now exposes `PredicateLayout` and `predicateLayout` for
+set predicates. The tree retains universal/existential scope and implication
+continuations, and opens actual Lean binders while producing structured `Tex`
+leaves. It flattens only conjunction nodes; disjunction, negation, and named
+predicates remain leaves. Explicit metadata, authored head names, and actually matching
+notation rules remain opaque and use the ordinary printer on the original
+expression. A proof-dependent arrow remains a named universal binder. `setComprehensionTex` is the shared physical projection for these
+predicates and the parameter-jet indexed image. It can place the element above
+the conditions without recovering any structure from rendered text.
+
+The same producer keeps constructor fields and local definitions on explicit
+rows. `additiveRows` follows only the left spine of actual addition/subtraction
+applications; right operands retain their precedence protection. A numerator
+with at least three such terms uses these rows inside its fraction. Explicit
+metadata, authored names/notation, and nonambient dictionaries retain their
+ordinary printers. No algebraic reassociation or source-domain inference is
+performed. Multiplication and prose relation boundaries carry explicit TeX
+break opportunities. The native TeX consumer owns `PrintDisplay` and `breqn`;
+the mathematical profile's preamble supplies mathematical macros only.
+
+Validation at the source-freeze checkpoint:
+
+- `PredicateLayout.lean`: eight logical scope cases, repeated local-identity
+  preservation, and five additive-spine cases including right-nested
+  subtraction, a local dictionary, and an authored operator alias. Four further
+  tests compare exact ordinary output for leaf/whole-connective explicit Prop
+  ascriptions, custom conjunction notation, and an authored conjunction name.
+- `CoarsePredicate.lean`: all four actual weighted solution/subsolution source
+  predicates retain their quantifiers, implications, conjunctions, integrals,
+  and integrability clauses. Substituting the exact generated formulas into
+  both full Coarse De Giorgi documents gives zero overfull, missing-glyph, or
+  mdframed warnings with the native physical row fix.
+- `NavierLayout.lean`: the actual `PaperOuterAppendix.fromFields` expression
+  contains constructor, local-definition, and additive-numerator row boundaries;
+  actual curl and reference-bounds formulas are emitted for independent PDF
+  verification. These probes reuse compiled source dependencies and compile
+  changed printer modules in an automatically cleaned private directory.
+
+The vendor modules and all five changed profile modules passed private Lean
+compilation with these probes and no panic diagnostics. Full fresh target
+exports and their strict PDF checks remain the coordinating task's release gate;
+this checkpoint does not claim those runs have completed.
+
+### Captured-context regression
+
+The first direct-definition Coarse probes did not replay declaration selection
+state. A fresh target export exposed the difference: upstream Coarse had two
+local `forallE` notation rules captured at selection, whereas the final imported
+environment no longer contained them. Treating the shared expression kind as
+proof of a match incorrectly made unrelated quantifiers opaque and left the
+old wide rows. The Mathlib Coarse target did not have this captured state.
+
+Both layout guards now use `LeanPrint.hasMatchingNotation`, which shares the
+native notation printer's typed pattern and resolved-operand matcher. Captured
+state is unchanged. `CapturedPredicate.lean` replays every captured presentation
+component and invokes the production declaration exporter for all four actual
+Coarse definitions; the upstream two fail before this repair and pass after it.
+`PredicateExport.lean` additionally captures an unrelated local Nat-quantifier
+notation while selecting an Int-quantifier set, then exports after the local
+scope closes through `#export_document` to both pretty and canonical plans.
+`verify_predicate_export.py` checks 14 assertions, including the unrelated
+quantifier's scope, the matching positive control's authored `ALLNAT` output,
+and exact formula retention in the canonical display. These tests passed
+alongside the previous authored-metadata, scope, identity, arithmetic, and
+actual Navier probes in a private build. Fresh full-target export/PDF acceptance
+remains required; direct-expression snippets alone do not establish it.
+
+### Constructor function-field boundary and test timing correction
+
+For a constructor with multiple visible fields, an actual lambda field now
+places its caption and its unchanged ordinary printer result on separate rows.
+Scalar fields and single-visible-field constructors keep their previous layout.
+The actual captured `WaveCoefficients.corrected` export changes by exactly one
+caption/value break; its 62 reference targets retain the same declarations,
+occurrence ordering, and local identity relationships (generated local IDs may
+be renamed between runs). Replaying this exact captured formula in the full
+Navier document passed two LuaLaTeX passes without overflow or missing glyphs.
+
+The initial private `ConstructorLayout.lean` pass covered the earlier four-case
+fixture. A fifth custom-notation case and an invalid optional syntax declaration
+were edited while the private command sequence was already running, after this
+fixture had been read. The later source hash was incorrectly associated with
+that earlier pass. That report did **not** establish a five-case pass. The
+coordinated shared run correctly exposed the syntax error; its original failure
+is retained in `output/acceptance/corpus-focused-typed-final/07-ConstructorLayout.log`.
+
+The fixture-only repair makes the expected marker a required argument. A fresh
+read-only Lean run passes all five cases, recording identical before/after
+SHA-256 `214fb155305f78f4ef9dd660afa589cb80f055da3012fe17189299931971a83c`
+and exit 0 in `output/acceptance/constructor-caption-fixture-repair.log`.
+No producer source changed for this repair. The coordinating corpus task's
+final five-case run remains the required shared release evidence; the earlier
+private result must not be relabeled as that run.
