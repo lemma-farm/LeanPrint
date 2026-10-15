@@ -13,4 +13,6 @@ rev = "065356127b1dc0016f66b7283ce0ce2c4055aa55"
 
 [[lean_lib]]
 name = "LeanPrintMathlib"
-globs = ["LeanPrint.+"]
+# Own only profile modules; the core package owns the other LeanPrint modules.
+roots = []
+globs = ["LeanPrint.AnalysisExtras", "LeanPrint.AnalysisRelations", "LeanPrint.BasicStructures", "LeanPrint.ClassicalAnalysis", "LeanPrint.LinearConstructions", "LeanPrint.Mathematics", "LeanPrint.Matrix", "LeanPrint.Presentation", "LeanPrint.Series", "LeanPrint.SpaceHierarchy", "LeanPrint.StandardCutoffs"]
