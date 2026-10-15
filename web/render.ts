@@ -195,7 +195,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       case 'let': {
         trace.push({kind: 'let', path, label: node.label, binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
-        return `<p class="logic-binders"><strong>${escapeHtml(node.label)}</strong> ${bindings.join('<span class="math-separator">; </span>')}</p>${logical(node.body, `${path}/body`)}`;
+        return `<p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}</p>${logical(node.body, `${path}/body`)}`;
       }
       case 'assumption': {
         trace.push({kind: 'assumption', path, label: node.label,
@@ -204,14 +204,15 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
           logical(premise, `${path}/premise/${i}`)).join('');
         const continuation = node.continuation
           ? `<p class="logic-continuation">${escapeHtml(node.continuation)}</p>` : '';
-        return `<section class="logic-assumption"><p class="logic-binders"><strong>${escapeHtml(node.label)}</strong></p><div class="assumption-premises">${premises}</div>${continuation}<div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
+        return `<section class="logic-assumption"><p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span></p><div class="assumption-premises">${premises}</div>${continuation}<div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
       }
       case 'scope': {
         trace.push({kind: 'scope', path, label: node.label, continuation: node.continuation,
           binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
         const continuation = node.continuation ? ` <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
-        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><strong>${escapeHtml(node.label)}</strong> ${bindings.join('<span class="math-separator">; </span>')}${continuation}</p><div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
+        const separator = node.joinNextScope ? '<span class="scope-separator">;</span>' : '';
+        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
       }
       case 'group': {
         if (!['sequence', 'alternatives', 'equivalence'].includes(node.role) || !Array.isArray(node.children) || !node.children.length)
@@ -299,7 +300,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
   if (declarationCount !== declarations.length)
     throw new RenderError('Declaration traversal does not match ordered blocks');
   const css = options.css ?? '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}${CONTAINMENT_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}${CONTAINMENT_CSS}${LOGICAL_PROSE_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
   return {html, trace};
 }
 
@@ -308,3 +309,7 @@ const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0
 // A flex row's min-content width can otherwise pull deeply nested mathematics
 // beyond the page. Keep that content inside a horizontally scrollable owner.
 const CONTAINMENT_CSS = `.logic-binders,.declaration-context,.declaration-signature,.structure-parent{min-width:0;max-width:100%;overflow-x:auto}.logic-scope,.logic-assumption,.logic-body,.logic-group,.logic-branches,.logic-branch,.structure-field{min-width:0;max-width:100%;box-sizing:border-box}.equation-parts,.math-with-fragments{min-width:0;max-width:100%;overflow-x:auto;box-sizing:border-box}.logic-body{overflow-x:auto}.declaration-doc code{overflow-wrap:anywhere}`;
+
+// Logic belongs to the mathematical statement; editorial context labels retain
+// the host's muted sans-serif treatment.
+const LOGICAL_PROSE_CSS = `.logic-word,.logic-continuation,.logic-group>.logic-label{font-family:serif;font-size:1em;font-weight:400;color:inherit}.logic-assumption>.logic-continuation{color:inherit}`;

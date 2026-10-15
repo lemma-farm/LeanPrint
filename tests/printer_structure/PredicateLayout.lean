@@ -101,3 +101,22 @@ section
 attribute [local tex_name "CONJ"] And
 #predicate_authored (True ∧ False)
 end
+
+-- A short quantified set stays a mathematical definition; splitting its
+-- header used to cause the exporter to choose a verbose structural view.
+run_elab do
+  let short ← elabTerm (← `(term| {x : ℝ | ∀ i : Fin 3, x < i.val})) none
+  let long ← elabTerm (← `(term| {x : ℝ | ∃ y : ℝ, x = y ∧ y > 0})) none
+  synthesizeSyntheticMVarsNoPostponing
+  let short ← instantiateMVars short
+  let long ← instantiateMVars long
+  let shortTex ← run_latexPP short {}
+  let longTex ← run_latexPP long {}
+  if shortTex.contains "aligned" then
+    throwError "Single-line quantified set was stacked: {shortTex}"
+  unless longTex.contains "aligned" do
+    throwError "Multiline witness set lost its scope layout: {longTex}"
+  let shortScope ← ((mathematicalDefinitionScope short).run {}).run' {}
+  let longScope ← ((mathematicalDefinitionScope long).run {}).run' {}
+  unless shortScope.isNone && longScope.isSome do
+    throwError "Compact and multiline set definitions were not distinguished"

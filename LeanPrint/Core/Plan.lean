@@ -9,6 +9,9 @@ open Lean
 inductive FieldDescriptionPolicy where
   | sourceOnly
   | display
+  /-- Use authored prose as the field introduction, falling back to its name
+  when no description was supplied. -/
+  | preferDescription
   deriving Inhabited, BEq, ToJson, FromJson
 
 structure Policy where
@@ -21,6 +24,16 @@ structure Policy where
   hypothesisLabel : String := "Hypotheses"
   fieldDescriptions : FieldDescriptionPolicy := .sourceOnly
   deriving Inhabited, ToJson, FromJson
+
+/-- Decode host editorial settings against the shared typed defaults. Unknown
+keys are rejected so every host uses the same policy configuration semantics. -/
+def Policy.fromPartialJson (json : Json) : Except String Policy := do
+  let .obj supplied := json | throw "Expected an object of presentation settings"
+  let mut merged := toJson ({} : Policy)
+  for (key, value) in supplied.toList do
+    unless (merged.getObjVal? key).isOk do throw s!"Unknown presentation setting: {key}"
+    merged := merged.setObjVal! key value
+  fromJson? merged
 
 structure PlannedBinding where
   id : String
@@ -193,8 +206,9 @@ structure PlannedDeclaration where
 private def planField (field : Field) (policy : Policy) : PlannedField :=
   let body := if field.isProp then planLogical field.type policy else .formula field.binding
   let presentation : FieldPresentation := {
-    caption := field.name
-    description := if policy.fieldDescriptions == .display then field.doc else "" }
+    caption := if policy.fieldDescriptions == .preferDescription && !field.doc.isEmpty then ""
+      else field.name
+    description := if policy.fieldDescriptions == .sourceOnly then "" else field.doc }
   { original := field, body, presentation, inlineCandidate := match body with
       | .formula _ => true
       | .scope _ _ _ _ (.formula _) true _ => true

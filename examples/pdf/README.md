@@ -96,3 +96,8 @@ input is source schema 1/2 and must be supplied before planning. The CLI rejects
 any `presentation` override on an existing schema-3 plan; a renderer cannot
 silently replan a saved document. Physical `body`/`article` settings work with
 both source input and saved plans.
+
+`preferDescription` instead uses each authored field description as its visible
+introduction, falling back to the field name when no description exists. It is
+useful for publication PDFs with prose field labels. The target host selects it
+explicitly for the CKN pretty documents; it does not change the core default.

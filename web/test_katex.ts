@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {katexRenderer} from './katex.ts';
+import {renderPlan} from './render.ts';
+import {completeFixturePlan} from './test_fixtures.ts';
+
+const require = createRequire(import.meta.url);
+const katex = require(process.env.KATEX_MODULE || 'katex');
+const render = katexRenderer(katex);
+
+test('KaTeX omits only unsupported inner-environment positioning hints', () => {
+  const cases = [
+    String.raw`\begin{aligned}[t]&a=b\\&c=d\end{aligned}`,
+    String.raw`\begin{gathered}[b]a\\b\end{gathered}`,
+    String.raw`\begin{alignedat}[c]{1}a&=b\\c&=d\end{alignedat}`,
+    String.raw`\begin{array}[t]{c}a\\b\end{array}`,
+  ];
+  for (const canonical of cases) {
+    const html = render(canonical, true, {});
+    assert.match(html, /katex-display/);
+    assert.doesNotMatch(html, /\[[tbc]\]/);
+    assert.ok(canonical.includes(']'), 'The canonical formula retains its LaTeX option');
+  }
+});
+
+test('multiline extrema and typed navigation survive the browser projection', () => {
+  const canonical = String.raw`\begin{aligned}[t]&\sup \htmlData{lean-ref=7,lean-frag=0}{f}\\[5pt]&\text{over }u\end{aligned}`;
+  const html = render(canonical, true, {}, new Set(['7']), false, undefined,
+    new Map([['0', '7']]));
+  assert.doesNotMatch(html, /\[t\]/);
+  assert.equal((html.match(/<mtr>/g) ?? []).length, 2);
+  assert.match(html, /data-lean-ref="7"/);
+  assert.match(html, /data-lean-frag="0"/);
+  assert.match(html, /sup/);
+  assert.match(html, /over/);
+  assert.match(canonical, /\\begin\{aligned\}\[t\]/);
+  const untrusted = render(canonical, true, {}, new Set(['other']), false,
+    undefined, new Map([['0', '7']]));
+  assert.doesNotMatch(untrusted, /data-lean-ref="7"/);
+});
+
+test('real bracketed mathematics and text remain bracketed', () => {
+  const canonical = String.raw`\begin{aligned}[t]&x_{[t]}+\text{[t]}\\&[t]\end{aligned}`;
+  const expected = String.raw`\begin{aligned}&x_{[t]}+\text{[t]}\\&[t]\end{aligned}`;
+  assert.equal(render(canonical, true, {}), render(expected, true, {}));
+  assert.match(render(canonical, true, {}), /\[t\]/);
+  const unrelated = String.raw`\begin{aligned}[x]&z\end{aligned}`;
+  assert.equal(render(unrelated, true, {}), katex.renderToString(unrelated, {
+    displayMode: true, throwOnError: true, strict: 'ignore', maxExpand: 1000,
+    maxSize: 25, macros: {}, trust: () => false,
+  }));
+});
+
+test('canonical plans and formula traces keep the native alignment option', () => {
+  const canonical = String.raw`\begin{aligned}[t]&\sup f\\&\text{over }u\end{aligned}`;
+  const declaration = {
+    id: 'Aligned.extremum', name: 'Aligned.extremum', kind: 'theorem',
+    title: 'Aligned extremum', doc: '', leanType: '', hasSorry: false,
+    htmlMacros: {}, signature: null,
+    displayBody: {kind: 'formula', expr: {tex: canonical}},
+  };
+  const plan = completeFixturePlan({schema: 3, contractVersion: 1,
+    title: 'Alignment', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: declaration}], declarations: [declaration]});
+  const before = JSON.stringify(plan);
+  const result = renderPlan(plan, {renderMath: render});
+  assert.equal(JSON.stringify(plan), before);
+  assert.equal(result.trace.find(event => event.kind === 'formula')?.tex, canonical);
+  assert.doesNotMatch(result.html, /\[t\]/);
+});

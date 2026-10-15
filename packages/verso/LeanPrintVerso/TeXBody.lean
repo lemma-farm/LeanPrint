@@ -69,6 +69,14 @@ private def line (value : TeX) : TeX := seq #[value, .raw "\n"]
 private def row (glyphs : Json) (label : String) (contents : TeX) : TeX :=
   line <| cmd "PrintRow" #[escapedText glyphs label, contents]
 
+/-- Logical words belong to the statement text. Context and identity labels
+use `row` and may occupy the outer gutter. -/
+private def logicalRow (glyphs : Json) (label : String) (contents : TeX) : TeX :=
+  line <| cmd "PrintLogicRow" #[escapedText glyphs label, contents]
+
+private def logicalLabel (glyphs : Json) (label : String) : TeX :=
+  cmd "PrintLogicLabel" #[escapedText glyphs label]
+
 /-- TeX's line breaker can split a Lean fallback anywhere within a source
 token. Escape each source character before adding the invisible breakpoint,
 so a break never lands inside a Unicode or special-character TeX command. -/
@@ -174,9 +182,9 @@ private def measured (candidate fitted expanded : TeX) : TeX :=
 
 private def inlineScopeHead (glyphs : Json) (label : String)
     (bindings : TeX) (continuation : String) : TeX :=
-  seq #[escapedText glyphs label, .raw "\\enspace ", bindings,
+  seq #[logicalLabel glyphs label, .raw "\\enspace ", bindings,
     if continuation.isEmpty then .empty else
-      seq #[.raw "\\enspace ", escapedText glyphs continuation]]
+      seq #[.raw "\\enspace ", logicalLabel glyphs continuation]]
 
 private partial def logical (options : Options) (glyphs : Json) (node : PlannedLogical)
     (path : String) : RenderM RenderedLogical := do
@@ -185,16 +193,16 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let rendered ← formulaDisplay glyphs f (path ++ "/expr")
     let inline ← formulaInline glyphs f (path ++ "/expr") false
     let itemFormula ← formulaItem glyphs f (path ++ "/expr")
-    let block := if f.equation.isSome then rendered else row glyphs "" rendered
+    let block := if f.equation.isSome then rendered else logicalRow glyphs "" rendered
     let item := line <| measured itemFormula
-      (row glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
+      (logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
     return ⟨block, some inline, some item, none⟩
   | .letBindings label bindings body =>
     record <| obj [("kind", toJson "let"), ("path", toJson path),
       ("label", toJson label), ("binderIds", toJson (bindings.map (·.id)))]
     let shown ← joinedBindings glyphs bindings path
     let renderedBody ← logical options glyphs body (path ++ "/body")
-    return {block := seq #[row glyphs label shown, renderedBody.block]}
+    return {block := seq #[logicalRow glyphs label shown, renderedBody.block]}
   | .scope label _ bindings continuation body compactBody joinNextScope =>
     record <| obj [("kind", toJson "scope"), ("path", toJson path),
       ("label", toJson label), ("continuation", toJson continuation),
@@ -203,12 +211,12 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let ending := if continuation.isEmpty then TeX.empty else
       -- The chosen continuation is a separate phrase. A break before it
       -- keeps deeply nested existential rows within the current line width.
-      seq #[.raw "\\allowbreak\\enspace ", escapedText glyphs continuation]
+      seq #[.raw "\\allowbreak\\enspace ", logicalLabel glyphs continuation]
     let inlineHead := inlineScopeHead glyphs label shown continuation
     -- Keep the visible introduction with the first line of its scope. TeX's
     -- \nobreak alone cannot prevent mdframed from starting on the next page.
     let head := seq #[.raw "\\PrintScopeNeedspace\n",
-      row glyphs label (seq #[shown, ending])]
+      logicalRow glyphs label (seq #[shown, ending])]
     let printedBody ← logical options glyphs body (path ++ "/body")
     let framed := seq #[head, .raw "\\nobreak\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
@@ -218,12 +226,14 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     if options.compactRows && compactBody && !bindings.isEmpty then
       if let some inline := printedBody.oneLine then
         let compact := seq #[inlineHead, .raw ":\\quad ", inline]
-        let fitted := row glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
+        let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
         return ⟨measured compact fitted framed, some compact, none, some pieces⟩
     if options.compactRows && joinNextScope then
       if let some child := printedBody.scope then
-        let candidate := seq #[inlineHead, .raw "\\enspace ", child.inlineHead]
-        let fitted := seq #[row glyphs "" (.raw "\\usebox{\\PrintInlineBox}"), child.remainder]
+        -- A joined introduction is still two clauses. Keep their boundary
+        -- visible when physical width permits the one-line alternative.
+        let candidate := seq #[inlineHead, .raw ";\\enspace ", child.inlineHead]
+        let fitted := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"), child.remainder]
         let expanded := seq #[head, .raw "\\nobreak\n", printedBody.block]
         return ⟨measured candidate fitted expanded, none, none, some pieces⟩
     return {block := framed, scope := some pieces}
@@ -239,24 +249,26 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       if premises.size > 1 then rendered := rendered.push (.raw "\\item ")
       let item ← logical options glyphs premises[i]! s!"{path}/premise/{i}"
       if premises.size == 1 then premiseInline := item.oneLine
-      rendered := rendered.push item.block
+      -- A condition's list marker belongs to its first visible line. Atomic
+      -- premises provide a measured item form for exactly this context.
+      rendered := rendered.push (if premises.size > 1 then item.item.getD item.block else item.block)
     let renderedPremises := if premises.size > 1 then
       TeX.environment "PrintConditions" #[] #[] rendered else seq rendered
     let ending := if continuation.isEmpty then TeX.empty else
-      row glyphs continuation .empty
+      logicalRow glyphs continuation .empty
     let renderedBody ← logical options glyphs body (path ++ "/body")
-    let expanded := seq #[.raw "\\PrintScopeNeedspace\n", row glyphs label .empty,
+    let expanded := seq #[.raw "\\PrintScopeNeedspace\n", logicalRow glyphs label .empty,
       .raw "\\nobreak\n",
       .environment "PrintScope" #[] #[]
         #[renderedPremises, ending, renderedBody.block]]
     if options.compactRows && premises.size == 1 then
       if let (some premise, some conclusion) := (premiseInline, renderedBody.oneLine) then
-        let candidate := seq #[escapedText glyphs label, .raw "\\enspace ", premise,
+        let candidate := seq #[logicalLabel glyphs label, .raw "\\enspace ", premise,
           .raw ",\\enspace ",
           if continuation.isEmpty then .empty else
-            seq #[escapedText glyphs continuation, .raw "\\enspace "],
+            seq #[logicalLabel glyphs continuation, .raw "\\enspace "],
           conclusion]
-        let fitted := row glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
+        let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
         return {block := measured candidate fitted expanded}
     return {block := expanded}
   | .group role label children =>
@@ -272,7 +284,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       items := items.push (.raw "\\item ")
       let child ← logical options glyphs children[i]! s!"{path}/child/{i}"
       items := items.push (child.item.getD child.block)
-    return {block := seq #[(if label.isEmpty then .empty else row glyphs label .empty),
+    return {block := seq #[(if label.isEmpty then .empty else logicalRow glyphs label .empty),
       .environment env #[] #[] items]}
 
 private def contextRows (glyphs : Json) (rows : Array ContextRow)
@@ -512,40 +524,51 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \setbox\PrintSectionMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #1#2\par}%
   \ifdim\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox\relax<\textheight
     \Needspace{\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox+6pt\relax}%
-    #1#2%
+    % The section measurement already decided where the first block belongs.
+    % A second independent KeepIfFits check can move that block alone.
+    #1{\let\KeepIfFits\PrintUnboxed #2}%
   \else
     \clearpage
     #1{\let\KeepIfFits\PrintUnboxed #2}%
   \fi\par\endgroup}
 \newcommand{\PrintHeading}[2]{\par\Needspace{6\baselineskip}\addvspace{11pt}\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{12}{15}\selectfont\bfseries #2\par}\nobreak\vspace{3pt}}
-\newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
+% Hosts may observe real section placement without making the embeddable body
+% choose a running-head policy. Marks inside discarded measurement boxes do not
+% enter the page's mark stream.
+\providecommand{\PrintSectionMark}[1]{}
+\newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\PrintSectionMark{#2}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
-% Row bodies remain ordinary paragraphs so long exact source can cross pages.
-% Immediately after \item, starting a paragraph (not ending one) attaches the
-% bullet to the first visible row. A bottom-aligned gutter box shares that
-% row's baseline even when its editorial label wraps onto two lines. A list
-% marker owns the gutter ahead of any pending caption or row label; otherwise
-% the pending caption owns it ahead of the row label.
+% Context labels may occupy the gutter; logical labels are body text. Both row
+% kinds share the handling of pending introduction captions and list markers.
+% Immediately after \item, starting a paragraph attaches its marker to the
+% first visible row. A bottom-aligned gutter box shares that row's baseline.
 \makeatletter
 \newcommand{\PrintGutter}[1]{\llap{\parbox[b]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}}
 \newcommand{\PrintInlineRowLabel}[1]{\if\relax\detokenize{#1}\relax\else{\sffamily\footnotesize\color{muted}#1}\enspace\fi}
-\newcommand{\PrintRow}[2]{%
+\newcommand{\PrintLogicLabel}[1]{{\normalfont\normalsize #1}}
+\newcommand{\PrintBodyLabel}[2]{\if\relax\detokenize{#2}\relax\else
+  \ifnum#1=0 \PrintInlineRowLabel{#2}\else\PrintLogicLabel{#2}\enspace\fi\fi}
+\newcommand{\PrintBodyRow}[3]{%
   \if@inlabel
     \nointerlineskip\noindent
     \ifx\PrintPendingMargin\empty\else
       \PrintInlineRowLabel{\PrintPendingMargin}\let\PrintPendingMargin\empty
     \fi
-    \PrintInlineRowLabel{#1}\begingroup\raggedright #2\par\endgroup
+    \begingroup\raggedright\PrintBodyLabel{#1}{#2}#3\par\endgroup
   \else
     \par\addvspace{3pt}\nointerlineskip\noindent
     \ifx\PrintPendingMargin\empty
-      \PrintGutter{#1}\begingroup\raggedright #2\par\endgroup
+      \ifnum#1=0 \PrintGutter{#2}\fi
+      \begingroup\raggedright
+        \ifnum#1=1 \PrintBodyLabel{#1}{#2}\fi #3\par\endgroup
     \else
       \PrintGutter{\PrintPendingMargin}\let\PrintPendingMargin\empty
-      \begingroup\raggedright\PrintInlineRowLabel{#1}#2\par\endgroup
+      \begingroup\raggedright\PrintBodyLabel{#1}{#2}#3\par\endgroup
     \fi
   \fi\par}
+\newcommand{\PrintRow}[2]{\PrintBodyRow{0}{#1}{#2}}
+\newcommand{\PrintLogicRow}[2]{\PrintBodyRow{1}{#1}{#2}}
 \makeatother
 % An explicit document asset may provide its own PrintDisplay.
 \providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\par\noindent\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}

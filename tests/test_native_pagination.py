@@ -6,10 +6,12 @@ Verso CLI. These focused cases are separate from the 25 frozen layout ports.
 from __future__ import annotations
 
 from copy import deepcopy
+import gzip
 import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -23,6 +25,7 @@ _layout = importlib.util.module_from_spec(_layout_spec)
 _layout_spec.loader.exec_module(_layout)
 SEED = _layout.SEED
 single_declaration = _layout.single_declaration
+canonical_rekey = _layout.canonical_rekey
 
 
 class NativePaginationTests(unittest.TestCase):
@@ -73,7 +76,7 @@ class NativePaginationTests(unittest.TestCase):
         self.assertIn(r"\KeepSectionFirst{", tex,
                       "Native section must bind its heading to the first emitted block")
         self.assertEqual(tex.count(r"\begin{document}"), 1)
-        stressed = tex.replace(
+        stressed = tex if fill == "0" else tex.replace(
             r"\begin{document}",
             "\\begin{document}\n" + rf"\vspace*{{{fill}\textheight}}", 1)
         source = folder / "stressed.tex"
@@ -100,7 +103,7 @@ class NativePaginationTests(unittest.TestCase):
 
     def _assert_heading_with_title(self, pages: list[str], title: str) -> int:
         section_pages = [i for i, page in enumerate(pages)
-                         if "Boundary section marker" in page]
+                         if re.search(r"(?m)^\s*\d+\s+Boundary section marker\s*$", page)]
         title_pages = [i for i, page in enumerate(pages) if title in page]
         self.assertEqual(len(section_pages), 1, pages)
         self.assertEqual(len(title_pages), 1, pages)
@@ -125,6 +128,49 @@ class NativePaginationTests(unittest.TestCase):
                       if "The measured paragraph may continue" in page]
         self.assertGreaterEqual(len(body_pages), 2, "Long declaration did not paginate")
         self.assertEqual(body_pages[0], heading_page)
+
+    def test_opening_page_heading_uses_first_section_mark(self) -> None:
+        plan = single_declaration(self.seed)
+        first = plan["blocks"][0]["value"]
+        second = deepcopy(first)
+        first["occurrenceKey"] = "document/0/section/0/HeldOut.sum_comm"
+        second["occurrenceKey"] = "document/1/section/0/HeldOut.sum_comm"
+        second["selectionKey"] = first["selectionKey"] + "/repeated"
+        second["logicalEvidence"]["selectionKey"] = second["selectionKey"]
+        first = canonical_rekey(first, first["occurrenceKey"], plan["contractVersion"])
+        second = canonical_rekey(second, second["occurrenceKey"], plan["contractVersion"])
+        sections = []
+        for i, (title, declaration) in enumerate((("Opening section", first),
+                                                   ("Following section", second))):
+            section = deepcopy(self.seed["blocks"][0])
+            section.update(id=f"heading-section-{i}", title=title,
+                           children=[{"kind": "declaration", "value": declaration}])
+            sections.append(section)
+        plan["blocks"] = sections
+        plan["coverage"]["selected"] = [
+            {"key": d["selectionKey"], "declarationId": d["id"],
+             "disposition": "render", "reason": None} for d in (first, second)]
+        plan["coverage"]["rendered"] = [
+            {"selectionKey": d["selectionKey"], "declarationId": d["id"],
+             "occurrenceKey": d["occurrenceKey"]} for d in (first, second)]
+        plan["coverage"]["counts"].update(selected=2, rendered=2)
+        pages, _ = self._pages(plan, "opening-mark", "0")
+        first_page = pages[0]
+        self.assertIn("Opening section", first_page)
+        self.assertIn("Following section", first_page)
+        self.assertEqual(next(line.strip() for line in first_page.splitlines() if line.strip()),
+                         "Opening section")
+
+    def test_real_coarse_section_keeps_first_declaration(self) -> None:
+        # The first two sections of the fresh Coarse Mathlib plan are enough
+        # to reproduce an actual boundary where a nested KeepIfFits used to
+        # strand "Reusable geometry" at the foot of page one.
+        fixture = ROOT / "tests/fixtures/coarse-opening-plan.json.gz"
+        plan = json.loads(gzip.decompress(fixture.read_bytes()))
+        pages, _ = self._pages(plan, "coarse-opening", "0")
+        self.assertIn("Reusable geometry", pages[0])
+        self.assertIn("Open cubes", pages[0])
+        self.assertNotIn("Open cubes", pages[1])
 
 
 if __name__ == "__main__":

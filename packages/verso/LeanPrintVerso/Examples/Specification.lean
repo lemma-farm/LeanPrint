@@ -32,7 +32,7 @@ def Specification.fromJson (json : Json) : Except String Specification := do
     unless ["presentation", "body", "article"].contains key do
       throw s!"Unknown specification section: {key}"
   let presentation ← match json.getObjVal? "presentation" with
-    | .ok value => some <$> configured ({} : Policy) value
+    | .ok value => some <$> Policy.fromPartialJson value
     | .error _ => pure none
   let body ← match json.getObjVal? "body" with
     | .ok value => configured ({} : BodyStyle) value

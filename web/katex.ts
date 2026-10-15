@@ -5,10 +5,24 @@ export interface KaTeXLike {
   renderToString(tex: string, options: Record<string, unknown>): string;
 }
 
+/** These inner math environments accept a vertical-position hint in LaTeX.
+KaTeX instead prints it as a cell (or rejects the following column argument).
+There is no equivalent KaTeX baseline option, so remove only that hint from
+the browser projection. The canonical formula remains the native TeX input. */
+function compatibleAlignment(tex: string): string {
+  return tex.replace(/\\begin\{(aligned|alignedat|gathered|array)\}(\s*)\[\s*[tbc]\s*\]/g,
+    (match, environment: string, space: string, offset: number) => {
+      // An escaped backslash is text or a row break, not a \begin command.
+      let preceding = 0;
+      for (let i = offset - 1; i >= 0 && tex[i] === '\\'; --i) preceding++;
+      return preceding % 2 === 0 ? `\\begin{${environment}}${space}` : match;
+    });
+}
+
 export function katexRenderer(katex: KaTeXLike): MathRenderer {
   return (tex, display, macros, allowedReferenceIds, allowStop, allowedHrefs,
       allowedFragmentMarkers) =>
-    katex.renderToString(tex, {
+    katex.renderToString(compatibleAlignment(tex), {
       displayMode: display, throwOnError: true,
       trust: (context: any) => (
         (context.command === '\\htmlData'

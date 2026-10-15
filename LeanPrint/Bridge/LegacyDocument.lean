@@ -193,6 +193,9 @@ partial def logicalTree (input : Json) : Json := Id.run do
       let continuation := if (label == "There exists" || label == "There exist") &&
           kind body == "group" && text body "role" == "sequence" then
         "such that " ++ (text body "label").toLower else ""
+      -- The continuation owns the heading just incorporated above. Keeping it
+      -- on the group would print the same introduction a second time.
+      let body := if continuation.isEmpty then body else body.setObjVal! "label" (toJson "")
       return obj [("kind", toJson "scope"), ("label", toJson label), ("assumptions", toJson false),
         ("continuation", toJson continuation), ("bindings", toJson bindings), ("body", body)]
   if ["sequence", "alternatives", "equivalence"].contains role then

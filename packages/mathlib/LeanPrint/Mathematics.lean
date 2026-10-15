@@ -511,11 +511,11 @@ inductive PredicateLayout where
 
 namespace PredicateLayout
 
-/-- Quantified conditions need their own width instead of sharing the set header. -/
-partial def hasScope : PredicateLayout → Bool
-  | .leaf _ => false
-  | .conjunction parts => parts.any hasScope
-  | .scope _ _ | .implication _ _ => true
+/-- Multiline conditions need their own width instead of sharing the set header.
+A single quantifier over one leaf is rendered inline and needs no extra row. -/
+def needsSeparateHeader : PredicateLayout → Bool
+  | .leaf _ | .scope _ (.leaf _) => false
+  | .conjunction _ | .scope _ _ | .implication _ _ => true
 
 private def aligned (rows : Array Tex) : Tex :=
   "\\begin{aligned}&" ++ Tex.intercalate "\\\\&" rows ++ "\\end{aligned}"
@@ -725,7 +725,7 @@ def_latex_binop And " \\wedge " 35 .right
     withLocalDecl n lam.binderInfo lam.bindingDomain! fun x =>
       withInitialBinderPatterns (lam.bindingBody!.instantiate1 x) #[x] fun body => do
         let predicate ← predicateLayout body
-        return atomTex (setComprehensionTex (← renderBinding x) predicate.render predicate.hasScope)
+        return atomTex (setComprehensionTex (← renderBinding x) predicate.render predicate.needsSeparateHeader)
   | ``Prod.fst | ``Prod.snd =>
     let #[z] ← explicitArgs raw ks | failure
     if let some entries := cargs? z.consumeMData ``Prod.mk then

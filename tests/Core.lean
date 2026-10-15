@@ -46,6 +46,13 @@ private def existsGroup := planLogical (.scope {kind := .existential} #[outer, i
   | _ => false
 
 /- A migrated complete introduction must not gain a duplicate continuation. -/
+/- A distinct author-supplied heading must remain visible. -/
+#guard match planLogical (.scope
+    {kind := .existential, continuation := "such that", inferContinuation := false}
+    #[outer] (.group .sequence "Additional conditions" #[.formula natType, .formula natType])) with
+  | .scope _ _ _ "such that" (.group .sequence "Additional conditions" _) _ _ => true
+  | _ => false
+
 #guard match planLogical (.scope {kind := .existential, inferContinuation := false}
     #[outer] (.formula natType)) with
   | .scope _ _ _ continuation _ _ _ => continuation.isEmpty
@@ -440,6 +447,16 @@ private def documentedPlan := planDeclaration documentedRecord
   "Source field documentation"
 #guard (planDeclaration documentedRecord {fieldDescriptions := .display}).fields.all (·.inlineCandidate)
 #guard (fromJson? (toJson ({fieldDescriptions := .display} : Policy)) : Except String Policy).isOk
+private def proseFields := planDeclaration documentedRecord {fieldDescriptions := .preferDescription}
+#guard proseFields.fields.all (fun field => field.presentation.caption.isEmpty)
+#guard proseFields.fields[0]!.presentation.description == "Source field documentation"
+#guard proseFields.fields[1]!.presentation.description == "Proof documentation"
+#guard proseFields.fields[0]!.original.name == "value"
+#guard (planDeclaration dependentRecord {fieldDescriptions := .preferDescription}).fields[0]!.presentation.caption == "n"
+#guard (fromJson? (toJson ({fieldDescriptions := .preferDescription} : Policy)) : Except String Policy).isOk
+#guard ((Policy.fromPartialJson (Json.mkObj [("fieldDescriptions", toJson "preferDescription")])).map
+  (·.fieldDescriptions)).toOption == some .preferDescription
+#guard !(Policy.fromPartialJson (Json.mkObj [("fieldDescription", toJson "display")])).isOk
 private def distinctSignature : LeanPrint.Core.Declaration := {
   presentedDefinition true none with signature := some {tex := "metadata signature"} }
 private def distinctIntroduction := (planDeclaration distinctSignature).introduction

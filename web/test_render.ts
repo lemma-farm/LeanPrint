@@ -39,6 +39,21 @@ test('per-declaration macros and planned compact layout never leak', () => {
   assert.ok(html.includes('satisfying'));
 });
 
+test('joined logical scopes retain a visible clause separator', () => {
+  const d = declaration('Joined', {});
+  d.displayBody.joinNextScope = true;
+  d.displayBody.body = {
+    kind: 'scope', label: 'For every', continuation: '', assumptions: false,
+    compactBody: false, joinNextScope: false,
+    bindings: [{id: 'Joined.y', formula: {tex: 'y : Y'}}], body: formula('y = y'),
+  } as any;
+  const {html} = renderPlan({schema: 3, contractVersion: 1, title: 'Joined',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}],
+    declarations: [d]}, {renderMath: tex => `<span>${tex}</span>`});
+  assert.match(html, /satisfying<\/span><span class="scope-separator">;<\/span>/);
+  assert.equal((html.match(/class="scope-separator"/g) ?? []).length, 1);
+});
+
 test('unresolved formula requires explicit source fallback and escapes it', () => {
   const d = declaration('Fallback', {});
   d.displayBody.body = {kind: 'formula', expr: {tex: '', leanFallback: '<script>alert(1)</script> & Ω',

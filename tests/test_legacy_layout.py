@@ -323,9 +323,11 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula"],
                          [outer["tex"], inner["tex"], "x = y"])
         self.assertIn(r"\PrintMeasured{", tex)
+        self.assertIn(r"\PrintLogicRow{For every}", tex)
+        self.assertIn(r"\PrintLogicRow{There exists}", tex)
         if self.native:
             wide = self.pdf_text(pdf)
-            self.assertRegex(wide, r"For every[^\n]*There exists")
+            self.assertRegex(wide, r"For every[^\n]*;\s*There exists")
             self.assertEqual(wide.count("For every"), 1)
             self.assertEqual(wide.count("There exists"), 1)
             narrow = deepcopy(plan)
@@ -337,6 +339,13 @@ class LegacyLayoutPorts(unittest.TestCase):
             self.assertNotRegex(text, r"For every[^\n]*There exists")
             self.assertEqual(text.count("For every"), 1)
             self.assertEqual(text.count("There exists"), 1)
+            words = self.pdf_words(narrow_pdf)
+            heading = next(w for w in words if w["text"] == "Frozen")
+            for label in ("For", "There"):
+                shown = [w for w in words if w["text"] == label]
+                self.assertEqual(len(shown), 1)
+                self.assertGreaterEqual(float(shown[0]["xMin"]), float(heading["xMin"]) - 1,
+                                        "Expanded logical labels belong inside the statement column")
 
     def test_existential_condition_heading_is_joined_once(self):
         b = _binding(self.seed, 0, r"y \in \mathbb R", "condition-y")
@@ -395,6 +404,24 @@ class LegacyLayoutPorts(unittest.TestCase):
             for text in ["FIRSTROW", "P", "Q"]:
                 unique_word(text)
 
+            # Multi-premise assumptions use the same atomic item form as
+            # ordinary conjunctions. A display row would orphan its bullet.
+            premise_a = _binding(self.seed, 0, "A", "premise-a")
+            premise_b = _binding(self.seed, 1, "B", "premise-b")
+            assumption = {"kind": "assumption", "label": "If",
+                          "bindings": [premise_a, premise_b],
+                          "premises": [leaf("A"), leaf("B")],
+                          "continuation": "", "body": leaf("C")}
+            _, _, _, assumption_pdf = self.render(self.make(display=assumption), pdf=True)
+            words = self.pdf_words(assumption_pdf)
+            bullets = sorted((w for w in words if w["text"] == "•"),
+                             key=lambda w: float(w["yMin"]))
+            atoms = [next(w for w in words if w["text"] == name) for name in ("A", "B")]
+            self.assertEqual(len(bullets), len(atoms))
+            for bullet, atom in zip(bullets, atoms):
+                self.assertLess(abs(float(bullet["yMax"]) - float(atom["yMax"])), 4,
+                                "A premise bullet must share its mathematical line")
+
     def test_compound_siblings_are_separated_without_reordering(self):
         b = _binding(self.seed, 0, r"x \in X", "sibling-x")
         tree = group(leaf("P"), leaf("R"), scope("For every", [b], leaf("Q(x)")), leaf("S"))
@@ -418,7 +445,7 @@ class LegacyLayoutPorts(unittest.TestCase):
             # Place the actual production TeX scope at the foot of a fresh
             # page. A nonbreaking command after the header alone can still
             # strand that header above the body on the next page.
-            header = r"\PrintRow{There exists}"
+            header = r"\PrintLogicRow{There exists}"
             position = tex.index(header)
             guard = max(tex.rfind(marker, max(0, position - 100), position)
                         for marker in (r"\PrintScopeNeedspace", r"\Needspace{4\baselineskip}"))
@@ -469,7 +496,7 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertIn(r"\KeepIfFits{", tex)
         preamble, body = tex.split(r"\begin{document}", 1)
         registrations = re.findall(r"\\PrintRegisterDeclaration\{decl:[^}]+\}"
-                                   r"\{decl-end:[^}]+\}\{([^}]+)\}\{[^}]*\}", preamble)
+                                   r"\{decl-end:[^}]+\}\{([^}]+)\}", preamble)
         self.assertEqual(registrations, [title])
         self.assertNotIn(r"\PrintRegisterDeclaration", body,
                          "Registration must not run inside a measured declaration")
@@ -755,14 +782,14 @@ class LegacyLayoutPorts(unittest.TestCase):
         tex, trace, _, _ = self.render(p)
         self.assertIn(r"\begin{PrintScope}", tex)
         self.assertEqual([e["label"] for e in trace if e["kind"] == "scope"], ["For every"])
-        self.assertNotIn(r"\PrintLogicRow", tex,
-                         "The native renderer consumes plan scopes without the old layout switch")
+        self.assertIn(r"\PrintLogicRow{For every}", tex)
 
     def test_scoped_layout_keeps_logic_in_body(self):
         p = self.make(display=scope("For every", [_binding(self.seed, 0, "x : X", "body-x")], leaf("x=x")))
         tex, _, _, _ = self.render(p)
-        self.assertLess(tex.index(r"\begin{PrintStatement}"), tex.index(r"\PrintRow{For every}"))
-        self.assertLess(tex.index(r"\PrintRow{For every}"), tex.index(r"\end{PrintStatement}"))
+        self.assertLess(tex.index(r"\begin{PrintStatement}"), tex.index(r"\PrintLogicRow{For every}"))
+        self.assertLess(tex.index(r"\PrintLogicRow{For every}"), tex.index(r"\end{PrintStatement}"))
+        self.assertIn(r"\normalfont\normalsize", tex)
 
     def test_deterministic_document(self):
         p = self.make(doc="Identical source yields identical typography.")

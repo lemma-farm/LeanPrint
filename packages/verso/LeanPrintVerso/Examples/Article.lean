@@ -46,37 +46,35 @@ PRESENTATION_PACKAGES
 
 private def afterStyle : String := r###"\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink}
 \pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize\color{muted}LeanPrint}\fancyfoot[R]{\footnotesize\thepage}
-% Page references select running heads without marks leaking from measurement boxes.
-% Registrations are emitted once by this article host, outside the shared body.
+% The body emits section marks at their actual page positions. Page references
+% detect declarations continued from a preceding page; registrations stay out
+% of the body's measurement boxes.
+\renewcommand{\PrintSectionMark}[1]{\markboth{#1}{#1}}
 \newcommand{\PrintContinuationChecks}{}
 \makeatletter
-\newcommand{\PrintRegisterDeclaration}[4]{\g@addto@macro\PrintContinuationChecks{%
+\newcommand{\PrintRegisterDeclaration}[3]{\g@addto@macro\PrintContinuationChecks{%
   \ifnum\getpagerefnumber{#1}>0
-    \ifnum\getpagerefnumber{#1}>\value{page}\else\def\PrintCurrentSection{#4}\fi
-    \ifx\PrintFirstSection\empty\ifnum\getpagerefnumber{#1}=\value{page}\def\PrintFirstSection{#4}\fi\fi
     \ifnum\getpagerefnumber{#1}<\value{page}\ifnum\getpagerefnumber{#2}<\value{page}\else\def\PrintContinuedName{#3}\fi\fi
   \fi}}
 \makeatother
-\newcommand{\PrintPageHeading}{\begingroup\def\PrintContinuedName{}\def\PrintFirstSection{}\def\PrintCurrentSection{}\PrintContinuationChecks\ifx\PrintContinuedName\empty\ifx\PrintFirstSection\empty\PrintCurrentSection\else\PrintFirstSection\fi\else\textsf{\PrintContinuedName}\enspace\textnormal{(continued)}\fi\endgroup}
+\newcommand{\PrintPageHeading}{\begingroup\def\PrintContinuedName{}\PrintContinuationChecks\ifx\PrintContinuedName\empty\nouppercase{\rightmark}\else\textsf{\PrintContinuedName}\enspace\textnormal{(continued)}\fi\endgroup}
 \fancyhead[L]{\footnotesize\color{muted}\PrintPageHeading}
 \renewcommand{\headrulewidth}{0.3pt}
 \raggedbottom\raggedright\setlength{\emergencystretch}{3em}
 \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}
 "###
 
-/-- Running-page metadata is a host concern. Resolve the shared body's public
+/-- Continuation metadata is a host concern. Resolve the shared body's public
 labels, including host namespaces, without walking its mathematical content. -/
 private partial def pageHeadings (blocks : Array PlannedBlock) (glyphs : Lean.Json)
-    (options : TeXBody.Options) (sectionTitle : String := "") : TeX := .seq <| blocks.map fun
+    (options : TeXBody.Options) : TeX := .seq <| blocks.map fun
   | .declaration value =>
-    let sectionTitle := if sectionTitle.isEmpty then value.original.section else sectionTitle
     .seq #[.command "PrintRegisterDeclaration" #[] #[
       .raw (TeXBody.declarationLabel value options),
       .raw (TeXBody.declarationEndLabel value options),
-      TeXBody.escapedText glyphs value.original.title,
-      TeXBody.escapedText glyphs sectionTitle], .raw "\n"]
-  | .section _ title _ children => pageHeadings children glyphs options title
-  | .inclusion _ children => pageHeadings children glyphs options sectionTitle
+      TeXBody.escapedText glyphs value.original.title], .raw "\n"]
+  | .section _ _ _ children => pageHeadings children glyphs options
+  | .inclusion _ children => pageHeadings children glyphs options
   | _ => .empty
 
 /-- Assemble the sample article around the shared TeX body. -/

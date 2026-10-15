@@ -1,5 +1,12 @@
 # PDF presentation restoration
 
+**Later audit:** [PDF regression audit](PDF_REGRESSION_AUDIT.md) supersedes this
+checkpoint's visual verdict. Fresh extraction against the frozen publication
+PDFs exposed regressions that the saved-export review below missed, including
+raw Lean conditions, hidden CKN field prose, logical words in the gutter, and
+lagging running heads. The counts and hashes below describe the earlier build,
+not the final repaired output.
+
 The migration lost useful editorial and physical layout behavior. The main
 comparison is the preserved `coarse-de-giorgi-mathlib.pdf`; KdV is a second,
 smaller case. This work restores the useful behavior through the shared plan

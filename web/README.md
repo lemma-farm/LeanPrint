@@ -31,6 +31,12 @@ it. For a regular checkout, run `npm ci --prefix web`, then invoke
 `node web/render-cli.ts PLAN.json DOCUMENT.html [TRACE.json]` from the project
 root. `web/package.json` pins the tested KaTeX version. The generated HTML
 embeds its stylesheet and fonts and needs no JavaScript to display math.
+The shared KaTeX adapter removes LaTeX vertical-position hints (`[t]`, `[b]`,
+`[c]`) only when they immediately follow `aligned`, `alignedat`, `gathered`,
+or `array` beginnings. This KaTeX version otherwise prints or rejects those
+hints. Canonical formula TeX, navigation fragments, and native PDF input keep
+the original option. KaTeX centers the resulting inner alignment vertically;
+the browser cannot exactly reproduce LaTeX's requested top or bottom baseline.
 The current schema-3 contract is version 3, with ordered declarations in
 `blocks`, no duplicated flat index, and explicit field presentation and
 declaration introduction records. The renderer displays those selected records;

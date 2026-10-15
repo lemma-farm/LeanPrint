@@ -96,7 +96,7 @@ def run_native_layout_gate() -> dict:
 
 
 def run_native_pagination_gate() -> dict:
-    """Require the two focused production section/page-boundary probes."""
+    """Require focused production section/page-boundary and running-head probes."""
     name = "native-section-pagination"
     if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
         return {"gate": name, "status": "blocked",
@@ -106,7 +106,24 @@ def run_native_pagination_gate() -> dict:
     stream = io.StringIO()
     outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
     count = outcome.testsRun
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 2 else "fail"
+    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 4 else "fail"
+    return {"gate": name, "status": status, "tests": count,
+            "failures": len(outcome.failures), "errors": len(outcome.errors),
+            "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
+
+
+def run_native_alignment_gate() -> dict:
+    """Keep LaTeX positioning in the canonical native/PDF path."""
+    name = "native-alignment"
+    if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
+        return {"gate": name, "status": "blocked",
+                "detail": "LEANPRINT_NATIVE_COMMAND is unset; native alignment was not checked"}
+    module = load("test_native_alignment")
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.NativeAlignmentTests)
+    stream = io.StringIO()
+    outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+    count = outcome.testsRun
+    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 1 else "fail"
     return {"gate": name, "status": status, "tests": count,
             "failures": len(outcome.failures), "errors": len(outcome.errors),
             "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
@@ -421,6 +438,7 @@ def main() -> int:
         checks.append(run_web_corpus_gate())
         checks.append(run_native_layout_gate())
         checks.append(run_native_pagination_gate())
+        checks.append(run_native_alignment_gate())
         checks.append(run_article_specification_gate())
         acceptance = load("test_acceptance")
         checks.extend(acceptance.check_generated(args.output_root))

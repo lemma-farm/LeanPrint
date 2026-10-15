@@ -740,6 +740,9 @@ structure Entry where
   viewsState : NameMap View := {}
   profileSnapshot : ProfileSnapshot
   printerSnapshot : PrinterSnapshot
+  /-- Instance synthesis is part of the notation context, including active scoped
+  instances and erasures. Persistent maps share their unchanged structure. -/
+  instanceSnapshot : Meta.Instances := {}
   deriving Inhabited
 
 /-- Capture all presentation state at the instant an existing declaration is
@@ -754,6 +757,7 @@ def captureEntry (env : Environment) (name : Name) (title sectionTitle : String)
   viewsState := views.getState env
   profileSnapshot := captureProfileSnapshot env
   printerSnapshot := capturePrinterSnapshot env
+  instanceSnapshot := Meta.instanceExtension.getState env
 }
 
 initialize entries : SimplePersistentEnvExtension Entry (Array Entry) ←
@@ -826,8 +830,9 @@ Each entry retains its captured notation scope. -/
 def prettySelectedDocument (title : String) (selection : Array Entry)
     (vocabulary : Array Name := #[]) : TermElabM Json := do
   let declarations ← selection.mapM fun entry => do
+    let base := Meta.instanceExtension.modifyState (← getEnv) fun _ => entry.instanceSnapshot
     let base ← profilePrinterM "LeanPrint.restorePrinters" (← getOptions) <|
-      restorePrinterSnapshot (← getEnv) entry.printerSnapshot
+      restorePrinterSnapshot base entry.printerSnapshot
     let base ← profilePrinterM "LeanPrint.restoreProfile" (← getOptions) <|
       restoreProfileSnapshot base entry.profileSnapshot
     let exposed := vocabulary.foldl (fun env name =>

@@ -32,9 +32,16 @@ EXAMPLES = {
     'render-guide': ROOT / 'tests/examples/RenderGuide.lean',
 }
 
-PRODUCTS = ('legacy.json', 'plan.json', 'document.pdf', 'document.tex',
+PRODUCTS = ('legacy.json', 'plan.json', 'presentation-policy.json', 'document.pdf', 'document.tex',
             'document.log', 'document.html', 'document.tex.trace.json',
             'document.html.trace.json')
+
+# Publication-specific editorial choices, matching the archived pretty PDFs.
+# Keep these in the host manifest: they are not mathematical printer rules.
+PRESENTATION_POLICIES = {
+    'ckn-expressions': {'fieldDescriptions': 'preferDescription'},
+    'ckn-targets': {'fieldDescriptions': 'preferDescription'},
+}
 
 
 def file_digest(path: Path) -> str:
@@ -51,6 +58,8 @@ def main() -> int:
     parser.add_argument('--strict-layout', action='store_true')
     parser.add_argument('--examples', action='store_true',
                         help='Include Coordinates and the executable RenderGuide adaptation')
+    parser.add_argument('--output-root', type=Path, default=ROOT / 'output/targets',
+                        help='Directory for regenerated target products; defaults to output/targets')
     parser.add_argument('--report', type=Path, default=ROOT / 'output/acceptance/targets.json')
     args = parser.parse_args()
     targets = args.targets or list(TARGETS)
@@ -75,7 +84,7 @@ def main() -> int:
     report_path.parent.mkdir(parents=True, exist_ok=True)
     (ROOT / 'output/pdf').mkdir(parents=True, exist_ok=True)
     for target in targets:
-        directory = ROOT / 'output/targets' / target
+        directory = args.output_root / target
         directory.mkdir(parents=True, exist_ok=True)
         for name in PRODUCTS:
             (directory / name).unlink(missing_ok=True)
@@ -101,8 +110,12 @@ def main() -> int:
                 raise RuntimeError(f'Missing regenerated export: {legacy}')
             shutil.copyfile(legacy, directory / 'legacy.json')
             stage_start = time.monotonic()
-            code = builder.run_file(ROOT / 'scripts/Convert.lean',
-                                    [str(directory / 'legacy.json'), str(directory / 'plan.json')], run=True)
+            conversion_args = [str(directory / 'legacy.json'), str(directory / 'plan.json')]
+            if target in PRESENTATION_POLICIES:
+                policy_path = directory / 'presentation-policy.json'
+                policy_path.write_text(json.dumps(PRESENTATION_POLICIES[target]) + '\n')
+                conversion_args.append(str(policy_path))
+            code = builder.run_file(ROOT / 'scripts/Convert.lean', conversion_args, run=True)
             if code:
                 raise RuntimeError(f'Canonical plan conversion failed (exit {code})')
             record['stages']['migrationAndPlanning'] = time.monotonic() - stage_start

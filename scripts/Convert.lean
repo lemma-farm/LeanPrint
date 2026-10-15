@@ -3,10 +3,10 @@ import LeanPrint.Core.Plan
 import LeanPrint.Core.Validate
 
 /-! Convert either exact legacy JSON format to one checked schema-3 plan.
-Usage: `lean --run scripts/Convert.lean INPUT OUTPUT`. -/
+Usage: `lean --run scripts/Convert.lean INPUT OUTPUT [POLICY.json]`. -/
 open Lean
 
-def convert (input output : String) : IO UInt32 := do
+def convert (input output : String) (policy : LeanPrint.Core.Policy := {}) : IO UInt32 := do
   let contents ← IO.FS.readFile input
   match Json.parse contents with
   | .error message =>
@@ -23,7 +23,7 @@ def convert (input output : String) : IO UInt32 := do
         IO.eprintln s!"{input}: invalid typed presentation: {message}"
         return 1
       | .ok () =>
-        let plan := LeanPrint.Core.plan document
+        let plan := LeanPrint.Core.plan document policy
         match LeanPrint.Core.validatePlannedDocument plan with
         | .error message =>
           IO.eprintln s!"{input}: invalid planned document: {message}"
@@ -38,6 +38,13 @@ def convert (input output : String) : IO UInt32 := do
 def main (args : List String) : IO UInt32 := do
   match args with
   | [input, output] => convert input output
+  | [input, output, policyPath] =>
+    let contents ← IO.FS.readFile policyPath
+    match Json.parse contents >>= LeanPrint.Core.Policy.fromPartialJson with
+    | .ok policy => convert input output policy
+    | .error message =>
+      IO.eprintln s!"{policyPath}: invalid presentation policy: {message}"
+      return 1
   | _ =>
-    IO.eprintln "usage: Convert INPUT.json OUTPUT.json"
+    IO.eprintln "usage: Convert INPUT.json OUTPUT.json [POLICY.json]"
     return 2
