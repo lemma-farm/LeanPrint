@@ -289,6 +289,20 @@ test('escaped display delimiters stay prose while explicit inline math is typese
   assert.ok(html.includes('escaped \\$$x$$.'));
 });
 
+test('documentation emphasis preserves nested code, mathematical rendering and escaping', () => {
+  const d = declaration('Documentation', {});
+  d.doc = '**Coarse ellipticity `P3`** with **$x > 0$**; `<script>**literal**</script>`.';
+  const original = d.doc;
+  const {html} = renderPlan({schema: 3, contractVersion: 1, title: 'Documentation', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]}, {
+    renderMath: tex => `<span class="math-token">${tex}</span>`,
+  });
+  assert.ok(html.includes('<strong>Coarse ellipticity <code>P3</code></strong>'));
+  assert.ok(html.includes('<strong><span class="math-token">x > 0</span></strong>'));
+  assert.ok(html.includes('<code>&lt;script&gt;**literal**&lt;/script&gt;</code>'));
+  assert.equal(d.doc, original);
+});
+
 test('unsupported plan contract versions fail before projection', () => {
   const d = declaration('Version', {});
   assert.throws(() => renderPlan({schema: 3, contractVersion: 4, title: 'Version',

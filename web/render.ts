@@ -207,10 +207,11 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     return renderPart(expr, display);
   };
   const prose = (value: string): string => {
-    const tokens = /(`[^`]+`|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))/g;
+    const tokens = /(`[^`]+`|(?<!\\)\*\*(?=\S)[\s\S]*?\*\*|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))/g;
     return value.split(tokens).map((part, i) => {
       if (i % 2 === 0) return escapeHtml(part).replace(/\n\n+/g, '</p><p>');
       if (part.startsWith('`')) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+      if (part.startsWith('**')) return `<strong>${prose(part.slice(2, -2))}</strong>`;
       const display = part.startsWith('$$');
       const tex = part.slice(display ? 2 : 1, display ? -2 : -1);
       return options.renderMath(mathGlyphs(tex), display, {...currentMacros});
