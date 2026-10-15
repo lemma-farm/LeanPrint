@@ -24,6 +24,12 @@ The new typed model/planner, migration adapters and consumers are reviewed in th
 
 Lean's elaborator, expression representation, source ranges and metadata APIs supply the semantic context. Mathlib supplies mathematical definitions and instances to the optional mathematical profile. Verso supplies document genres, native math/source nodes and public extension registration. Their implementations remain external dependencies; using their APIs is not authorship of those systems. The browser runtime and standalone HTML consumer embed KaTeX implementation and/or CSS/font assets from the selected installed KaTeX package. These are third-party MIT-licensed assets, not newly authored LeanPrint code. `web/katex-notice.ts` reads that installation’s complete `LICENSE`; `scripts/build_browser_runtime.mjs` preserves it as the generated bundle’s leading banner, and `web/render-cli.ts` embeds it as an HTML comment. Keep these notices when distributing generated artifacts. The runtime bundle is generated and Git-ignored; KaTeX remains an external package dependency.
 
+Extraction profiling uses Lean's native profiling and trace facilities. Applied
+binder classification reuses Lean's `getFunInfoNArgs` cache; the implementation
+and semantics of that cache belong to Lean. The request-local name index and
+profiling experiment/report code are LeanPrint additions, not upstream LeanTeX
+features.
+
 Preserve the dependency projects' own licenses and notices when distributing their source or artifacts. LeanPrint's external Verso adapters do not imply that Verso maintainers have approved this design or that a contribution has been merged upstream.
 
 ## Conceptual inspiration, not copied implementation

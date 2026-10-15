@@ -87,7 +87,7 @@ section metadata remains on each declaration for document hosts to arrange. -/
 def extractDocument (snapshot : Snapshot) : TermElabM Core.Document := do
   let legacy ← withEnv snapshot.environment <| withOptions (fun _ => snapshot.options) <|
     prettySelectedDocument snapshot.title snapshot.entries snapshot.vocabulary
-  let document ← match Bridge.Legacy.document legacy with
+  let document ← match profileit "LeanPrint.legacyBridge" (← getOptions) (fun _ => Bridge.Legacy.document legacy) with
     | .ok document => pure document
     | .error message => throwError "Cannot extract declaration selection: {message}"
   let declarations := document.blocks.flatMap fun block => Id.run do

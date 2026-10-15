@@ -1,0 +1,2008 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-10-15T00:21:48.044930+00:00",
+  "baselineCommit": "ea3f75d988db1e7c96cf3555e3ed5b778e5ea792",
+  "environment": {
+    "lean": "4.35.0-rc2",
+    "leanGitHash": "11acb17ec6b07a8f9e9173e6845197929540936b",
+    "platform": "Linux",
+    "cpu": "AMD Ryzen 7 7700 8-Core Processor"
+  },
+  "sourceHashes": {
+    "lakefile.toml": "68cd33044e38e97dccd543908d3d25c7df560a1fd67854601f506df7fff96074",
+    "LeanPrint/Compiler.lean": "9017bbfb0d249e80d5022e6a3dd8b7e5a5073887af9d2ac27b4296dc6fbb7884",
+    "LeanPrint/Export.lean": "45ec1df8543a10e9c079f48a9f2babbff43af06c60a139b54085dc84707632c4",
+    "LeanPrint/Registry.lean": "45515daa048d0e493f1faf7e853e7cc47f451a8607671dd05a3f36d446673f68",
+    "LeanPrint/LocalNames.lean": "e3eaa83e8584ecf23c425956c4e065e4e9dc3de553182c69b22f0f1035ad8874",
+    "packages/mathlib/LeanPrint/Mathematics.lean": "a0606ac4608d9bae8783ffe614146f275ca25f8df51ec617960a90d6e24ed9ff",
+    "vendor/LeanTeX/Basic.lean": "6f179707eed789796ccac056ba05fa4ccbb298bbc00d044da8787fbb0b1284a4",
+    "vendor/LeanTeX/Defs.lean": "1e31fe62d55c452b41c98eb951fece30947d360195b5159c35276bb56c2fa1f4",
+    "experiments/performance/ComparePackets.lean": "21e6380dde836518454a545ff8b094c4a9902766c7090231d85723305fd59c0c",
+    "experiments/performance/DeclarationPhases.lean": "6772754efdb4a1d9bdc81362d80d69540440d4bfd619acc9838102864dba8de8",
+    "experiments/performance/ExtractionProfile.lean": "51ce203080a9bb4a8167aa0763286eb874ef4ddf13b8e5d354df14f422a5433c",
+    "experiments/performance/PacketEquivalence.lean": "013afb17bc621a86bdbdcda39ce169fc4d4158d2c9c3b741eebaeb211da1ac3b",
+    "experiments/performance/PacketEquivalenceTests.lean": "b87d4396ebb4724e14de4354c64fbf059316f8b25b5592b3a1d7ccbfacfcf49e",
+    "experiments/performance/TemplateSlotScan.lean": "e29fffd780caea9b352c49ef46009decd48569f125ed859b2ee8d89efe1d2f70",
+    "experiments/performance/TexTraversal.lean": "3fe50b47ece38299cc42aa5970b6f24804861a19cca44b3323dd84ee57d528e5",
+    "experiments/performance/native_core.py": "e793492a112a4b371a2f06fc1d69404f2658271070c471541bc1d8d59469573c",
+    "experiments/performance/report_extraction_profile.py": "71c9b5d783e529e988edab1187ce235602613d6fe2220a39199b12271511781d",
+    "experiments/performance/report_trace_profile.py": "4ba1f971b36854803278c34ab8ad0976eee72670541cbb56ab3bae8a445bdb29",
+    "tests/compiler/LocalNames.lean": "52b1bb90ddd21ef4b315dfc2dbcec469aa5087e0f2cb8f1e2e6e7a250aeaaa43",
+    "tests/compiler/AppliedBinderInfo.lean": "d7a4360912fd600bb675b3f863134b2cd3c2d9d31e2a896c1298135128308f75",
+    "tests/compiler/HeadFirstDispatch.lean": "310d419d3bd146ea23d060d00cf1adaa75170a83b5f672816837e0f2aef2a927",
+    "tests/compiler/TexTraversal.lean": "fdb01f1e062acfbda0ca5c9c17c2685d0c2b32fc6c74c65930be32a5d901f8ee",
+    "tests/compiler/PresentationContext.lean": "93edfa291b0108c2b8b8bbecf73a6ec3e596165fc70aff590d2233633109607f",
+    "tests/compiler/DeclarationAPI.lean": "a63455cae608e7b524952fbb061187fe2a64bb318a05a140a2d73b4c22a72798",
+    "tests/compiler/CompactLambda.lean": "17f1cfa89d851475c956a97e08eb02fdb3250c823a43ad3562a89e9ec9783dcc",
+    "tests/compiler/NotationApplicability.lean": "274adc1b6c710ef8b62554e91c26246193ff4f79dec3f4af3a28ec508a4e4b87",
+    "tests/profiles/InstanceFidelity.lean": "fbf9f5cbff76652e1bdafaa9d0fa468e5522f787f95f4ba5cc2b2500c7a56ffd",
+    "tests/profiles/InstanceFidelityImported.lean": "8ce03005fe236bb60c9b2d2dfa92d54166265b0c9f65ecd5160f597d31dafadf"
+  },
+  "methodology": [
+    "Three observations per declaration in one process; all profilers disabled for the headline public-API measurements. The original baseline was collected before this task changed source.",
+    "Import/owner build, context/request capture, startup, transport, browser and editor scheduling excluded. Shared machine, not isolated; these are observations, not a latency SLA.",
+    "Native measurement used standard ModuleSetup importArts selecting matching root-core Lake OLeans and dynlibs, with mathematical profiles interpreted in existing migration artifacts. No Mathlib native build.",
+    "Both native libraries were explicitly built and loaded for measurement. The final Lake configuration additionally enables automatic loading for Lake-driven consumers; lake lean DeclarationAPI and the runner equivalence smoke passed after that configuration change.",
+    "Fresh local IDs may change byte counts per sample. Packet hashes refer to the final packet of each case. The comparator permits only typed local-ID bijections and keeps all other values exact.",
+    "Profiler categories and trace coverage are from separate instrumented runs and must not be added to unprofiled wall times. Trace WHNF covers only non-easy cache-miss nodes.",
+    "phaseProfiles.beforeInstrumented follows traversal/instrumentation changes but precedes name indexing and other optimizations; intermediateInterpreted precedes the disabled-profiler fast path and flattened-string reuse. Neither is the final unprofiled interpreted headline run.",
+    "The recorded native commands are the measured manual ModuleSetup runs. native_core.py is a subsequent equivalent reproduction helper with temporary setup and its own --report output; it passed equivalence smoke tests after the final Lake configuration change."
+  ],
+  "runs": {
+    "baseline": {
+      "vocabularyEntries": 873,
+      "toolchain": "4.35.0-rc2",
+      "cases": [
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 14.189473,
+              "packetBytes": 4337033,
+              "jsonTreeMs": 10.878478,
+              "jsonTextMs": 21.548074,
+              "extractionMs": 1403.364841,
+              "compilerTotalMs": 1449.980866
+            },
+            {
+              "planningAndValidationMs": 13.773856,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 11.030182,
+              "jsonTextMs": 21.555107,
+              "extractionMs": 1403.864144,
+              "compilerTotalMs": 1450.223289
+            },
+            {
+              "planningAndValidationMs": 13.625558,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 11.107517,
+              "jsonTextMs": 22.189444,
+              "extractionMs": 1385.084091,
+              "compilerTotalMs": 1432.00661
+            }
+          ],
+          "packet": "declaration-0.json",
+          "name": "NavierStokes.FiniteResidual.Decomposition",
+          "bytes": 4345677,
+          "sha256": "3156a6a34ddb6f0ab07003b981861861cd09f11bfd219b1247ebb2fdba595ae5",
+          "medians": {
+            "planningAndValidationMs": 13.773856,
+            "jsonTreeMs": 11.030182,
+            "jsonTextMs": 21.555107,
+            "extractionMs": 1403.364841,
+            "compilerTotalMs": 1449.980866
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              13.625558,
+              14.189473
+            ],
+            "jsonTreeMs": [
+              10.878478,
+              11.107517
+            ],
+            "jsonTextMs": [
+              21.548074,
+              22.189444
+            ],
+            "extractionMs": [
+              1385.084091,
+              1403.864144
+            ],
+            "compilerTotalMs": [
+              1432.00661,
+              1450.223289
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 18.468582,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.093325,
+              "jsonTextMs": 18.752994,
+              "extractionMs": 1145.577347,
+              "compilerTotalMs": 1197.892248
+            },
+            {
+              "planningAndValidationMs": 18.774564,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.154129,
+              "jsonTextMs": 18.161446,
+              "extractionMs": 1138.163283,
+              "compilerTotalMs": 1190.253422
+            },
+            {
+              "planningAndValidationMs": 18.923463,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.410038,
+              "jsonTextMs": 19.25932,
+              "extractionMs": 1166.762633,
+              "compilerTotalMs": 1220.355454
+            }
+          ],
+          "packet": "declaration-1.json",
+          "name": "NavierStokes.FiniteCorrection.IsState",
+          "bytes": 3590074,
+          "sha256": "5711bbcd919492f199fb1361c177de3c2f6632c8bf9ca44e79a62ece71ecd5f5",
+          "medians": {
+            "planningAndValidationMs": 18.774564,
+            "jsonTreeMs": 15.154129,
+            "jsonTextMs": 18.752994,
+            "extractionMs": 1145.577347,
+            "compilerTotalMs": 1197.892248
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              18.468582,
+              18.923463
+            ],
+            "jsonTreeMs": [
+              15.093325,
+              15.410038
+            ],
+            "jsonTextMs": [
+              18.161446,
+              19.25932
+            ],
+            "extractionMs": [
+              1138.163283,
+              1166.762633
+            ],
+            "compilerTotalMs": [
+              1190.253422,
+              1220.355454
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 15.175279,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 13.765631,
+              "jsonTextMs": 20.036435,
+              "extractionMs": 659.235305,
+              "compilerTotalMs": 708.21265
+            },
+            {
+              "planningAndValidationMs": 14.553345,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 13.251749,
+              "jsonTextMs": 19.831431,
+              "extractionMs": 685.759502,
+              "compilerTotalMs": 733.396027
+            },
+            {
+              "planningAndValidationMs": 14.518469,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 13.290041,
+              "jsonTextMs": 19.697241,
+              "extractionMs": 668.408743,
+              "compilerTotalMs": 715.914494
+            }
+          ],
+          "packet": "declaration-2.json",
+          "name": "NavierStokes.SignedMeanGain.NativeData",
+          "bytes": 3164247,
+          "sha256": "4f66a1034d21d4a39bc2560578e31d71181e61870de131309182ef3eb73e0700",
+          "medians": {
+            "planningAndValidationMs": 14.553345,
+            "jsonTreeMs": 13.290041,
+            "jsonTextMs": 19.831431,
+            "extractionMs": 668.408743,
+            "compilerTotalMs": 715.914494
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              14.518469,
+              15.175279
+            ],
+            "jsonTreeMs": [
+              13.251749,
+              13.765631
+            ],
+            "jsonTextMs": [
+              19.697241,
+              20.036435
+            ],
+            "extractionMs": [
+              659.235305,
+              685.759502
+            ],
+            "compilerTotalMs": [
+              708.21265,
+              733.396027
+            ]
+          }
+        }
+      ]
+    },
+    "optimizedInterpreted": {
+      "vocabularyEntries": 873,
+      "toolchain": "4.35.0-rc2",
+      "cases": [
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 14.250925,
+              "packetBytes": 4335219,
+              "jsonTreeMs": 11.326982,
+              "jsonTextMs": 22.276569,
+              "extractionMs": 998.965892,
+              "compilerTotalMs": 1046.820368
+            },
+            {
+              "planningAndValidationMs": 13.66165,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 11.520545,
+              "jsonTextMs": 25.053885,
+              "extractionMs": 1029.197847,
+              "compilerTotalMs": 1079.433927
+            },
+            {
+              "planningAndValidationMs": 13.808715,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 11.859519,
+              "jsonTextMs": 29.648803,
+              "extractionMs": 1040.288617,
+              "compilerTotalMs": 1095.605654
+            }
+          ],
+          "packet": "declaration-0.json",
+          "name": "NavierStokes.FiniteResidual.Decomposition",
+          "bytes": 4345677,
+          "sha256": "a12aa926a9e1b5e94380a6517d64dd0560cd051fa94e27da4f130489f680b644",
+          "medians": {
+            "planningAndValidationMs": 13.808715,
+            "jsonTreeMs": 11.520545,
+            "jsonTextMs": 25.053885,
+            "extractionMs": 1029.197847,
+            "compilerTotalMs": 1079.433927
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              13.66165,
+              14.250925
+            ],
+            "jsonTreeMs": [
+              11.326982,
+              11.859519
+            ],
+            "jsonTextMs": [
+              22.276569,
+              29.648803
+            ],
+            "extractionMs": [
+              998.965892,
+              1040.288617
+            ],
+            "compilerTotalMs": [
+              1046.820368,
+              1095.605654
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 19.291294,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.309944,
+              "jsonTextMs": 19.326169,
+              "extractionMs": 711.76109,
+              "compilerTotalMs": 765.688497
+            },
+            {
+              "planningAndValidationMs": 19.065441,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.499438,
+              "jsonTextMs": 20.859167,
+              "extractionMs": 722.806527,
+              "compilerTotalMs": 778.230573
+            },
+            {
+              "planningAndValidationMs": 19.280133,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 15.936847,
+              "jsonTextMs": 19.613396,
+              "extractionMs": 763.957539,
+              "compilerTotalMs": 818.787915
+            }
+          ],
+          "packet": "declaration-1.json",
+          "name": "NavierStokes.FiniteCorrection.IsState",
+          "bytes": 3590074,
+          "sha256": "170babdad91e095ac2c68e0f29b620fd8207d7f86644bcb6f53be3c597add1c6",
+          "medians": {
+            "planningAndValidationMs": 19.280133,
+            "jsonTreeMs": 15.499438,
+            "jsonTextMs": 19.613396,
+            "extractionMs": 722.806527,
+            "compilerTotalMs": 778.230573
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              19.065441,
+              19.291294
+            ],
+            "jsonTreeMs": [
+              15.309944,
+              15.936847
+            ],
+            "jsonTextMs": [
+              19.326169,
+              20.859167
+            ],
+            "extractionMs": [
+              711.76109,
+              763.957539
+            ],
+            "compilerTotalMs": [
+              765.688497,
+              818.787915
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 15.732045,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 13.027213,
+              "jsonTextMs": 19.937613,
+              "extractionMs": 387.804755,
+              "compilerTotalMs": 436.501626
+            },
+            {
+              "planningAndValidationMs": 15.154775,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 12.553777,
+              "jsonTextMs": 19.821506,
+              "extractionMs": 376.830903,
+              "compilerTotalMs": 424.360961
+            },
+            {
+              "planningAndValidationMs": 14.501693,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 12.721662,
+              "jsonTextMs": 21.996885,
+              "extractionMs": 378.006362,
+              "compilerTotalMs": 427.226602
+            }
+          ],
+          "packet": "declaration-2.json",
+          "name": "NavierStokes.SignedMeanGain.NativeData",
+          "bytes": 3164247,
+          "sha256": "903e6d09b30c8e9ab8baf87c55e0d6e04e9cd8ff13446e507e4427c7a5a53b3a",
+          "medians": {
+            "planningAndValidationMs": 15.154775,
+            "jsonTreeMs": 12.721662,
+            "jsonTextMs": 19.937613,
+            "extractionMs": 378.006362,
+            "compilerTotalMs": 427.226602
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              14.501693,
+              15.732045
+            ],
+            "jsonTreeMs": [
+              12.553777,
+              13.027213
+            ],
+            "jsonTextMs": [
+              19.821506,
+              21.996885
+            ],
+            "extractionMs": [
+              376.830903,
+              387.804755
+            ],
+            "compilerTotalMs": [
+              424.360961,
+              436.501626
+            ]
+          }
+        }
+      ]
+    },
+    "optimizedNativeCore": {
+      "vocabularyEntries": 873,
+      "toolchain": "4.35.0-rc2",
+      "cases": [
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 1.0961,
+              "packetBytes": 4335219,
+              "jsonTreeMs": 2.867225,
+              "jsonTextMs": 25.685838,
+              "extractionMs": 226.475726,
+              "compilerTotalMs": 256.124889
+            },
+            {
+              "planningAndValidationMs": 0.901377,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 2.0038,
+              "jsonTextMs": 18.804092,
+              "extractionMs": 209.603796,
+              "compilerTotalMs": 231.313065
+            },
+            {
+              "planningAndValidationMs": 0.911476,
+              "packetBytes": 4345677,
+              "jsonTreeMs": 2.02074,
+              "jsonTextMs": 18.939346,
+              "extractionMs": 213.299782,
+              "compilerTotalMs": 235.171344
+            }
+          ],
+          "packet": "declaration-0.json",
+          "name": "NavierStokes.FiniteResidual.Decomposition",
+          "bytes": 4345677,
+          "sha256": "a12aa926a9e1b5e94380a6517d64dd0560cd051fa94e27da4f130489f680b644",
+          "medians": {
+            "planningAndValidationMs": 0.911476,
+            "jsonTreeMs": 2.02074,
+            "jsonTextMs": 18.939346,
+            "extractionMs": 213.299782,
+            "compilerTotalMs": 235.171344
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              0.901377,
+              1.0961
+            ],
+            "jsonTreeMs": [
+              2.0038,
+              2.867225
+            ],
+            "jsonTextMs": [
+              18.804092,
+              25.685838
+            ],
+            "extractionMs": [
+              209.603796,
+              226.475726
+            ],
+            "compilerTotalMs": [
+              231.313065,
+              256.124889
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 1.272501,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 2.968795,
+              "jsonTextMs": 16.222322,
+              "extractionMs": 166.2375,
+              "compilerTotalMs": 186.701118
+            },
+            {
+              "planningAndValidationMs": 1.225724,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 3.599294,
+              "jsonTextMs": 17.337719,
+              "extractionMs": 161.426087,
+              "compilerTotalMs": 183.588824
+            },
+            {
+              "planningAndValidationMs": 1.257162,
+              "packetBytes": 3590074,
+              "jsonTreeMs": 2.958145,
+              "jsonTextMs": 16.150929,
+              "extractionMs": 161.902818,
+              "compilerTotalMs": 182.269054
+            }
+          ],
+          "packet": "declaration-1.json",
+          "name": "NavierStokes.FiniteCorrection.IsState",
+          "bytes": 3590074,
+          "sha256": "170babdad91e095ac2c68e0f29b620fd8207d7f86644bcb6f53be3c597add1c6",
+          "medians": {
+            "planningAndValidationMs": 1.257162,
+            "jsonTreeMs": 2.968795,
+            "jsonTextMs": 16.222322,
+            "extractionMs": 161.902818,
+            "compilerTotalMs": 183.588824
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              1.225724,
+              1.272501
+            ],
+            "jsonTreeMs": [
+              2.958145,
+              3.599294
+            ],
+            "jsonTextMs": [
+              16.150929,
+              17.337719
+            ],
+            "extractionMs": [
+              161.426087,
+              166.2375
+            ],
+            "compilerTotalMs": [
+              182.269054,
+              186.701118
+            ]
+          }
+        },
+        {
+          "samples": [
+            {
+              "planningAndValidationMs": 0.924039,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 2.548078,
+              "jsonTextMs": 14.848381,
+              "extractionMs": 87.472792,
+              "compilerTotalMs": 105.79329
+            },
+            {
+              "planningAndValidationMs": 0.975205,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 2.609913,
+              "jsonTextMs": 15.239845,
+              "extractionMs": 86.486996,
+              "compilerTotalMs": 105.311959
+            },
+            {
+              "planningAndValidationMs": 0.951209,
+              "packetBytes": 3164247,
+              "jsonTreeMs": 2.571982,
+              "jsonTextMs": 14.84246,
+              "extractionMs": 86.360562,
+              "compilerTotalMs": 104.726213
+            }
+          ],
+          "packet": "declaration-2.json",
+          "name": "NavierStokes.SignedMeanGain.NativeData",
+          "bytes": 3164247,
+          "sha256": "903e6d09b30c8e9ab8baf87c55e0d6e04e9cd8ff13446e507e4427c7a5a53b3a",
+          "medians": {
+            "planningAndValidationMs": 0.951209,
+            "jsonTreeMs": 2.571982,
+            "jsonTextMs": 14.848381,
+            "extractionMs": 86.486996,
+            "compilerTotalMs": 105.311959
+          },
+          "ranges": {
+            "planningAndValidationMs": [
+              0.924039,
+              0.975205
+            ],
+            "jsonTreeMs": [
+              2.548078,
+              2.609913
+            ],
+            "jsonTextMs": [
+              14.84246,
+              15.239845
+            ],
+            "extractionMs": [
+              86.360562,
+              87.472792
+            ],
+            "compilerTotalMs": [
+              104.726213,
+              105.79329
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "phaseProfiles": {
+    "beforeInstrumented": {
+      "vocabularyEntries": 873,
+      "validatedAgainstPublic": false,
+      "toolchain": "4.35.0-rc2",
+      "repeats": 1,
+      "cases": [
+        {
+          "samples": [
+            {
+              "unattributedBoundaryMs": 0.047449,
+              "snapshotRestorationMs": 0.928216,
+              "selectionConversionMs": 0.040646,
+              "scopeAssemblyMs": 2.327062,
+              "planningAndValidationMs": 13.543978,
+              "packetBytes": 4345677,
+              "metadataMs": 1.835272,
+              "legacyConversionMs": 5.803322,
+              "legacyAssemblyMs": 0.730035,
+              "extractionTotalMs": 1530.125864,
+              "declarationPrintingMs": 1518.413862
+            }
+          ],
+          "packetBytes": 4345677,
+          "name": "NavierStokes.FiniteResidual.Decomposition"
+        }
+      ]
+    },
+    "optimizedNativeInstrumented": {
+      "vocabularyEntries": 873,
+      "validatedAgainstPublic": false,
+      "toolchain": "4.35.0-rc2",
+      "repeats": 1,
+      "cases": [
+        {
+          "samples": [
+            {
+              "unattributedBoundaryMs": 0.034364,
+              "snapshotRestorationMs": 0.396963,
+              "selectionConversionMs": 0.050735,
+              "scopeAssemblyMs": 0.707243,
+              "planningAndValidationMs": 1.021261,
+              "packetBytes": 4345677,
+              "metadataMs": 0.153608,
+              "legacyConversionMs": 0.771855,
+              "legacyAssemblyMs": 0.234438,
+              "extractionTotalMs": 256.065838,
+              "declarationPrintingMs": 253.716632
+            }
+          ],
+          "packetBytes": 4345677,
+          "name": "NavierStokes.FiniteResidual.Decomposition"
+        }
+      ]
+    },
+    "intermediateInterpreted": {
+      "vocabularyEntries": 873,
+      "validatedAgainstPublic": true,
+      "toolchain": "4.35.0-rc2",
+      "repeats": 3,
+      "cases": [
+        {
+          "samples": [
+            {
+              "unattributedBoundaryMs": 0.051045,
+              "snapshotRestorationMs": 0.887601,
+              "selectionConversionMs": 0.050605,
+              "scopeAssemblyMs": 2.213862,
+              "planningAndValidationMs": 14.171513,
+              "packetBytes": 4345677,
+              "metadataMs": 1.992588,
+              "legacyConversionMs": 6.145348,
+              "legacyAssemblyMs": 0.730336,
+              "extractionTotalMs": 1209.538398,
+              "declarationPrintingMs": 1197.467013
+            },
+            {
+              "unattributedBoundaryMs": 0.012313,
+              "snapshotRestorationMs": 0.520063,
+              "selectionConversionMs": 0.034094,
+              "scopeAssemblyMs": 1.296746,
+              "planningAndValidationMs": 13.662091,
+              "packetBytes": 4345677,
+              "metadataMs": 1.618448,
+              "legacyConversionMs": 5.578957,
+              "legacyAssemblyMs": 0.605543,
+              "extractionTotalMs": 1065.969433,
+              "declarationPrintingMs": 1056.303269
+            },
+            {
+              "unattributedBoundaryMs": 0.012073,
+              "snapshotRestorationMs": 0.53489,
+              "selectionConversionMs": 0.037119,
+              "scopeAssemblyMs": 1.339747,
+              "planningAndValidationMs": 14.687648,
+              "packetBytes": 4345677,
+              "metadataMs": 1.601426,
+              "legacyConversionMs": 5.520659,
+              "legacyAssemblyMs": 0.609319,
+              "extractionTotalMs": 1131.300177,
+              "declarationPrintingMs": 1121.644944
+            }
+          ],
+          "packetBytes": 4345677,
+          "name": "NavierStokes.FiniteResidual.Decomposition"
+        },
+        {
+          "samples": [
+            {
+              "unattributedBoundaryMs": 0.013305,
+              "snapshotRestorationMs": 0.505075,
+              "selectionConversionMs": 0.03776,
+              "scopeAssemblyMs": 1.30472,
+              "planningAndValidationMs": 18.793419,
+              "packetBytes": 3590074,
+              "metadataMs": 1.611315,
+              "legacyConversionMs": 7.824839,
+              "legacyAssemblyMs": 0.655516,
+              "extractionTotalMs": 729.432118,
+              "declarationPrintingMs": 717.479588
+            },
+            {
+              "unattributedBoundaryMs": 0.013746,
+              "snapshotRestorationMs": 0.606314,
+              "selectionConversionMs": 0.03769,
+              "scopeAssemblyMs": 1.31499,
+              "planningAndValidationMs": 18.963418,
+              "packetBytes": 3590074,
+              "metadataMs": 1.590736,
+              "legacyConversionMs": 8.259823,
+              "legacyAssemblyMs": 0.65756,
+              "extractionTotalMs": 708.254309,
+              "declarationPrintingMs": 695.77345
+            },
+            {
+              "unattributedBoundaryMs": 0.014737,
+              "snapshotRestorationMs": 0.571119,
+              "selectionConversionMs": 0.034395,
+              "scopeAssemblyMs": 1.321201,
+              "planningAndValidationMs": 18.662887,
+              "packetBytes": 3590074,
+              "metadataMs": 1.615142,
+              "legacyConversionMs": 7.283876,
+              "legacyAssemblyMs": 0.602768,
+              "extractionTotalMs": 857.459878,
+              "declarationPrintingMs": 846.01664
+            }
+          ],
+          "packetBytes": 3590074,
+          "name": "NavierStokes.FiniteCorrection.IsState"
+        },
+        {
+          "samples": [
+            {
+              "unattributedBoundaryMs": 0.011471,
+              "snapshotRestorationMs": 0.474157,
+              "selectionConversionMs": 0.031649,
+              "scopeAssemblyMs": 1.195837,
+              "planningAndValidationMs": 14.137498,
+              "packetBytes": 3170450,
+              "metadataMs": 0.943756,
+              "legacyConversionMs": 6.395675,
+              "legacyAssemblyMs": 0.61488,
+              "extractionTotalMs": 373.41529,
+              "declarationPrintingMs": 363.747865
+            },
+            {
+              "unattributedBoundaryMs": 0.012223,
+              "snapshotRestorationMs": 0.510735,
+              "selectionConversionMs": 0.034464,
+              "scopeAssemblyMs": 1.272901,
+              "planningAndValidationMs": 14.191659,
+              "packetBytes": 3170450,
+              "metadataMs": 0.967831,
+              "legacyConversionMs": 6.874511,
+              "legacyAssemblyMs": 0.610993,
+              "extractionTotalMs": 396.521938,
+              "declarationPrintingMs": 386.23828
+            },
+            {
+              "unattributedBoundaryMs": 0.013164,
+              "snapshotRestorationMs": 0.578312,
+              "selectionConversionMs": 0.034234,
+              "scopeAssemblyMs": 1.412423,
+              "planningAndValidationMs": 14.407694,
+              "packetBytes": 3170450,
+              "metadataMs": 0.982419,
+              "legacyConversionMs": 7.195462,
+              "legacyAssemblyMs": 0.63616,
+              "extractionTotalMs": 403.462695,
+              "declarationPrintingMs": 392.610521
+            }
+          ],
+          "packetBytes": 3170450,
+          "name": "NavierStokes.SignedMeanGain.NativeData"
+        }
+      ]
+    }
+  },
+  "nativeProfilerExclusiveMs": {
+    "before": {
+      "LeanPrint.binding": 0.47,
+      "LeanPrint.declaration": 4.33,
+      "LeanPrint.decorate": 1.8,
+      "LeanPrint.explicitArgs": 70.0,
+      "LeanPrint.expression": 24.7,
+      "LeanPrint.leanSource": 8.63,
+      "LeanPrint.parameter": 0.612,
+      "LeanPrint.recordMatch": 1.96,
+      "LeanPrint.structure": 9.67,
+      "LeanPrint.validateTeX": 50.5,
+      "LeanTeX.dictionary.context": 10.2,
+      "LeanTeX.dictionary.inferType": 2.21,
+      "LeanTeX.dictionary.isDefEq": 0.835,
+      "LeanTeX.dictionary.qualifyHidden": 20.1,
+      "LeanTeX.dictionary.synthInstance": 0.952,
+      "LeanTeX.fallback.ppExpr": 1.34,
+      "LeanTeX.getParamKinds": 40.8,
+      "LeanTeX.latexPP": 53.3,
+      "LeanTeX.latexPP.appRule.LeanPrint.SpaceHierarchy.measurableOrUniform": 0.278,
+      "LeanTeX.latexPP.appRule.LeanPrint.SpaceHierarchy.vectorSpaceClass": 0.278,
+      "LeanTeX.latexPP.appRule.LeanPrint.expandedApplication": 0.177,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1285055971._hygCtx._hyg.2": 0.0254,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1636697667._hygCtx._hyg.3": 0.00845,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1783915715._hygCtx._hyg.3": 0.00111,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2252228142._hygCtx._hyg.3": 0.00487,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2311425596._hygCtx._hyg.3": 0.00463,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2924165181._hygCtx._hyg.2": 0.0137,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3017283703._hygCtx._hyg.3": 0.0665,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.34273323._hygCtx._hyg.2": 0.00336,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.353188768._hygCtx._hyg.3": 0.0091,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3738288960._hygCtx._hyg.2": 0.0202,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.4024829508._hygCtx._hyg.3": 0.00494,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.509772173._hygCtx._hyg.3": 0.00041,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.685859135._hygCtx._hyg.3": 0.00102,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.86101436._hygCtx._hyg.2": 0.00141,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.8989941._hygCtx._hyg.3": 0.00352,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.934844673._hygCtx._hyg.2": 0.0029,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisApp": 0.278,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisExtrasApp": 0.286,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisRelationsApp": 0.282,
+      "LeanTeX.latexPP.appRule.MathPresentation.basicApp": 0.274,
+      "LeanTeX.latexPP.appRule.MathPresentation.basicStructuresApp": 0.282,
+      "LeanTeX.latexPP.appRule.MathPresentation.betaApplication": 0.177,
+      "LeanTeX.latexPP.appRule.MathPresentation.calculusApp": 0.276,
+      "LeanTeX.latexPP.appRule.MathPresentation.classicalAnalysisApp": 0.282,
+      "LeanTeX.latexPP.appRule.MathPresentation.contextApp": 0.274,
+      "LeanTeX.latexPP.appRule.MathPresentation.intervalCkApp": 0.293,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.ClassicalAnalysis.4238951328._hygCtx._hyg.2": 0.00138,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1324889230._hygCtx._hyg.2": 0.00127,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1556882615._hygCtx._hyg.2": 0.00918,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1707865326._hygCtx._hyg.2": 0.0212,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.3827004540._hygCtx._hyg.2": 0.0037,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.3844768332._hygCtx._hyg.2": 0.0105,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.964077310._hygCtx._hyg.3": 0.0344,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.1697218771._hygCtx._hyg.2": 0.0269,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Series.505410763._hygCtx._hyg.2": 0.00335,
+      "LeanTeX.latexPP.appRule.MathPresentation.linearConstructionsApp": 0.282,
+      "LeanTeX.latexPP.appRule.MathPresentation.matrixApplication": 0.281,
+      "LeanTeX.latexPP.appRule.MathPresentation.measureApp": 0.275,
+      "LeanTeX.latexPP.appRule.MathPresentation.multilineVariationalObjective": 0.279,
+      "LeanTeX.latexPP.appRule.MathPresentation.parameterCkApp": 0.321,
+      "LeanTeX.latexPP.appRule.MathPresentation.recordLetApp": 0.221,
+      "LeanTeX.latexPP.appRule.MathPresentation.registeredApp": 0.227,
+      "LeanTeX.latexPP.appRule.MathPresentation.seriesAndFiniteSets": 0.271,
+      "LeanTeX.latexPP.appRule.MathPresentation.spatialCoordinateApp": 0.277,
+      "LeanTeX.latexPP.appRule.MathPresentation.variableApplication": 0.00932,
+      "LeanTeX.latexPP.dispatch": 23.4,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1323396177._hygCtx._hyg.2": 13.2,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3269265335._hygCtx._hyg.2": 0.00686,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3524930485._hygCtx._hyg.2": 1.02,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3625102083._hygCtx._hyg.2": 0.266,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.4106896732._hygCtx._hyg.2": 0.13,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.660764193._hygCtx._hyg.2": 1.07,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.814567944._hygCtx._hyg.2": 0.0301,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.ClassicalAnalysis.3247204261._hygCtx._hyg.2": 0.0431,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1682215739._hygCtx._hyg.2": 0.0225,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1826194159._hygCtx._hyg.2": 0.0456,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2346788073._hygCtx._hyg.2": 0.115,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2562572972._hygCtx._hyg.2": 270.0,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2919868981._hygCtx._hyg.2": 4.68,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.745376288._hygCtx._hyg.2": 0.0096,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.1545407842._hygCtx._hyg.2": 0.0211,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.2928804143._hygCtx._hyg.2": 0.0686,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.3428247546._hygCtx._hyg.2": 0.00882,
+      "interpretation": 1210.0
+    },
+    "optimizedNative": {
+      "LeanPrint.baseVariableName": 23.6,
+      "LeanPrint.binding": 0.0664,
+      "LeanPrint.declaration": 1.58,
+      "LeanPrint.decorate": 0.31,
+      "LeanPrint.explicitArgs": 6.04,
+      "LeanPrint.expression": 4.67,
+      "LeanPrint.leanSource": 5.7,
+      "LeanPrint.localNameIndex": 33.0,
+      "LeanPrint.parameter": 0.0993,
+      "LeanPrint.recordMatch": 0.344,
+      "LeanPrint.structure": 2.22,
+      "LeanPrint.validateTeX": 4.9,
+      "LeanTeX.dictionary.context": 3.01,
+      "LeanTeX.dictionary.getFunInfo": 2.07,
+      "LeanTeX.dictionary.inferType": 1.6,
+      "LeanTeX.dictionary.isDefEq": 0.307,
+      "LeanTeX.dictionary.qualifyHidden": 3.53,
+      "LeanTeX.dictionary.synthInstance": 0.857,
+      "LeanTeX.fallback.ppExpr": 0.953,
+      "LeanTeX.getParamKinds": 5.02,
+      "LeanTeX.latexPP": 5.84,
+      "LeanTeX.latexPP.appRule.LeanPrint.SpaceHierarchy.measurableOrUniform": 1.3,
+      "LeanTeX.latexPP.appRule.LeanPrint.SpaceHierarchy.vectorSpaceClass": 1.45,
+      "LeanTeX.latexPP.appRule.LeanPrint.expandedApplication": 1.04,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1285055971._hygCtx._hyg.2": 0.0152,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1636697667._hygCtx._hyg.3": 0.0288,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1783915715._hygCtx._hyg.3": 0.0037,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2252228142._hygCtx._hyg.3": 0.014,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2311425596._hygCtx._hyg.3": 0.0184,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.2924165181._hygCtx._hyg.2": 0.13,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3017283703._hygCtx._hyg.3": 0.206,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.34273323._hygCtx._hyg.2": 0.0124,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.353188768._hygCtx._hyg.3": 0.0291,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3738288960._hygCtx._hyg.2": 0.0777,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.4024829508._hygCtx._hyg.3": 0.0156,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.509772173._hygCtx._hyg.3": 0.00167,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.685859135._hygCtx._hyg.3": 0.00282,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.86101436._hygCtx._hyg.2": 0.00846,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.8989941._hygCtx._hyg.3": 0.00961,
+      "LeanTeX.latexPP.appRule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.934844673._hygCtx._hyg.2": 0.0341,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisApp": 1.19,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisExtrasApp": 1.43,
+      "LeanTeX.latexPP.appRule.MathPresentation.analysisRelationsApp": 1.41,
+      "LeanTeX.latexPP.appRule.MathPresentation.basicApp": 2.3,
+      "LeanTeX.latexPP.appRule.MathPresentation.basicStructuresApp": 3.39,
+      "LeanTeX.latexPP.appRule.MathPresentation.betaApplication": 0.523,
+      "LeanTeX.latexPP.appRule.MathPresentation.calculusApp": 1.61,
+      "LeanTeX.latexPP.appRule.MathPresentation.classicalAnalysisApp": 1.57,
+      "LeanTeX.latexPP.appRule.MathPresentation.contextApp": 1.5,
+      "LeanTeX.latexPP.appRule.MathPresentation.intervalCkApp": 1.37,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.ClassicalAnalysis.4238951328._hygCtx._hyg.2": 0.0144,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1324889230._hygCtx._hyg.2": 0.062,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1556882615._hygCtx._hyg.2": 0.0147,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1707865326._hygCtx._hyg.2": 0.278,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.3827004540._hygCtx._hyg.2": 0.0884,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.3844768332._hygCtx._hyg.2": 0.113,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.964077310._hygCtx._hyg.3": 0.101,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.1697218771._hygCtx._hyg.2": 0.334,
+      "LeanTeX.latexPP.appRule.MathPresentation.latex_pp_rule._@.LeanPrint.Series.505410763._hygCtx._hyg.2": 0.0363,
+      "LeanTeX.latexPP.appRule.MathPresentation.linearConstructionsApp": 2.47,
+      "LeanTeX.latexPP.appRule.MathPresentation.matrixApplication": 3.05,
+      "LeanTeX.latexPP.appRule.MathPresentation.measureApp": 1.41,
+      "LeanTeX.latexPP.appRule.MathPresentation.multilineVariationalObjective": 1.17,
+      "LeanTeX.latexPP.appRule.MathPresentation.parameterCkApp": 1.54,
+      "LeanTeX.latexPP.appRule.MathPresentation.recordLetApp": 0.926,
+      "LeanTeX.latexPP.appRule.MathPresentation.registeredApp": 6.99,
+      "LeanTeX.latexPP.appRule.MathPresentation.seriesAndFiniteSets": 1.35,
+      "LeanTeX.latexPP.appRule.MathPresentation.spatialCoordinateApp": 1.06,
+      "LeanTeX.latexPP.appRule.MathPresentation.variableApplication": 0.216,
+      "LeanTeX.latexPP.dispatch": 4.7,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.1323396177._hygCtx._hyg.2": 16.6,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3269265335._hygCtx._hyg.2": 0.0368,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3524930485._hygCtx._hyg.2": 0.178,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.3625102083._hygCtx._hyg.2": 0.153,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.4106896732._hygCtx._hyg.2": 0.0113,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.660764193._hygCtx._hyg.2": 0.378,
+      "LeanTeX.latexPP.rule.LeanTeX.latex_pp_rule._@.LeanTeX.Builtins.814567944._hygCtx._hyg.2": 0.00254,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.ClassicalAnalysis.3247204261._hygCtx._hyg.2": 0.00126,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1682215739._hygCtx._hyg.2": 0.00383,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.1826194159._hygCtx._hyg.2": 0.00392,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2346788073._hygCtx._hyg.2": 0.366,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2562572972._hygCtx._hyg.2": 0.237,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.2919868981._hygCtx._hyg.2": 0.463,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Mathematics.745376288._hygCtx._hyg.2": 0.00359,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.1545407842._hygCtx._hyg.2": 0.0039,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.2928804143._hygCtx._hyg.2": 0.00427,
+      "LeanTeX.latexPP.rule.MathPresentation.latex_pp_rule._@.LeanPrint.Matrix.3428247546._hygCtx._hyg.2": 0.00669,
+      "interpretation": 313.0
+    }
+  },
+  "normalizationTrace": {
+    "source": "trace.json",
+    "reporter": "experiments/performance/report_trace_profile.py",
+    "within": "LeanPrint.extraction",
+    "weightedTraceMs": 1528.9831720000159,
+    "normalizationRelationsMs": {
+      "eitherMs": 24.647176999999886,
+      "whnfAndDefEqMs": 2.6771189999999963,
+      "whnfWithoutDefEqMs": 4.887853999999998
+    },
+    "selectedNodes": {
+      "Meta.whnf": {
+        "selfMs": 7.5649729999999895,
+        "coveredMs": 7.5649729999999895,
+        "inclusiveCallMs": 14.305158000000045,
+        "slices": 3293.0
+      },
+      "Meta.isDefEq": {
+        "selfMs": 13.95968500000002,
+        "coveredMs": 19.759322999999956,
+        "inclusiveCallMs": 93.7103910000038,
+        "slices": 11444.0
+      },
+      "Meta.synthInstance": {
+        "selfMs": 14.65377500000005,
+        "coveredMs": 39.93998799999993,
+        "inclusiveCallMs": 45.210542000000025,
+        "slices": 21997.0
+      },
+      "LeanPrint.extraction: NavierStokes.FiniteResidual.Decomposition": {
+        "selfMs": 1484.6754450000008,
+        "coveredMs": 1528.9831720000159,
+        "inclusiveCallMs": 1528.9831720000159,
+        "slices": 27114.0
+      }
+    },
+    "topNodesByCoveredMs": [
+      {
+        "name": "LeanPrint.extraction: NavierStokes.FiniteResidual.Decomposition",
+        "selfMs": 1484.6754450000008,
+        "coveredMs": 1528.9831720000159,
+        "inclusiveCallMs": 1528.9831720000159,
+        "slices": 27114.0
+      },
+      {
+        "name": "runFrontend",
+        "selfMs": 0.0,
+        "coveredMs": 1528.9831720000159,
+        "inclusiveCallMs": 1528.9831720000159,
+        "slices": 27114.0
+      },
+      {
+        "name": "Elab.command: Lean.runElab",
+        "selfMs": 0.0,
+        "coveredMs": 1528.9831720000159,
+        "inclusiveCallMs": 1528.9831720000159,
+        "slices": 27114.0
+      },
+      {
+        "name": "Meta.synthInstance",
+        "selfMs": 14.65377500000005,
+        "coveredMs": 39.93998799999993,
+        "inclusiveCallMs": 45.210542000000025,
+        "slices": 21997.0
+      },
+      {
+        "name": "Meta.synthInstance.apply",
+        "selfMs": 3.500967000000001,
+        "coveredMs": 23.00189199999998,
+        "inclusiveCallMs": 23.011468999999988,
+        "slices": 11741.0
+      },
+      {
+        "name": "Meta.isDefEq",
+        "selfMs": 13.95968500000002,
+        "coveredMs": 19.759322999999956,
+        "inclusiveCallMs": 93.7103910000038,
+        "slices": 11444.0
+      },
+      {
+        "name": "Meta.synthInstance.tryResolve",
+        "selfMs": 0.7792180000000007,
+        "coveredMs": 16.32005600000007,
+        "inclusiveCallMs": 16.322590000000066,
+        "slices": 9317.0
+      },
+      {
+        "name": "Meta.whnf",
+        "selfMs": 7.5649729999999895,
+        "coveredMs": 7.5649729999999895,
+        "inclusiveCallMs": 14.305158000000045,
+        "slices": 3293.0
+      },
+      {
+        "name": "Meta.isDefEq.assign",
+        "selfMs": 1.0508249999999986,
+        "coveredMs": 5.917876999999989,
+        "inclusiveCallMs": 5.917876999999989,
+        "slices": 4678.0
+      },
+      {
+        "name": "Meta.isDefEq.assign.checkTypes",
+        "selfMs": 0.9289989999999996,
+        "coveredMs": 4.867051999999999,
+        "inclusiveCallMs": 4.867051999999999,
+        "slices": 3720.0
+      },
+      {
+        "name": "Meta.isLevelDefEq",
+        "selfMs": 0.7545719999999985,
+        "coveredMs": 0.7545719999999985,
+        "inclusiveCallMs": 0.7809669999999987,
+        "slices": 1776.0
+      },
+      {
+        "name": "Meta.isDefEq.delta",
+        "selfMs": 0.24834,
+        "coveredMs": 0.6550470000000003,
+        "inclusiveCallMs": 1.1244300000000005,
+        "slices": 491.0
+      },
+      {
+        "name": "Meta.synthInstance.resume",
+        "selfMs": 0.173586,
+        "coveredMs": 0.6180979999999998,
+        "inclusiveCallMs": 0.6180979999999998,
+        "slices": 223.0
+      },
+      {
+        "name": "Meta.synthInstance.answer",
+        "selfMs": 0.5121459999999999,
+        "coveredMs": 0.5121459999999999,
+        "inclusiveCallMs": 0.5121459999999999,
+        "slices": 100.0
+      },
+      {
+        "name": "Meta.isDefEq.onFailure",
+        "selfMs": 0.071935,
+        "coveredMs": 0.27952199999999994,
+        "inclusiveCallMs": 0.299237,
+        "slices": 170.0
+      },
+      {
+        "name": "Meta.appBuilder",
+        "selfMs": 0.10870599999999997,
+        "coveredMs": 0.225715,
+        "inclusiveCallMs": 0.225715,
+        "slices": 65.0
+      }
+    ],
+    "interpretation": [
+      "Weights represent sampled trace time slices, not exact invocation counts.",
+      "Covered time is the union of slices containing a node; nested recursive inclusive call time double-counts.",
+      "Meta.whnf trace omits easy and cached calls; Meta.isDefEq covers its traced implementation path.",
+      "Profiler instrumentation adds overhead; percentages within this trace are more meaningful than comparisons with untraced wall time."
+    ]
+  },
+  "texTraversalMicrobenchmark": {
+    "toolchain": "4.35.0-rc2",
+    "results": [
+      {
+        "shape": "intercalated",
+        "samples": [
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.007878,
+            "oldPlainMs": 4.603762,
+            "newSourcesMs": 2.688059,
+            "newPlainMs": 3.136317,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.007097,
+            "oldPlainMs": 4.503876,
+            "newSourcesMs": 2.670384,
+            "newPlainMs": 2.990555,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.015283,
+            "oldPlainMs": 4.536417,
+            "newSourcesMs": 2.613369,
+            "newPlainMs": 3.050457,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 4.962543,
+            "oldPlainMs": 4.343125,
+            "newSourcesMs": 2.61936,
+            "newPlainMs": 2.959165,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.106453,
+            "oldPlainMs": 4.349106,
+            "newSourcesMs": 2.665316,
+            "newPlainMs": 3.011314,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.026734,
+            "oldPlainMs": 4.342403,
+            "newSourcesMs": 2.64086,
+            "newPlainMs": 2.939479,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 4.963766,
+            "oldPlainMs": 4.334549,
+            "newSourcesMs": 2.600905,
+            "newPlainMs": 2.974946,
+            "bytes": 169811
+          }
+        ]
+      },
+      {
+        "shape": "right",
+        "samples": [
+          {
+            "sources": 8192,
+            "oldSourcesMs": 156.230285,
+            "oldPlainMs": 168.187033,
+            "newSourcesMs": 2.066386,
+            "newPlainMs": 2.461115,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 164.153185,
+            "oldPlainMs": 168.498524,
+            "newSourcesMs": 2.066395,
+            "newPlainMs": 2.436748,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 150.824952,
+            "oldPlainMs": 168.313108,
+            "newSourcesMs": 2.072858,
+            "newPlainMs": 2.510547,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 150.821837,
+            "oldPlainMs": 172.7943,
+            "newSourcesMs": 2.087174,
+            "newPlainMs": 2.508402,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 151.526495,
+            "oldPlainMs": 171.657346,
+            "newSourcesMs": 2.103103,
+            "newPlainMs": 2.468186,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 151.866841,
+            "oldPlainMs": 173.2157,
+            "newSourcesMs": 2.071335,
+            "newPlainMs": 2.444924,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 161.123318,
+            "oldPlainMs": 168.90785,
+            "newSourcesMs": 2.087595,
+            "newPlainMs": 2.447178,
+            "bytes": 169811
+          }
+        ]
+      },
+      {
+        "shape": "balanced",
+        "samples": [
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.099591,
+            "oldPlainMs": 4.127482,
+            "newSourcesMs": 2.20776,
+            "newPlainMs": 2.482534,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.218521,
+            "oldPlainMs": 4.129676,
+            "newSourcesMs": 2.150323,
+            "newPlainMs": 2.521276,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.120349,
+            "oldPlainMs": 4.131379,
+            "newSourcesMs": 2.145524,
+            "newPlainMs": 2.538139,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.090973,
+            "oldPlainMs": 4.123284,
+            "newSourcesMs": 2.130996,
+            "newPlainMs": 2.540653,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.106844,
+            "oldPlainMs": 4.117714,
+            "newSourcesMs": 2.154721,
+            "newPlainMs": 2.487644,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.095813,
+            "oldPlainMs": 4.109608,
+            "newSourcesMs": 2.13828,
+            "newPlainMs": 2.567773,
+            "bytes": 169811
+          },
+          {
+            "sources": 8192,
+            "oldSourcesMs": 5.091395,
+            "oldPlainMs": 4.116912,
+            "newSourcesMs": 2.142598,
+            "newPlainMs": 2.525033,
+            "bytes": 169811
+          }
+        ]
+      }
+    ],
+    "leaves": 8192,
+    "measurementContext": "Paired microbenchmark while another agent compiled the full owner; not an isolated wall-time benchmark."
+  },
+  "rejectedSlotScanners": {
+    "toolchain": "leanprover/lean4:v4.35.0-rc2",
+    "source": "experiments/performance/TemplateSlotScan.lean",
+    "sourceSha256": "e29fffd780caea9b352c49ef46009decd48569f125ed859b2ee8d89efe1d2f70",
+    "packet": "output/performance-final/declaration-0.json",
+    "packetSha256": "a12aa926a9e1b5e94380a6517d64dd0560cd051fa94e27da4f130489f680b644",
+    "mathStrings": 25596,
+    "mathBytes": 246340,
+    "repetitions": 30,
+    "timingsMs": {
+      "slotCheck": {
+        "old": 519.218546,
+        "guarded": 2275.837411,
+        "linear": 1691.740869
+      },
+      "fullTraversal": {
+        "old": 2791.033097,
+        "guarded": 4632.978081,
+        "linear": 3989.709175
+      }
+    },
+    "notes": [
+      "Each timed sample reads immutable input from IO.Ref.",
+      "Variant order rotates every round.",
+      "This is an interpreted Lean microbenchmark run while a separate native-core build was active; it is not an end-to-end SLA measurement."
+    ]
+  },
+  "nativeRunCommands": {
+    "cwd": "/home/jaume/Projects/LeanPrint",
+    "LEAN_PATH": "/home/jaume/Projects/LeanPrint/.local/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/Qq/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/aesop/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/batteries/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/importGraph/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/mathlib/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/plausible/.lake/build/lib/lean:/home/jaume/Projects/AnalysisDefs/.lake/packages/proofwidgets/.lake/build/lib/lean:/home/jaume/Projects/Research/ChatGPT/LiveVerso/backend/.lake/packages/MD4Lean/.lake/build/lib/lean:/home/jaume/Projects/Research/ChatGPT/LiveVerso/backend/.lake/packages/illuminate/.lake/build/lib/lean:/home/jaume/Projects/Research/ChatGPT/LiveVerso/backend/.lake/packages/subverso/.lake/build/lib/lean:/home/jaume/Projects/Research/ChatGPT/LiveVerso/backend/.lake/packages/verso/.lake/build/lib/lean",
+    "setup": "standard Lean ModuleSetup with explicit root-core importArts and dynlibs; remaining imports use existing interpreted dependency paths",
+    "runs": [
+      {
+        "name": "smoke",
+        "command": [
+          "lean",
+          "--setup=/home/jaume/Projects/LeanPrint/output/performance-native/smoke.setup.json",
+          "experiments/performance/ExtractionProfile.lean"
+        ],
+        "environment": {
+          "LEANPRINT_BENCH_OUTPUT": "/home/jaume/Projects/LeanPrint/output/performance-native/smoke",
+          "LEANPRINT_PROFILE_CASE": "0",
+          "LEANPRINT_PROFILE_REPEATS": "1",
+          "LEANPRINT_PROFILE_VALIDATE": "1"
+        },
+        "returncode": 0,
+        "seconds": 4.802790925838053
+      },
+      {
+        "name": "lean",
+        "command": [
+          "lean",
+          "--setup=/home/jaume/Projects/LeanPrint/output/performance-native/lean.setup.json",
+          "experiments/performance/DeclarationPhases.lean"
+        ],
+        "environment": {
+          "LEANPRINT_BENCH_OUTPUT": "/home/jaume/Projects/LeanPrint/output/performance-native"
+        },
+        "returncode": 0,
+        "seconds": 5.229042088612914
+      },
+      {
+        "name": "compare-performance-baseline-0",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-baseline/declaration-0.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-0.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.235282045789063
+      },
+      {
+        "name": "compare-performance-baseline-1",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-baseline/declaration-1.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-1.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.1558683533221483
+      },
+      {
+        "name": "compare-performance-baseline-2",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-baseline/declaration-2.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-2.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.1400246601551771
+      },
+      {
+        "name": "compare-performance-optimized-0",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-optimized/declaration-0.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-0.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.2264189701527357
+      },
+      {
+        "name": "compare-performance-optimized-1",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-optimized/declaration-1.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-1.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.1376938093453646
+      },
+      {
+        "name": "compare-performance-optimized-2",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-optimized/declaration-2.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-2.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.1327171688899398
+      },
+      {
+        "name": "compare-performance-native-view-0",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-native-view/declaration-0.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-0.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.2312049502506852
+      },
+      {
+        "name": "compare-performance-native-view-1",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-native-view/declaration-1.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-1.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.1569876177236438
+      },
+      {
+        "name": "compare-performance-native-view-2",
+        "command": [
+          "lean",
+          "--run",
+          "experiments/performance/ComparePackets.lean",
+          "/home/jaume/Projects/LeanPrint/output/performance-native-view/declaration-2.json",
+          "/home/jaume/Projects/LeanPrint/output/performance-native/declaration-2.json"
+        ],
+        "returncode": 0,
+        "seconds": 1.14377330429852
+      },
+      {
+        "name": "profile",
+        "command": [
+          "lean",
+          "--setup=/home/jaume/Projects/LeanPrint/output/performance-native/profile.setup.json",
+          "-Dprofiler=true",
+          "-Dprofiler.threshold=1000",
+          "experiments/performance/ExtractionProfile.lean"
+        ],
+        "environment": {
+          "LEANPRINT_BENCH_OUTPUT": "/home/jaume/Projects/LeanPrint/output/performance-native/profile",
+          "LEANPRINT_PROFILE_CASE": "0",
+          "LEANPRINT_PROFILE_REPEATS": "1",
+          "LEANPRINT_PROFILE_VALIDATE": "0"
+        },
+        "returncode": 0,
+        "seconds": 4.222406825982034
+      }
+    ],
+    "setupManifests": {
+      "smoke": {
+        "isModule": false,
+        "options": {},
+        "importArts": {
+          "LeanPrint": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint.olean"
+            ]
+          ],
+          "LeanTeX.Defs": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Defs.olean"
+            ]
+          ],
+          "LeanTeX.Basic": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Basic.olean"
+            ]
+          ],
+          "LeanTeX.MkAppN": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/MkAppN.olean"
+            ]
+          ],
+          "LeanTeX.LatexChar": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/LatexChar.olean"
+            ]
+          ],
+          "LeanTeX.RuleSyntax": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/RuleSyntax.olean"
+            ]
+          ],
+          "LeanTeX.Builtins": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Builtins.olean"
+            ]
+          ],
+          "LeanPrint.Records": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Records.olean"
+            ]
+          ],
+          "LeanPrint.Export": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Export.olean"
+            ]
+          ],
+          "LeanPrint.Hooks": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Hooks.olean"
+            ]
+          ],
+          "LeanPrint.Registry": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Registry.olean"
+            ]
+          ],
+          "LeanPrint.LocalNames": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/LocalNames.olean"
+            ]
+          ],
+          "LeanPrint.Notation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Notation.olean"
+            ]
+          ],
+          "LeanPrint.Compiler": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler.olean"
+            ]
+          ],
+          "LeanPrint.Source": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Source.olean"
+            ]
+          ],
+          "LeanPrint.Sections": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Sections.olean"
+            ]
+          ],
+          "LeanPrint.Unpack": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Unpack.olean"
+            ]
+          ],
+          "LeanPrint.Compile": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compile.olean"
+            ]
+          ],
+          "LeanPrint.Compiler.Document": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler/Document.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.LegacyDocument": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/LegacyDocument.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Legacy": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Legacy.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Navigation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Navigation.olean"
+            ]
+          ],
+          "LeanPrint.Core.Decode": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Decode.olean"
+            ]
+          ],
+          "LeanPrint.Core.Plan": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Plan.olean"
+            ]
+          ],
+          "LeanPrint.Core.Model": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Model.olean"
+            ]
+          ],
+          "LeanPrint.Core.Validate": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Validate.olean"
+            ]
+          ]
+        },
+        "dynlibs": [
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanTeX.so",
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanPrint.so"
+        ],
+        "plugins": [],
+        "name": "experiments.performance.ExtractionProfile"
+      },
+      "lean": {
+        "isModule": false,
+        "options": {},
+        "importArts": {
+          "LeanPrint": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint.olean"
+            ]
+          ],
+          "LeanTeX.Defs": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Defs.olean"
+            ]
+          ],
+          "LeanTeX.Basic": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Basic.olean"
+            ]
+          ],
+          "LeanTeX.MkAppN": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/MkAppN.olean"
+            ]
+          ],
+          "LeanTeX.LatexChar": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/LatexChar.olean"
+            ]
+          ],
+          "LeanTeX.RuleSyntax": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/RuleSyntax.olean"
+            ]
+          ],
+          "LeanTeX.Builtins": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Builtins.olean"
+            ]
+          ],
+          "LeanPrint.Records": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Records.olean"
+            ]
+          ],
+          "LeanPrint.Export": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Export.olean"
+            ]
+          ],
+          "LeanPrint.Hooks": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Hooks.olean"
+            ]
+          ],
+          "LeanPrint.Registry": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Registry.olean"
+            ]
+          ],
+          "LeanPrint.LocalNames": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/LocalNames.olean"
+            ]
+          ],
+          "LeanPrint.Notation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Notation.olean"
+            ]
+          ],
+          "LeanPrint.Compiler": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler.olean"
+            ]
+          ],
+          "LeanPrint.Source": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Source.olean"
+            ]
+          ],
+          "LeanPrint.Sections": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Sections.olean"
+            ]
+          ],
+          "LeanPrint.Unpack": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Unpack.olean"
+            ]
+          ],
+          "LeanPrint.Compile": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compile.olean"
+            ]
+          ],
+          "LeanPrint.Compiler.Document": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler/Document.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.LegacyDocument": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/LegacyDocument.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Legacy": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Legacy.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Navigation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Navigation.olean"
+            ]
+          ],
+          "LeanPrint.Core.Decode": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Decode.olean"
+            ]
+          ],
+          "LeanPrint.Core.Plan": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Plan.olean"
+            ]
+          ],
+          "LeanPrint.Core.Model": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Model.olean"
+            ]
+          ],
+          "LeanPrint.Core.Validate": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Validate.olean"
+            ]
+          ]
+        },
+        "dynlibs": [
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanTeX.so",
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanPrint.so"
+        ],
+        "plugins": [],
+        "name": "experiments.performance.DeclarationPhases"
+      },
+      "profile": {
+        "isModule": false,
+        "options": {},
+        "importArts": {
+          "LeanPrint": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint.olean"
+            ]
+          ],
+          "LeanTeX.Defs": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Defs.olean"
+            ]
+          ],
+          "LeanTeX.Basic": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Basic.olean"
+            ]
+          ],
+          "LeanTeX.MkAppN": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/MkAppN.olean"
+            ]
+          ],
+          "LeanTeX.LatexChar": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/LatexChar.olean"
+            ]
+          ],
+          "LeanTeX.RuleSyntax": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/RuleSyntax.olean"
+            ]
+          ],
+          "LeanTeX.Builtins": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanTeX/Builtins.olean"
+            ]
+          ],
+          "LeanPrint.Records": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Records.olean"
+            ]
+          ],
+          "LeanPrint.Export": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Export.olean"
+            ]
+          ],
+          "LeanPrint.Hooks": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Hooks.olean"
+            ]
+          ],
+          "LeanPrint.Registry": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Registry.olean"
+            ]
+          ],
+          "LeanPrint.LocalNames": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/LocalNames.olean"
+            ]
+          ],
+          "LeanPrint.Notation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Notation.olean"
+            ]
+          ],
+          "LeanPrint.Compiler": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler.olean"
+            ]
+          ],
+          "LeanPrint.Source": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Source.olean"
+            ]
+          ],
+          "LeanPrint.Sections": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Sections.olean"
+            ]
+          ],
+          "LeanPrint.Unpack": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Unpack.olean"
+            ]
+          ],
+          "LeanPrint.Compile": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compile.olean"
+            ]
+          ],
+          "LeanPrint.Compiler.Document": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Compiler/Document.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.LegacyDocument": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/LegacyDocument.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Legacy": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Legacy.olean"
+            ]
+          ],
+          "LeanPrint.Bridge.Navigation": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Bridge/Navigation.olean"
+            ]
+          ],
+          "LeanPrint.Core.Decode": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Decode.olean"
+            ]
+          ],
+          "LeanPrint.Core.Plan": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Plan.olean"
+            ]
+          ],
+          "LeanPrint.Core.Model": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Model.olean"
+            ]
+          ],
+          "LeanPrint.Core.Validate": [
+            [
+              "/home/jaume/Projects/LeanPrint/.lake/build/lib/lean/LeanPrint/Core/Validate.olean"
+            ]
+          ]
+        },
+        "dynlibs": [
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanTeX.so",
+          "/home/jaume/Projects/LeanPrint/.lake/build/lib/libleanprint_LeanPrint.so"
+        ],
+        "plugins": [],
+        "name": "experiments.performance.ExtractionProfile"
+      }
+    }
+  },
+  "validation": {
+    "nativeComparisons": 9,
+    "publicPhasedNativeEquivalent": true,
+    "comparatorControls": 18,
+    "nodeTests": 52,
+    "contractCases": 27,
+    "chromiumChecks": 29,
+    "profileIsolationTest": "pass",
+    "nativeLakeConsumer": "lake -v lean tests/compiler/DeclarationAPI.lean: pass",
+    "fullPhysicalPdfCorpusRerun": false,
+    "leanCorpus": {
+      "scope": "partial: interrupted or full 35-fixture, fresh HeldOut, invalid-template, five-bridge/Python and native-layout gate was not requested",
+      "counts": {
+        "pass": 38,
+        "fail": 0,
+        "blocked": 1,
+        "superseded": 12
+      },
+      "status": "blocked",
+      "compilerSourceStartSha256": "2631292c399ef7aafc961a249f5218fa7d66fdfbfdb02b8a50fa51f676d7412e",
+      "compilerSourceEndSha256": "2631292c399ef7aafc961a249f5218fa7d66fdfbfdb02b8a50fa51f676d7412e",
+      "compilerSourceStability": "pass: identical source bytes before and after run",
+      "interpretation": "No Lean fixture regressions: 35 originals, 12 passing reviewed companions, CKN, HeldOut and invalid-template checks. Overall blocked because --skip-python intentionally omits the full Python/bridge/layout/pagination scope; not a full corpus acceptance pass."
+    },
+    "quickArchitectureTests": 5,
+    "quickCorpusTests": 32,
+    "optionalVersoBuild": "pass: guarded existing-dependency build leanprint-tex, 348 jobs",
+    "optionalVersoStrictSample": "pass: direct compiled executable rendered sample-plan to TeX and trace with --strict-layout",
+    "nativePhysicalEmbedding": "pass: 1 physical two-fragment PDF test using root native ModuleSetup plus optional Verso import artifacts; unique labels, destinations and host numbering",
+    "compilerRegressionFixtures": [
+      "tests/compiler/LocalNames.lean",
+      "tests/compiler/AppliedBinderInfo.lean",
+      "tests/compiler/HeadFirstDispatch.lean",
+      "tests/compiler/TexTraversal.lean",
+      "tests/compiler/PresentationContext.lean",
+      "tests/compiler/DeclarationAPI.lean",
+      "tests/compiler/CompactLambda.lean",
+      "tests/compiler/NotationApplicability.lean",
+      "tests/profiles/InstanceFidelity.lean",
+      "tests/profiles/InstanceFidelityImported.lean"
+    ],
+    "independentReviews": [
+      "Astra: production abstractions, invalidation, output and native-loading correctness; source/packet hashes and timing medians checked",
+      "Sol: profiling methodology, trace coverage, numeric claims and reproduction commands checked"
+    ]
+  }
+}

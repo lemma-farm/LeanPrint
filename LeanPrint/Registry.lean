@@ -71,10 +71,11 @@ def previewName (n : Name) : CoreM String := do
   return ((← namePrinter.get).getD defaultNamePrinter) n
 
 def explicitArgs (as : Array Expr) (ks : Array ParamKind) : MetaM (Array Expr) := do
-  let mut out := #[]
-  for a in as, k in ks do
-    if k.bInfo.isExplicit && !k.bInfo.isInstImplicit && !(← isProof a) then out := out.push a
-  return out
+  profilePrinterM "LeanPrint.explicitArgs" (← getOptions) do
+    let mut out := #[]
+    for a in as, k in ks do
+      if k.bInfo.isExplicit && !k.bInfo.isInstImplicit && !(← isProof a) then out := out.push a
+    return out
 
 def cargs? (e : Expr) (n : Name) : Option (Array Expr) :=
   if e.getAppFn.isConstOf n then some e.getAppArgs else none
@@ -324,36 +325,37 @@ structure RecordMatch where
   shape : BinderPattern := default
 
 def recordMatch? (e : Expr) : MetaM (Option RecordMatch) := do
-  let some m ← matchMatcherApp? e (alsoCasesOn := true) | return none
-  if !(m.discrs.size == 1 && m.alts.size == 1 && m.remaining.isEmpty) then return none
-  let ty ← whnf (← inferType m.discrs[0]!)
-  let .const typeName _ := ty.getAppFn | return none
-  let some si := getStructureInfo? (← getEnv) typeName | return none
-  if (← getMatcherInfo? m.matcherName).isSome then
-    let input ← Meta.Match.getMkMatcherInputInContext m false
-    let [lhs] := input.lhss | return none
-    let [pattern] := lhs.patterns | return none
-    let vars := lhs.fvarDecls.toArray
-    unless vars.size == m.altNumParams[0]! do return none
-    let some (shape, entries) ← patternProjectionData pattern m.discrs[0]! .anonymous vars
-      | return none
-    let entries := entries.qsort (fun a b => a.1 < b.1)
-    unless entries.size == vars.size do return none
+  profilePrinterM "LeanPrint.recordMatch" (← getOptions) do
+    let some m ← matchMatcherApp? e (alsoCasesOn := true) | return none
+    if !(m.discrs.size == 1 && m.alts.size == 1 && m.remaining.isEmpty) then return none
+    let ty ← whnf (← inferType m.discrs[0]!)
+    let .const typeName _ := ty.getAppFn | return none
+    let some si := getStructureInfo? (← getEnv) typeName | return none
+    if (← getMatcherInfo? m.matcherName).isSome then
+      let input ← Meta.Match.getMkMatcherInputInContext m false
+      let [lhs] := input.lhss | return none
+      let [pattern] := lhs.patterns | return none
+      let vars := lhs.fvarDecls.toArray
+      unless vars.size == m.altNumParams[0]! do return none
+      let some (shape, entries) ← patternProjectionData pattern m.discrs[0]! .anonymous vars
+        | return none
+      let entries := entries.qsort (fun a b => a.1 < b.1)
+      unless entries.size == vars.size do return none
+      return some {
+        value := m.discrs[0]!
+        structureName := si.structName
+        fields := entries.map (·.2.2)
+        projections := entries.map (·.2.1)
+        alternative := m.alts[0]!
+        shape := shape }
+    unless m.altNumParams[0]! == si.fieldNames.size do return none
     return some {
       value := m.discrs[0]!
       structureName := si.structName
-      fields := entries.map (·.2.2)
-      projections := entries.map (·.2.1)
+      fields := si.fieldNames
       alternative := m.alts[0]!
-      shape := shape }
-  unless m.altNumParams[0]! == si.fieldNames.size do return none
-  return some {
-    value := m.discrs[0]!
-    structureName := si.structName
-    fields := si.fieldNames
-    alternative := m.alts[0]!
-    shape := .node si.structName (si.fieldNames.mapIdx fun i _ => .leaf i)
-  }
+      shape := .node si.structName (si.fieldNames.mapIdx fun i _ => .leaf i)
+    }
 
 /-- Open the actual alternative with local definitions equal to the record projections.
 The callback sees source names and dependent types in their correct scope. -/
@@ -467,9 +469,10 @@ unsafe def initBindingPrinter : IO (Hook BindingPrinterCallback) :=
 @[init initBindingPrinter] opaque bindingPrinter : Hook BindingPrinterCallback
 
 def renderBinding (x : Expr) : LatexPrinterM Tex := do
-  match ← bindingPrinter.get with
-  | some printer => printer x
-  | none => return (← textOf x) ++ " : " ++ (← textOf (← inferType x))
+  profilePrinterM "LeanPrint.binding" (← getOptions) do
+    match ← bindingPrinter.get with
+    | some printer => printer x
+    | none => return (← textOf x) ++ " : " ++ (← textOf (← inferType x))
 
 /-- A presentation layer may certify that a proposition can serve as a
 restricted binding for one local variable. The exporter retains the full tree. -/

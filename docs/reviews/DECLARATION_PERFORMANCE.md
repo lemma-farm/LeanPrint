@@ -31,9 +31,11 @@ Extraction dominates these observations. Planning and serialization are smaller
 but measurable. Removing duplicate browser validation saves an extra traversal;
 it does not make extraction or multi-megabyte transport disappear. The migration
 should retain LiveVerso's persistent worker, dependency invalidation and
-per-occurrence caches. Direct typed extraction and a future evidence-separated
-wire contract are the larger optimization opportunities; neither was implemented
-as part of these corrections.
+per-occurrence caches. Subsequent [extraction profiling and optimization](EXTRACTION_PERFORMANCE.md)
+found repeated local-name printing to be a much larger cost than the legacy
+bridge. That follow-up records compiler improvements; an evidence-separated
+interactive wire contract remains future work. The numbers on this page are the
+original baseline, not the optimized compiler's results.
 
 ## Method and limits
 

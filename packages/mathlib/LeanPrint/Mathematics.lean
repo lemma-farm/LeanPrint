@@ -1,6 +1,7 @@
 import Mathlib.Tactic.Positivity
 import LeanTeX.Builtins
 import LeanPrint.Registry
+import LeanPrint.LocalNames
 import LeanPrint.Notation
 import LeanPrint.Records
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -232,19 +233,21 @@ notation operand, `f(x)` needs no additional enclosing parentheses. -/
 
 
 
-def baseVariableName (d : LocalDecl) : LatexPrinterM Tex := do
+private def baseVariableNameCore (d : LocalDecl) : CoreM Tex := do
   if let some presentation ← lookupLocalPresentation (`localName ++ d.fvarId.name) then
     return presentation
   if let some v ← lookup (`localName ++ d.fvarId.name) then return v.tex
   let name := d.userName.simpMacroScopes
   return ← displayIdentifier name
 
+def baseVariableName (d : LocalDecl) : LatexPrinterM Tex := do
+  profilePrinterM "LeanPrint.baseVariableName" (← getOptions) do
+    return ← baseVariableNameCore d
+
 def variableName (id : FVarId) : LatexPrinterM Tex := do
   let printed ← baseVariableName (← id.getDecl)
-  let mut previous := 0
-  for d in (← getLCtx) do
-    if d.fvarId == id then break
-    if (← baseVariableName d).plain == printed.plain then previous := previous + 1
+  let previous ← localNameOrdinal `MathPresentation.variableName
+    (fun d => return (← baseVariableNameCore d).plain) id
   return if previous == 0 then printed else "(" ++ printed ++ ")_{" ++ toString previous ++ "}"
 
 latex_pp_rules (kind := fvar)
@@ -298,11 +301,11 @@ where
   if let some tex := (inheritedNames.getState (← getEnv))[mkAppN f raw]? then
     return atom tex
   let .const n _ := f | failure
-  let a ← explicitArgs raw ks
   if let some value ← unnamedTypeAbbreviation? (mkAppN f raw) then
     return ← latexPP value
   if let some v ← lookup n then
     if v.kind == "template" then
+      let a ← explicitArgs raw ks
       -- A partially applied definition is still a function. Show its remaining
       -- binders instead of reverting to an unrelated literal declaration name.
       if a.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
@@ -341,14 +344,17 @@ where
         args := args.push raw[i]!
     if args.isEmpty then return result
     return applied result (← applicationArguments args)
-  if a.size == 1 then
-    if let .fvar id := a[0]! then
-      if (binderPatterns.getState (← getEnv)).contains id.name then
-        if let some view ← lookup n then
-          if view.kind == "symbol" then
-            return applied (atom view.tex) (← applicationArguments a)
-        if (← isExposed n) then
-          return applied (atom (← declarationName n)) (← applicationArguments a)
+  let patterns := binderPatterns.getState (← getEnv)
+  if !patterns.isEmpty then
+    let a ← explicitArgs raw ks
+    if a.size == 1 then
+      if let .fvar id := a[0]! then
+        if patterns.contains id.name then
+          if let some view ← lookup n then
+            if view.kind == "symbol" then
+              return applied (atom view.tex) (← applicationArguments a)
+          if (← isExposed n) then
+            return applied (atom (← declarationName n)) (← applicationArguments a)
   if (← previewStyle) && (← isExposed n) && (← lookup n).isNone then
     let mut result := atom (← declarationName n)
     for arg in raw, k in ks do
@@ -612,104 +618,165 @@ def_latex_binop And " \\wedge " 35 .right
 
 
 @[latex_pp_app any] def basicApp : LatexAppPrinter := fun f raw ks => do
-  let a ← explicitArgs raw ks
   let .const n _ := f | failure
-  match n, a with
-  | ``EuclideanSpace, #[scalar, ix] =>
+  match n with
+  | ``EuclideanSpace =>
+    let #[scalar, ix] ← explicitArgs raw ks | failure
     let some fs := cargs? ix ``Fin | failure
     return (← latexPP scalar).sup (← latexPP fs[0]!)
-  | ``SchwartzMap, #[x, y] =>
+  | ``SchwartzMap =>
+    let #[x, y] ← explicitArgs raw ks | failure
     return applied (atom "\\mathcal S")
       (LatexData.intercalate ";" #[← latexPP x, ← latexPP y])
-  | ``StrictMono, #[g] => return rowTex tex!"{← textOf g}\\text\{ is strictly increasing}"
-  | ``Filter, #[x] => return applied (atom "\\operatorname{Filter}") (← latexPP x)
-  | ``Filter.atTop, #[] => return atom "+\\infty"
-  | ``Filter.atBot, #[] => return atom "-\\infty"
-  | ``Top.top, #[] =>
+  | ``StrictMono =>
+    let #[g] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf g}\\text\{ is strictly increasing}"
+  | ``Filter =>
+    let #[x] ← explicitArgs raw ks | failure
+    return applied (atom "\\operatorname{Filter}") (← latexPP x)
+  | ``Filter.atTop =>
+    let #[] ← explicitArgs raw ks | failure
+    return atom "+\\infty"
+  | ``Filter.atBot =>
+    let #[] ← explicitArgs raw ks | failure
+    return atom "-\\infty"
+  | ``Top.top =>
+    let #[] ← explicitArgs raw ks | failure
     return atom (if raw[0]!.isConstOf ``ENNReal || raw[0]!.isConstOf ``ENat then "\\infty" else "\\top")
-  | ``Subtype.val, args =>
+  | ``Subtype.val =>
+    let args ← explicitArgs raw ks
     guard (!args.isEmpty)
     let value ← latexPP args[0]!
     if args.size == 1 then return value
     return applied value (← applicationArguments (args.extract 1 args.size))
-  | ``WithTop.some, #[x] => latexPP x
-  | ``SetLike.coe, #[x] => latexPP x
-  | ``TopologicalSpace.Opens, #[x] => return atomTex tex!"\\operatorname\{Open}({← textOf x})"
-  | ``SProd.sprod, #[u, v] => return (← latexPP u).protectRight 60 ++ LatexData.nonAssocOp "\\times " 60 ++ (← latexPP v).protectLeft 60
-  | ``Set, #[x] => return atomTex tex!"\\mathcal P({← textOf x})"
+  | ``WithTop.some =>
+    let #[x] ← explicitArgs raw ks | failure
+    latexPP x
+  | ``SetLike.coe =>
+    let #[x] ← explicitArgs raw ks | failure
+    latexPP x
+  | ``TopologicalSpace.Opens =>
+    let #[x] ← explicitArgs raw ks | failure
+    return atomTex tex!"\\operatorname\{Open}({← textOf x})"
+  | ``SProd.sprod =>
+    let #[u, v] ← explicitArgs raw ks | failure
+    return (← latexPP u).protectRight 60 ++ LatexData.nonAssocOp "\\times " 60 ++ (← latexPP v).protectLeft 60
+  | ``Set =>
+    let #[x] ← explicitArgs raw ks | failure
+    return atomTex tex!"\\mathcal P({← textOf x})"
   -- The universal set is the entire ambient type, including its dimension.
-  | ``Set.univ, #[] => latexPP raw[0]!
-  | ``Set.Elem, #[u] => latexPP u
-  | ``closure, #[u] => return atomTex tex!"\\overline\{{← textOf u}}"
-  | ``tsupport, #[u] => return atomTex tex!"\\operatorname\{supp}({← textOf u})"
-  | ``IsOpen, #[u] => return rowTex tex!"{← textOf u}\\text\{ is open}"
-  | ``IsCompact, #[u] => return rowTex tex!"{← textOf u}\\text\{ is compact}"
-  | ``Continuous, #[u] => return rowTex tex!"{← textOf u}\\text\{ is continuous}"
-  | ``abs, #[x] =>
+  | ``Set.univ =>
+    let #[] ← explicitArgs raw ks | failure
+    latexPP raw[0]!
+  | ``Set.Elem =>
+    let #[u] ← explicitArgs raw ks | failure
+    latexPP u
+  | ``closure =>
+    let #[u] ← explicitArgs raw ks | failure
+    return atomTex tex!"\\overline\{{← textOf u}}"
+  | ``tsupport =>
+    let #[u] ← explicitArgs raw ks | failure
+    return atomTex tex!"\\operatorname\{supp}({← textOf u})"
+  | ``IsOpen =>
+    let #[u] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf u}\\text\{ is open}"
+  | ``IsCompact =>
+    let #[u] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf u}\\text\{ is compact}"
+  | ``Continuous =>
+    let #[u] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf u}\\text\{ is continuous}"
+  | ``abs =>
+    let #[x] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{abs}" #[x]
     return enclosed "\\lvert " "\\rvert" (← latexPP x)
-  | ``Real.sqrt, #[x] =>
+  | ``Real.sqrt =>
+    let #[x] ← explicitArgs raw ks | failure
     let (body, size) := (← latexPP x).render
     return .Atom tex!"\\sqrt\{{body}}" (max 1 size) none none
-  | ``Real.exp, #[x] => return (atom "e").sup (← latexPP x)
-  | ``Real.cosh, #[x] => return applied (atom "\\cosh") (← latexPP x)
-  | ``HSMul.hSMul, #[a, x] =>
+  | ``Real.exp =>
+    let #[x] ← explicitArgs raw ks | failure
+    return (atom "e").sup (← latexPP x)
+  | ``Real.cosh =>
+    let #[x] ← explicitArgs raw ks | failure
+    return applied (atom "\\cosh") (← latexPP x)
+  | ``HSMul.hSMul =>
+    let #[a, x] ← explicitArgs raw ks | failure
     return (← latexPP a).protectRight 70 ++ LatexData.nonAssocOp " \\cdot\\allowbreak\\; " 70 ++
       (← latexPP x).protectLeft 70
-  | ``Finset.sum, #[s, g] => finiteSumPresentation "\\sum" s g
-  | ``Set.OrdConnected, #[u] => return rowTex tex!"{← textOf u}\\text\{ is order-convex}"
-  | ``HasCompactSupport, #[u] => return rowTex tex!"{← textOf u}\\text\{ has compact support}"
-  | ``ContDiff, #[scalar, order, g] => return rowTex tex!"{← textOf g}\\in C^\{{← textOf order}}_\{{← textOf scalar}}"
-  | ``Set.ofPred, #[pred] | `setOf, #[pred] =>
+  | ``Finset.sum =>
+    let #[s, g] ← explicitArgs raw ks | failure
+    finiteSumPresentation "\\sum" s g
+  | ``Set.OrdConnected =>
+    let #[u] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf u}\\text\{ is order-convex}"
+  | ``HasCompactSupport =>
+    let #[u] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf u}\\text\{ has compact support}"
+  | ``ContDiff =>
+    let #[scalar, order, g] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf g}\\in C^\{{← textOf order}}_\{{← textOf scalar}}"
+  | ``Set.ofPred | `setOf =>
+    let #[pred] ← explicitArgs raw ks | failure
     let lam ← ensureLam pred (some `x)
     let n ← getUnusedName lam.bindingName! lam.bindingBody!
     withLocalDecl n lam.binderInfo lam.bindingDomain! fun x =>
       withInitialBinderPatterns (lam.bindingBody!.instantiate1 x) #[x] fun body => do
         let predicate ← predicateLayout body
         return atomTex (setComprehensionTex (← renderBinding x) predicate.render predicate.hasScope)
-  | ``Prod.fst, #[z] | ``Prod.snd, #[z] =>
+  | ``Prod.fst | ``Prod.snd =>
+    let #[z] ← explicitArgs raw ks | failure
     if let some entries := cargs? z.consumeMData ``Prod.mk then
       if entries.size == 4 then return ← latexPP entries[if n == ``Prod.fst then 2 else 3]!
     return atomTex tex!"\\pi_{if n == ``Prod.fst then 1 else 2}({← textOf z})"
-  | ``Metric.ball, #[x, r] =>
+  | ``Metric.ball =>
+    let #[x, r] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{ball}" #[x, r]
     return atomTex tex!"B_\{{← textOf r}}({← textOf x})"
-  | ``Set.Ico, #[lo, hi] =>
+  | ``Set.Ico =>
+    let #[lo, hi] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Ico}" #[lo, hi]
     return atomTex tex!"[{← textOf lo},{← textOf hi})"
-  | ``Set.Icc, #[lo, hi] =>
+  | ``Set.Icc =>
+    let #[lo, hi] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Icc}" #[lo, hi]
     return atomTex tex!"[{← textOf lo},{← textOf hi}]"
-  | ``Set.Ioc, #[lo, hi] =>
+  | ``Set.Ioc =>
+    let #[lo, hi] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Ioc}" #[lo, hi]
     return atomTex tex!"({← textOf lo},{← textOf hi}]"
-  | ``Set.Ioo, #[lo, hi] =>
+  | ``Set.Ioo =>
+    let #[lo, hi] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Ioo}" #[lo, hi]
     return atomTex tex!"({← textOf lo},{← textOf hi})"
-  | ``Set.Ioi, #[lo] =>
+  | ``Set.Ioi =>
+    let #[lo] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Ioi}" #[lo]
     return atomTex tex!"({← textOf lo},\\infty)"
-  | ``Set.Iio, #[hi] =>
+  | ``Set.Iio =>
+    let #[hi] ← explicitArgs raw ks | failure
     let nonAmbient ← nonAmbientPresentationInstances raw ks
     if !nonAmbient.isEmpty then
       return ← nonAmbientOperation "\\operatorname{Iio}" #[hi]
     return atomTex tex!"(-\\infty,{← textOf hi})"
-  | ``Inv.inv, #[x] => return (← latexPP x).sup (atom "-1")
-  | _, _ => failure
+  | ``Inv.inv =>
+    let #[x] ← explicitArgs raw ks | failure
+    return (← latexPP x).sup (atom "-1")
+  | _ => failure
 
 
 

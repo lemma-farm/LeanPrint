@@ -86,14 +86,15 @@ def ParamKind.isRegularExplicit (param : ParamKind) : Bool :=
 
 /-- Return array whose elements correspond to parameters of `e`. -/
 partial def getParamKinds (e : Expr) : MetaM (Array ParamKind) := do
-  try
-    Meta.withTransparency Meta.TransparencyMode.all <|
-      forallTelescopeArgs e.getAppFn e.getAppArgs fun params _ => do
-        params.mapM fun param => do
-          let l ← param.fvarId!.getDecl
-          pure { name := l.userName, type := l.type,
-                 bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
-  catch _ => pure #[] -- expr might be nonsensical
+  profilePrinterM "LeanTeX.getParamKinds" (← getOptions) do
+    try
+      Meta.withTransparency Meta.TransparencyMode.all <|
+        forallTelescopeArgs e.getAppFn e.getAppArgs fun params _ => do
+          params.mapM fun param => do
+            let l ← param.fvarId!.getDecl
+            pure { name := l.userName, type := l.type,
+                   bInfo := l.binderInfo, defVal := l.type.getOptParamDefault?, isAutoParam := l.type.isAutoParam }
+    catch _ => pure #[] -- expr might be nonsensical
 where
   forallTelescopeArgs f args k := do
     Meta.forallBoundedTelescope (← Meta.inferType f) args.size fun xs b =>
@@ -277,8 +278,9 @@ def hasUnresolvedTemplateSlot (text : String) : Bool :=
 /-- The failsafe Latex pretty printer, which just runs the usual Lean pretty printer and wraps it
 in some LaTeX to make it clear this was not handled. Mainly used for debugging purposes. -/
 def defaultLatexPP (e : Expr) : LatexPrinterM LatexData := do
-  let source ← withOptions (·.setBool `pp.proofs true) do
-    return (← PrettyPrinter.ppExpr e).pretty
+  let source ← profilePrinterM "LeanTeX.fallback.ppExpr" (← getOptions) <|
+    withOptions (·.setBool `pp.proofs true) do
+      return (← PrettyPrinter.ppExpr e).pretty
   -- Fallback is composable generated Lean, with provenance carried separately.
   -- The terminal spelling is safe in both native TeX and browser math output.
   return LatexData.atomText (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
@@ -293,9 +295,13 @@ The general algorithm for the specified `kind`:
 partial def latexPPFor (e : Expr) (kind : Name) : LatexPrinterM LatexData := do
   if kind.isAnonymous then
     failure
-  for pp in latexPPAttribute.getValues (← getEnv) kind do
+  for entry in latexPPAttribute.getEntries (← getEnv) kind do
     try
-      return ← pp e
+      let opts ← getOptions
+      let category := if profiler.get opts then
+        s!"LeanTeX.latexPP.rule.{entry.declName}" else "LeanTeX.latexPP.rule"
+      return ← profilePrinterM category opts (entry.value e)
+        (decl := entry.declName)
     catch _ => pure ()
   if kind.getRoot != kind then
     latexPPFor e kind.getRoot
@@ -331,62 +337,89 @@ def withReference (e : Expr) (data : LatexData) : LatexPrinterM LatexData := do
 /-- A contextual dictionary may use ordinary notation when its class itself
 depends on local parameters. A local override of a closed class, such as
 `Norm ℝ`, needs a visible qualifier even if it wins instance synthesis. -/
-def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool :=
-  withoutModifyingState do
-    try
-      let type ← Meta.inferType candidate
-      if candidate.hasFVar && !type.hasFVar then return false
-      let selected ← Meta.synthInstance type
-      if !type.hasFVar then
-        if let .const name _ := selected.getAppFn then
-          match ← Meta.getInstanceAttrKind? name with
-          | some .local | some .scoped => return false
-          | _ => pure ()
-      Meta.isDefEq candidate selected
-    catch _ => return false
+def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool := do
+  profilePrinterM "LeanTeX.dictionary.context" (← getOptions) <|
+    withoutModifyingState do
+      try
+        let type ← profilePrinterM "LeanTeX.dictionary.inferType" (← getOptions) <|
+          Meta.inferType candidate
+        if candidate.hasFVar && !type.hasFVar then return false
+        let selected ← profilePrinterM "LeanTeX.dictionary.synthInstance" (← getOptions) <|
+          Meta.synthInstance type
+        if !type.hasFVar then
+          if let .const name _ := selected.getAppFn then
+            match ← Meta.getInstanceAttrKind? name with
+            | some .local | some .scoped => return false
+            | _ => pure ()
+        profilePrinterM "LeanTeX.dictionary.isDefEq" (← getOptions) <|
+          Meta.isDefEq candidate selected
+      catch _ => return false
 
 /-- Attach a generated, typed dictionary qualifier while retaining references in
 the operation being qualified. Concrete profile rules can use this when their
 selected ambient instance differs from the canonical operation they depict. -/
 def qualifyWithDictionary (data : LatexData) (dictionary : Expr) : LatexPrinterM LatexData := do
-  let source ← withOptions (·.setBool `pp.proofs true) do
-    return (← PrettyPrinter.ppExpr dictionary).pretty
+  let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
+    withOptions (·.setBool `pp.proofs true) do
+      return (← PrettyPrinter.ppExpr dictionary).pretty
   let label ← withReference dictionary <| LatexData.atomText
     (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
   let (body, size) := data.render
   return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub label
 
+/-- Classify the binders of the applied arguments, retaining the full telescope
+fallback for partial or opaque function types. -/
+private def appliedInstanceMask (e : Expr) : MetaM (Array Bool) := do
+  let nargs := e.getAppArgs.size
+  let info? ← try
+    some <$> profilePrinterM "LeanTeX.dictionary.getFunInfo" (← getOptions)
+      (Meta.withTransparency .all <| Meta.getFunInfoNArgs e.getAppFn nargs)
+  catch _ => pure none
+  if let some info := info? then
+    -- `getFunInfoNArgs` may stop at an opaque or malformed result type. In that
+    -- case retain the original applied-telescope classification.
+    if info.paramInfo.size == nargs then
+      return info.paramInfo.map (·.binderInfo.isInstImplicit)
+  return (← getParamKinds e).map (·.bInfo.isInstImplicit)
+
 /-- Specialised and default printers alike may omit instance arguments. Attach
 their generated source to the grouped result after printer dispatch. -/
 private def qualifyHiddenDictionaries (e : Expr) (data : LatexData) : LatexPrinterM LatexData := do
-  unless e.isApp do return data
-  let args := e.getAppArgs
-  let kinds ← getParamKinds e
-  let mut labels := #[]
-  for arg in args, kind in kinds do
-    if kind.bInfo.isInstImplicit && !(← Meta.isProof arg) &&
-        !(← dictionaryMatchesNotationContext arg) then
-      let source ← withOptions (·.setBool `pp.proofs true) do
-        return (← PrettyPrinter.ppExpr arg).pretty
-      let label := LatexData.atomText
-        (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
-      labels := labels.push (← withReference arg label)
-  if labels.isEmpty then return data
-  let (body, size) := data.render
-  return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub
-    (LatexData.intercalate ";" labels)
+  profilePrinterM "LeanTeX.dictionary.qualifyHidden" (← getOptions) do
+    unless e.isApp do return data
+    let args := e.getAppArgs
+    let instanceMask ← appliedInstanceMask e
+    let mut labels := #[]
+    for arg in args, isInstance in instanceMask do
+      if isInstance && !(← Meta.isProof arg) &&
+          !(← dictionaryMatchesNotationContext arg) then
+        let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
+          withOptions (·.setBool `pp.proofs true) do
+            return (← PrettyPrinter.ppExpr arg).pretty
+        let label := LatexData.atomText
+          (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+        labels := labels.push (← withReference arg label)
+    if labels.isEmpty then return data
+    let (body, size) := data.render
+    return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub
+      (LatexData.intercalate ";" labels)
 
 /-- Runs the pretty printer for `e` using the `latexPPFor` algorithm with kind `getExprKind e`,
 and if this fails it runs `defaultLatexPP`. -/
 def latexPP (e : Expr) : LatexPrinterM LatexData := do
-  let result ← latexPPFor e (getExprKind e) <|> defaultLatexPP e
-  -- A rule may succeed while emitting no mathematical glyphs. Resolve that
-  -- omission here, before a parent printer can compose it into nonempty TeX.
-  let result ← if result.render.1.plain.trimAscii.toString.isEmpty then
-      defaultLatexPP e else pure result
-  if hasUnresolvedTemplateSlot result.latex.1 then
-    throwError "Unresolved notation template in mathematical output: {result.latex.1}"
-  withReference e (← qualifyHiddenDictionaries e result)
+  profilePrinterM "LeanTeX.latexPP" (← getOptions) do
+    let result ← profilePrinterM "LeanTeX.latexPP.dispatch" (← getOptions)
+      (latexPPFor e (getExprKind e) <|> defaultLatexPP e)
+    -- A rule may succeed while emitting no mathematical glyphs. Resolve that
+    -- omission here, before a parent printer can compose it into nonempty TeX.
+    let plain := result.render.1.plain
+    let (result, plain) ← if plain.trimAscii.isEmpty then do
+        let fallback ← defaultLatexPP e
+        pure (fallback, fallback.latex.1)
+      else pure (result, plain)
+    if hasUnresolvedTemplateSlot plain then
+      throwError "Unresolved notation template in mathematical output: {plain}"
+    withReference e (← qualifyHiddenDictionaries e result)
 
 /-- Structured entry point. Ownership is part of the result, not encoded in TeX. -/
 def runLatexPP (e : Expr) (config : Config := {}) : MetaM LatexData := do
@@ -404,9 +437,13 @@ then `any`. -/
 partial def latexPPAppFor (kind : Name) (f : Expr) (args : Array Expr) (pkinds : Array ParamKind) : LatexPrinterM LatexData := do
   if kind.isAnonymous then
     failure
-  for pp in latexPPAppAttribute.getValues (← getEnv) kind do
+  for entry in latexPPAppAttribute.getEntries (← getEnv) kind do
     try
-      return ← pp f args pkinds
+      let opts ← getOptions
+      let category := if profiler.get opts then
+        s!"LeanTeX.latexPP.appRule.{entry.declName}" else "LeanTeX.latexPP.appRule"
+      return ← profilePrinterM category opts (entry.value f args pkinds)
+        (decl := entry.declName)
     catch _ => pure ()
   if kind.getRoot != kind then
     latexPPAppFor kind.getRoot f args pkinds

@@ -33,12 +33,16 @@ instance : Append Tex := ⟨Tex.append⟩
 instance : HAppend String Tex Tex := ⟨fun a b => Tex.text a ++ b⟩
 instance : HAppend Tex String Tex := ⟨fun a b => a ++ Tex.text b⟩
 
+/-- Append leaves in display order to one accumulator. In particular, a
+right-associated tree does not repeatedly copy its already flattened suffix. -/
+private def Tex.appendPlain (acc : String) : Tex → String
+  | .text s => acc ++ s
+  | .append a b => b.appendPlain (a.appendPlain acc)
+  | .reference _ body => body.appendPlain acc
+  | .fallback _ presentation => acc ++ presentation
+
 /-- Explicitly discard semantic ownership for a terminal text consumer. -/
-def Tex.plain : Tex → String
-  | .text s => s
-  | .append a b => a.plain ++ b.plain
-  | .reference _ body => body.plain
-  | .fallback _ presentation => presentation
+def Tex.plain (tex : Tex) : String := tex.appendPlain ""
 
 /-- Detect unsupported mathematical leaves without inspecting their typography. -/
 def Tex.hasFallback : Tex → Bool
@@ -47,11 +51,15 @@ def Tex.hasFallback : Tex → Bool
   | .reference _ body => body.hasFallback
   | .fallback .. => true
 
-def Tex.fallbackSources : Tex → Array String
-  | .text _ => #[]
-  | .append a b => a.fallbackSources ++ b.fallbackSources
-  | .reference _ body => body.fallbackSources
-  | .fallback source _ => #[source]
+private def Tex.appendFallbackSources (acc : Array String) : Tex → Array String
+  | .text _ => acc
+  | .append a b => b.appendFallbackSources (a.appendFallbackSources acc)
+  | .reference _ body => body.appendFallbackSources acc
+  | .fallback source _ => acc.push source
+
+/-- Retain every source occurrence in display order, including empty and
+repeated sources, without concatenating intermediate arrays. -/
+def Tex.fallbackSources (tex : Tex) : Array String := tex.appendFallbackSources #[]
 
 /-- Join already rendered operands without flattening their ownership. -/
 def Tex.intercalate (separator : String) (items : Array Tex) : Tex :=
@@ -81,16 +89,37 @@ structure Config where
   they shadow do not appear within the body of the forall/lambda. -/
   allowShadowing : Bool := true
 
+/-- A bounded, printer-run-local index of name collision ordinals. Keys retain
+the immutable snapshots themselves; an index never owns rendered references. -/
+structure LocalNameIndex where
+  policy : Name
+  environment : Environment
+  localContext : LocalContext
+  options : Options
+  ordinals : FVarIdMap Nat
+
 structure State where
   /-- Names used by opt-in interactive clients; no work for PDF export. -/
   references : NameSet := {}
   nextOccurrence : Nat := 0
+  localNameIndex : Option LocalNameIndex := none
 
 deriving Inhabited
 
-/-- Monad for the entire LaTeX math expression pretty printer. Extends `MetaM` with some
-configuration and a (currently unused) state. -/
+/-- Monad for the entire LaTeX math expression pretty printer. Extends `MetaM`
+with presentation configuration and state confined to this printer run. -/
 abbrev LatexPrinterM := ReaderT Config (StateRefT State MetaM)
+
+/-- Keep the monad mapping used by Lean's native profiler out of the normal
+printing path. Opt-in profiling retains `profileitM`'s categories and exception
+handling exactly. -/
+@[inline] def profilePrinterM {m : Type → Type}
+    [MonadFunctorT (EIO Exception) m] {α : Type}
+    (category : String) (opts : Options) (act : m α)
+    (decl := Name.anonymous) : m α :=
+  if profiler.get opts then
+    profileitM Exception category opts act (decl := decl)
+  else act
 
 /-- Run the pretty printer in a context that has more limited space available.
 For example, the pretty printer for division runs its numerator and denominator pretty

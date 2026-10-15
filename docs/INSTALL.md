@@ -21,6 +21,20 @@ distribution. Import
 `LeanPrint.Core.Model` and `LeanPrint.Core.Plan` for the typed document and
 plan APIs; compiler and exporter modules are available under `LeanPrint`.
 
+The two core libraries enable Lake's `precompileLibrary`: consumers built or
+elaborated through Lake load their native shared libraries. This accelerates
+the compiler's metaprograms without native-compiling Mathlib or adding a
+runtime dependency. For a standalone Lean file, use `lake lean FILE.lean` to
+obtain Lake's module setup and native libraries; `lake env lean FILE.lean` only
+sets the environment and can leave project code interpreted.
+
+Custom persistent workers should honor Lake's module setup, including resolved
+import artifacts, dynamic libraries and plugins. Native libraries must match
+the imported module artifacts and pinned toolchain. Do not infer native loading
+from `LEAN_PATH` alone. The [performance report](reviews/EXTRACTION_PERFORMANCE.md)
+includes measurements and a reproduction helper for the separate migration
+harness. That helper is experimental Python tooling, not part of the host API.
+
 ## Native Verso and TeX package
 
 The optional `packages/verso` package pins Verso at
@@ -108,6 +122,13 @@ general compatibility claim. The AnalysisDefs package is a local integration
 fixture, not a published dependency or part of core installation.
 
 ## What was verified here
+
+On 2026-10-15, the core shared-library build and a normal `lake lean` compiler
+consumer passed with automatic native loading. The guarded optional
+`leanprint-tex` build, strict sample rendering and physical PDF embedding test
+also passed after that configuration change. See the
+[profiling report](reviews/EXTRACTION_PERFORMANCE.md) for measured benefits and
+the validation scope.
 
 On 2026-10-14 with Lean `v4.35.0-rc2`, the root `lake build` passed (25 jobs).
 The optional `leanprint-tex` target passed (304 jobs),

@@ -5,8 +5,12 @@ defaultTargets = ["LeanPrint"]
 [[lean_lib]]
 name = "LeanTeX"
 srcDir = "vendor"
+# Glob-only library: there is no LeanTeX.lean module initializer.
+roots = []
 globs = ["LeanTeX.+"]
+precompileLibrary = true
 
 [[lean_lib]]
 name = "LeanPrint"
 globs = ["LeanPrint", "LeanPrint.+"]
+precompileLibrary = true
