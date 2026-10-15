@@ -189,6 +189,24 @@ private def archivedExistentialBinding (j : Json) : Json := Id.run do
   return j.setObjVal! "bindingFragments" (toJson (raw.push <|
     Json.mkObj [("kind", toJson "text"), ("tex", toJson suffix)]))
 
+/-- The oldest schema-2 display-group row omitted category flags. Its enclosing
+scope is the category witness; ordinary identified binders remain strict. -/
+private def archivedScopeBinding (assumptions : Bool) (j : Json) : Json :=
+  if optional j "isProp" == none && optional j "instance" == none &&
+      optional j "id" == none && optional j "nameTex" == some (toJson "") &&
+      (optional j "bindingTex").isSome && (optional j "type").isSome then
+    j.setObjVal! "isProp" (toJson assumptions) |>.setObjVal! "instance" (toJson false)
+  else j
+
+/-- A historical let display row has presentation but no binder identity.
+Retain its entire original row as source evidence instead of inventing an ID. -/
+private def archivedLetBinding (j : Json) : Json :=
+  if optional j "id" == none && optional j "sources" == none &&
+      (optional j "nameTex").isSome && (optional j "value").isSome then
+    j.setObjVal! "sources" (toJson #[j]) |>.setObjVal! "instance" (toJson false)
+  else if optional j "instance" == none then j.setObjVal! "instance" (toJson false)
+  else j
+
 private partial def logical (j : Json) (declaration path : String) : Except String Logical := do
   match ← requiredString j "kind" path with
   | "formula" =>
@@ -202,6 +220,7 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
       else .custom
     let continuation := (← optionalString j "continuation" path).getD ""
     let rawBindings ← requiredArray j "bindings" path
+    let rawBindings := rawBindings.map (archivedScopeBinding assumptions)
     let rawBindings := if kind == .existential && !rawBindings.isEmpty then
       rawBindings.set! (rawBindings.size - 1) (archivedExistentialBinding rawBindings.back!)
     else rawBindings
@@ -229,9 +248,7 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
     -- the wire format. The logical node proves this is a let, never an
     -- instance binder; all other binding kinds still require the flag.
     let raw ← requiredArray j "bindings" path
-    let normalized := raw.map fun value =>
-      if (value.getObjVal? "instance").isOk then value
-      else value.setObjVal! "instance" (toJson false)
+    let normalized := raw.map archivedLetBinding
     let bs ← bindings (toJson normalized) declaration s!"{path}.bindings"
     let body ← logical (← member j "body" path) declaration s!"{path}.body"
     return .letBindings bs body
@@ -247,7 +264,8 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
 private def expressionLogical (j : Json) (declaration path : String) : Except String Logical := do
   logical (← member j "logical" path) declaration s!"{path}.logical"
 
-private def field (j : Json) (declaration path : String) : Except String Field := do
+private def field (j : Json) (declaration path : String)
+    (inherited : Bool := false) : Except String Field := do
   let name ← requiredString j "name" path
   let id := (← optionalString j "declarationName" path).getD name
   let binderId ← optionalString j "id" path
@@ -261,14 +279,17 @@ private def field (j : Json) (declaration path : String) : Except String Field :
     | some fragments => Json.mkObj [("tex", toJson shown), ("fragments", fragments)]
     | none => toJson shown
   let binding ← formula bindingInput declaration s!"{path}.binding"
-  let parent ← requiredBool j "parent" path
+  let parent ← match ← optionalBool j "parent" path with
+    | some value => pure value
+    | none => if inherited && isProp then pure false else fail path "missing `parent`"
   let sources ← (← optionalArray j "sources" path).mapIdxM fun i source =>
     requiredString source "id" s!"{path}.sources[{i}]"
   return { id, binderId, name, doc, isProp, binding, type, parent, sources }
 
-private def fields (j : Json) (declaration path : String) : Except String (Array Field) := do
+private def fields (j : Json) (declaration path : String)
+    (inherited : Bool := false) : Except String (Array Field) := do
   let values ← array j path
-  values.mapIdxM fun i value => field value declaration s!"{path}[{i}]"
+  values.mapIdxM fun i value => field value declaration s!"{path}[{i}]" inherited
 
 private def parent (j : Json) (declaration path : String) : Except String Parent := do
   let name ← requiredString j "name" path
@@ -277,7 +298,7 @@ private def parent (j : Json) (declaration path : String) : Except String Parent
     | some value => if value.isEmpty then pure none else
         pure (some (← formula (toJson value) declaration s!"{path}.componentsTex"))
     | none => pure none
-  let fs ← fields (← member j "fields" path) declaration s!"{path}.fields"
+  let fs ← fields (← member j "fields" path) declaration s!"{path}.fields" true
   return { name, type, components, fields := fs }
 
 private def parents (j : Json) (declaration path : String) : Except String (Array Parent) := do
@@ -350,28 +371,140 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
   }
   return result
 
-/-- Schema-2 `section` is an ordered transition marker. Materialize its
-consecutive runs as document blocks so downstream renderers see structure. -/
-private def sectionBlocks (declarations : Array Core.Declaration) : Array Block := Id.run do
+/-- Schema-2 `section` is an ordered transition marker shared by notes and
+declarations. Materialize its consecutive runs without reordering either. -/
+private def sectionBlocks (items : Array (String × Block)) : Array Block := Id.run do
   let mut result : Array Block := #[]
   let mut activeTitle := ""
   let mut active : Array Block := #[]
   let mut serial := 0
-  for decl in declarations do
-    let title := decl.section
+  for (title, block) in items do
     if title != activeTitle then
       if !active.isEmpty then
         result := result.push (.section s!"legacy-section-{serial}" activeTitle 1 active)
         serial := serial + 1
         active := #[]
       activeTitle := title
-    if title.isEmpty then
-      result := result.push (.declaration decl)
-    else
-      active := active.push (.declaration decl)
+    if title.isEmpty then result := result.push block
+    else active := active.push block
   if !active.isEmpty then
     result := result.push (.section s!"legacy-section-{serial}" activeTitle 1 active)
   return result
+
+private structure EditorialNote where
+  beforeDeclaration : Nat
+  text : String
+  sectionTitle : String
+
+private def editorialNotes (j : Json) (count : Nat) : Except String (Array EditorialNote) := do
+  let values ← optionalArray j "notes" "document"
+  values.mapIdxM fun i value => do
+    let path := s!"document.notes[{i}]"
+    let beforeDeclaration ← natural (← member value "beforeDeclaration" path)
+      s!"{path}.beforeDeclaration"
+    if beforeDeclaration > count then fail path "note position exceeds declaration count"
+    return {
+      beforeDeclaration := beforeDeclaration
+      text := ← requiredString value "text" path
+      sectionTitle := ← requiredString value "section" path
+    }
+
+private structure EditorialGroup where
+  id : String
+  title : String
+  note : String
+  deriving BEq
+
+private def editorialGroup? (j : Json) (path : String) : Except String (Option EditorialGroup) := do
+  match optional j "group" with
+  | none | some .null => return none
+  | some group =>
+    let id ← requiredString group "id" s!"{path}.group"
+    let title ← requiredString group "title" s!"{path}.group"
+    let note ← requiredString group "note" s!"{path}.group"
+    if id.isEmpty || title.isEmpty then fail path "group ID and title must be nonempty"
+    return some { id, title, note }
+
+private def editorialConventions (j : Json) : Except String (Array (String × String)) := do
+  match optional j "conventions" with
+  | none => return #[]
+  | some (.obj values) =>
+    let mut result := #[]
+    for (trigger, explanation) in values.toList do
+      if trigger.isEmpty then fail "document.conventions" "empty notation trigger"
+      result := result.push (trigger, ← string explanation s!"document.conventions.{trigger}")
+    return result
+  | some _ => fail "document.conventions" "expected notation convention map"
+
+private def formulaUses (f : Formula) (trigger : String) : Bool :=
+  f.leanFallback.isNone && (f.tex.splitOn trigger).length > 1
+
+private partial def logicalUses (value : Logical) (trigger : String) : Bool :=
+  match value with
+  | .formula f => formulaUses f trigger
+  | .scope _ bindings body | .letBindings bindings body =>
+    bindings.any (fun b => formulaUses b.display trigger || formulaUses b.type trigger ||
+      b.value.any (formulaUses · trigger)) || logicalUses body trigger
+  | .assumption _ bindings premises body =>
+    bindings.any (fun b => formulaUses b.display trigger || formulaUses b.type trigger) ||
+      premises.any (logicalUses · trigger) || logicalUses body trigger
+  | .group _ _ children => children.any (logicalUses · trigger)
+
+private def declarationUses (decl : Core.Declaration) (trigger : String) : Bool :=
+  let context := decl.context.any (fun b => formulaUses b.display trigger || formulaUses b.type trigger)
+  let body := match decl.definition with
+    | some definition => formulaUses definition.lhs trigger ||
+        logicalUses (definition.presentation.getD definition.body) trigger
+    | none => logicalUses decl.body trigger || decl.signature.any (formulaUses · trigger)
+  let fields := decl.fieldPresentation ++ decl.fields
+  context || body || fields.any (fun f => formulaUses f.binding trigger || logicalUses f.type trigger) ||
+    decl.parents.any (fun p => formulaUses p.type trigger || p.fields.any
+      (fun f => formulaUses f.binding trigger || logicalUses f.type trigger))
+
+/-- An authored note can occur before the first declaration or after the last.
+Groups own contiguous declarations only; a note cannot be silently moved across
+a group boundary. -/
+private def documentBlocks (raw : Array Json) (declarations : Array Core.Declaration)
+    (notes : Array EditorialNote) (conventions : Array (String × String)) : Except String (Array Block) := do
+  let mut items : Array (String × Block) := #[]
+  let mut seenGroups : Array String := #[]
+  let mut usedConventions : Array String := #[]
+  let mut index := 0
+  while index ≤ declarations.size do
+    for note in notes do
+      if note.beforeDeclaration == index then
+        items := items.push (note.sectionTitle, .paragraph note.text)
+    if index == declarations.size then break
+    let path := s!"document.declarations[{index}]"
+    let some group ← editorialGroup? raw[index]! path | do
+      for (trigger, explanation) in conventions do
+        if !usedConventions.contains trigger && declarationUses declarations[index]! trigger then
+          items := items.push (declarations[index]!.section, .paragraph explanation)
+          usedConventions := usedConventions.push trigger
+      items := items.push (declarations[index]!.section, .declaration declarations[index]!)
+      index := index + 1
+      continue
+    if seenGroups.contains group.id then fail path "noncontiguous declaration group"
+    seenGroups := seenGroups.push group.id
+    let sectionTitle := declarations[index]!.section
+    let mut members : Array Block := #[]
+    while index < declarations.size do
+      let found ← editorialGroup? raw[index]! s!"document.declarations[{index}]"
+      if found != some group then break
+      if declarations[index]!.section != sectionTitle then
+        fail path "group crosses a section boundary"
+      if !members.isEmpty && notes.any (·.beforeDeclaration == index) then
+        fail path "document note interrupts a declaration group"
+      members := members.push (.declaration declarations[index]!)
+      index := index + 1
+    if members.size < 2 then fail path "declaration group needs at least two members"
+    for (trigger, explanation) in conventions do
+      if !usedConventions.contains trigger &&
+          (declarations.extract (index - members.size) index).any (declarationUses · trigger) then
+        items := items.push (sectionTitle, .paragraph explanation)
+        usedConventions := usedConventions.push trigger
+    items := items.push (sectionTitle, .editorialGroup group.id group.title group.note members)
+  return sectionBlocks items
 
 /-- Strictly ingest a schema-2 pretty export. Unsupported structure is an
 explicit error; no renderer must reconstruct these semantics. -/
@@ -387,7 +520,9 @@ def document (j : Json) : Except String Core.Document := do
   let declarations ← ds.mapIdxM fun i value => do
     let d ← declaration value s!"document.declarations[{i}]"
     return { d with selectionKey := s!"pretty/{i}" }
-  let blocks := sectionBlocks declarations
+  let notes ← editorialNotes j declarations.size
+  let conventions ← editorialConventions j
+  let blocks ← documentBlocks ds declarations notes conventions
   let selections := declarations.map fun d =>
     { key := d.selectionKey, declarationId := some d.id : Selection }
   return { title := title, assets := {texPreamble := preamble, glyphs := glyphs}, blocks := blocks, selections := some selections }

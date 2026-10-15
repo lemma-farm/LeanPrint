@@ -93,7 +93,7 @@ export function completeFixturePlan(input: any): any {
   const visit = (blocks: any[], path: string): void => blocks.forEach((b, i) => {
     const p = `${path}/${i}`;
     if (b.kind === 'declaration') {declaration(b.value, p, input.contractVersion); declarations.push(b.value);}
-    else if (b.kind === 'section' || b.kind === 'inclusion') {b.id ??= p; visit(b.children, p);}
+    else if (b.kind === 'section' || b.kind === 'editorialGroup' || b.kind === 'inclusion') {b.id ??= p; visit(b.children, p);}
     else if (b.kind === 'formula') b.expr = fixtureFormula(b.expr);
   });
   visit(input.blocks, 'document');

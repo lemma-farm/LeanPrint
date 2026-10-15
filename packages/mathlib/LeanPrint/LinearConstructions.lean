@@ -31,7 +31,9 @@ latex_pp_const_rule Complex.I := do
 @[latex_pp_app any] def linearConstructionsApp : LatexAppPrinter := fun f raw kinds => do
   let expression := mkAppN f raw
   if let some entries := vectorEntries? expression then
-    return (LatexData.intercalate "," (← entries.mapM latexPP)).parens
+    -- A finite vector is an ordered tuple. Each coordinate boundary is a
+    -- legitimate mathematical break point when the tuple exceeds page width.
+    return (LatexData.intercalate ",\\allowbreak " (← entries.mapM latexPP)).parens
   let .const name _ := f | failure
   if (← lookup name).isSome then failure
   let args ← explicitArgs raw kinds

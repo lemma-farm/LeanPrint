@@ -42,7 +42,7 @@ def templateExample (x : Nat) : Nat := x
 
 `tex_name` changes a declaration's mathematical name. Optional `names := (...)` entries name actual declaration parameters; they are resolved to local-variable identities, so a nested binder with the same spelling does not inherit the alias.
 
-`tex_notation` names template operands by Lean parameter name. Every explicit non-proof parameter must occur; unknown or omitted operands are rejected. `(prec := n)` sets expression precedence (default 1024). Argument occurrence validation does not prove the template's mathematical meaning or prevent malicious TeX from concealing content; notation remains trusted presentation code.
+`tex_notation` names template operands by Lean parameter name. Every explicit non-proof parameter must occur; an implicit non-proof parameter may also be requested explicitly by name. Instance dictionaries and proof parameters cannot be selected. Unknown or omitted explicit operands are rejected, and overapplication cannot disappear behind a template. `(prec := n)` sets expression precedence (default 1024). Argument occurrence validation does not prove the template's mathematical meaning or prevent malicious TeX from concealing content; notation remains trusted presentation code.
 
 `attribute [local tex_name ...]` and `attribute [scoped tex_name ...]` use ordinary Lean attribute scopes for imported declarations. Global declaration-owned attributes belong at the original declaration. `tex_field_name` applies only to a structure projection and names a bound schema component; it is distinct from projection notation, which must retain the record receiver. Its string must be nonempty and have no template slots.
 
@@ -81,12 +81,17 @@ supported for batch authoring.
 
 - `@[tex]` or `@[tex "Title"]` selects a declaration.
 - `#render name` (optionally `as "Title"`) selects an existing declaration, including an imported one.
+- `#render_note "Prose with $math$"` inserts an authored paragraph in source order.
+- `#render_group [first, second] as "Shared heading" note "Optional context"` selects complete checked declarations under one editorial heading. The group does not assert a mathematical equivalence, and each member keeps its own identity and source evidence.
+- `print_convention r"\sum^{\mathrm{fin}}" := "Explanation"` records a notation convention for the first visible mathematical use in a legacy-style document.
 - `#export_document plan "file.json" title "Title"` exports the validated canonical plan; import `LeanPrint.Compile` for this command.
 - `#export_document plan reference "file.json" title "Title"` exports the reference plan.
 - `#export_document pretty "file.json" title "Title"` exports the inherited polished JSON.
 - `#export_document reference "file.json" title "Title"` exports reference entries. The bare command defaults to reference.
 
 The inherited exporter and `LeanPrint.Bridge.LegacyDocument` retain legacy JSON and logical decoration during migration. Their existence is not evidence that every source command, scope provenance record or reference entry has already been converted to the new typed contract. Keep migration interpretation on the Lean side; do not build a second mathematical decoder in a backend.
+
+`prettyDocument` captures final global declaration annotations and views once for the paper, while each selected entry retains its scoped notation, active instances, and local printer state. An embedding host using `prettySelectedDocument` can pass `captureDocumentPresentationContext env` to obtain the same document-wide global style for singleton or batch selections. Omitting that optional context keeps a selection frozen at its capture point. The compiler's separate `PresentationContext` API remains the appropriate immutable context for LiveVerso requests.
 
 ## Integrate Verso without modifying it
 

@@ -1,5 +1,7 @@
 # PDF regression audit after fresh source extraction
 
+This is the `350f7f5` checkpoint. [The later current-manuscript repair](NAVIER_STOKES_UPGRADE.md) reruns the frozen targets after additional shared-model and layout changes; its page counts and checks supersede this checkpoint's counts for current code.
+
 This review supersedes the visual verdict in [PDF_PRESENTATION.md](PDF_PRESENTATION.md).
 That checkpoint replayed saved exports and missed presentation losses already
 present in those exports. Here the source-backed target runner re-extracted the
@@ -85,10 +87,10 @@ baseline**: its independent upgrade review records 1,087 declarations and
 confirmed losses of authored notes, grouping, and glyph presentation, plus
 fresh-build/API and historical schema-2 replay failures. This audit's
 873-declaration frozen target cannot certify that manuscript. See
-`AnalysisDefs/docs/reviews/navier-stokes/leanprint-upgrade/README.md` and its
-preserved accepted/diagnostic PDFs. Those issues require source/document-model
-compatibility work and remain open; a passing frozen-corpus PDF must not be
-substituted for the accepted current publication.
+[the separate current-manuscript repair review](NAVIER_STOKES_UPGRADE.md) and
+`AnalysisDefs/docs/reviews/navier-stokes/leanprint-upgrade/README.md` for its
+preserved accepted/diagnostic PDFs. Neither publication replaces the accepted
+current PDF without a source-backed strict regeneration and separate review.
 
 The independent `VersoPaper/examples/hcp/NOTATION-AUDIT.md`
 distinguishes renderer work from mathematical authoring. Its duplicate

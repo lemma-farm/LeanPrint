@@ -143,6 +143,13 @@ partial def validateBlock (block : Block) : Except String Unit := do
   | .paragraph _ => pure ()
   | .formula formula => validateFormula formula
   | .literal source => validateSource source
+  | .editorialGroup id title _ children =>
+    if id.isEmpty || title.isEmpty || children.size < 2 then
+      throw "Editorial groups need an ID, title, and at least two declarations"
+    for child in children do
+      let .declaration decl := child
+        | throw "Editorial groups contain declarations only"
+      validateDeclaration decl
   | .section _ _ _ children | .inclusion _ children =>
     for child in children do validateBlock child
 

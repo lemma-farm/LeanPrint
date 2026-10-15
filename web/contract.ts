@@ -45,6 +45,7 @@ export type PlannedBlock =
   | {kind: 'formula'; expr: Formula}
   | {kind: 'literal'; source: SourceSpan}
   | {kind: 'section'; id: string; title: string; level: number; children: PlannedBlock[]}
+  | {kind: 'editorialGroup'; id: string; title: string; note: string; children: PlannedBlock[]}
   | {kind: 'inclusion'; id: string; children: PlannedBlock[]};
 export interface RenderPlan {
   schema: 3; contractVersion: 1 | 2 | 3; title: string; blocks: PlannedBlock[];
@@ -179,6 +180,7 @@ function blockChecker(declarationCheck: Check): Check {
     declaration: struct({kind: choice('declaration'), value: declarationCheck}), paragraph: struct({kind: choice('paragraph'), text: string}),
     formula: struct({kind: choice('formula'), expr: formula}), literal: struct({kind: choice('literal'), source}),
     section: struct({kind: choice('section'), id: string, title: string, level: nat, children: array(lazy(() => block))}),
+    editorialGroup: struct({kind: choice('editorialGroup'), id: string, title: string, note: string, children: array(lazy(() => block))}),
     inclusion: struct({kind: choice('inclusion'), id: string, children: array(lazy(() => block))}),
   });
   return block;
@@ -404,10 +406,21 @@ export function decodePlan(value: unknown): RenderPlan {
   if (plan.contractVersion !== 1) require(!Object.hasOwn(plan, 'declarations'), '$/declarations', `Contract version ${plan.contractVersion} must not serialize a duplicate declaration index`);
   struct(plan.contractVersion === 1 ? {...topFields, declarations: array(declaration)}
     : plan.contractVersion === 3 ? {...topFields, blocks: array(v3Block)} : topFields)(plan, '$');
+  object(plan.assets.glyphs, '$/assets/glyphs');
+  for (const [name, value] of Object.entries(plan.assets.glyphs))
+    require(Array.from(name).length === 1 && typeof value === 'string',
+      `$/assets/glyphs/${name}`, 'A mathematical glyph must map one character to TeX');
   const declarations: Value[] = [];
   const visit = (blocks: Value[], p: string): void => blocks.forEach((b, i) => {
     const path = `${p}/${i}`;
     if (b.kind === 'declaration') {checkDeclaration(b.value, `${path}/value`, plan.contractVersion); declarations.push(b.value);}
+    else if (b.kind === 'editorialGroup') {
+      require(b.id.length > 0 && b.title.length > 0 && b.children.length >= 2,
+        path, 'Editorial groups need an ID, title, and at least two declarations');
+      b.children.forEach((child: Value, j: number) => require(child.kind === 'declaration',
+        `${path}/children/${j}`, 'Editorial groups contain declarations only'));
+      visit(b.children, `${path}/children`);
+    }
     else if (b.kind === 'section' || b.kind === 'inclusion') visit(b.children, `${path}/children`);
     else if (b.kind === 'formula') {checkUndecorated(b.expr, `${path}/expr`); checkFormula(b.expr, new Set(), `${path}/expr`, true);}
     else if (b.kind === 'literal') checkSource(b.source, `${path}/source`);

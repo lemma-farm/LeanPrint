@@ -17,6 +17,62 @@ const declaration = (id: string, macros: Record<string, string>) => ({
   },
 });
 
+test('authored groups and glyphs project without changing canonical formula evidence', () => {
+  const a = declaration('A', {});
+  const b = declaration('B', {});
+  a.displayBody.body = formula('ū');
+  b.displayBody.body = formula('2');
+  const {html, trace} = renderPlan({schema: 3, contractVersion: 1, title: 'Editorial',
+    assets: {htmlMacros: {}, glyphs: {'ū': '\\ensuremath{\\bar{u}}'}},
+    blocks: [{kind: 'editorialGroup', id: 'pair', title: 'A pair', note: 'Two related values.',
+      children: [{kind: 'declaration', value: a}, {kind: 'declaration', value: b}]}],
+    declarations: [a, b]}, {renderMath: tex => `<span>${tex}</span>`});
+  assert.match(html, /A pair/);
+  assert.match(html, /Two related values/);
+  assert.equal((html.match(/class="declaration-heading grouped"/g) ?? []).length, 2);
+  assert.match(html, /\\ensuremath\{\\bar\{u\}\}/);
+  assert.ok(trace.some(event => event.kind === 'formula' && event.tex === 'ū'));
+  assert.equal(trace.filter(event => event.kind === 'declaration').length, 2);
+});
+
+test('registered glyphs do not rewrite TeX control words', () => {
+  const a = declaration('A', {});
+  a.displayBody.body = formula('\\alpha+a+ū');
+  const seen: string[] = [];
+  renderPlan({schema: 3, contractVersion: 1, title: 'Glyph tokens',
+    assets: {htmlMacros: {}, glyphs: {a: '\\bar{a}', 'ū': '\\bar{u}'}},
+    blocks: [{kind: 'declaration', value: a}], declarations: [a]},
+    {renderMath: tex => { seen.push(tex); return tex; }});
+  assert.ok(seen.includes('\\alpha+\\bar{a}+\\bar{u}'));
+});
+
+test('glyph projection leaves structured navigation markers and canonical text intact', () => {
+  const a = declaration('A', {});
+  a.displayBody.body = {kind: 'formula', expr: {tex: 'a', fragments: [
+    {kind: 'reference', target: {id: '7', declaration: 'Example.a'},
+      children: [{kind: 'text', tex: 'a'}]},
+  ]}} as any;
+  const seen: string[] = [];
+  const {trace} = renderPlan({schema: 3, contractVersion: 1, title: 'Glyph references',
+    assets: {htmlMacros: {}, glyphs: {a: '\\bar{a}'}},
+    blocks: [{kind: 'declaration', value: a}], declarations: [a]},
+    {interactiveReferences: true, renderMath: tex => { seen.push(tex); return tex; }});
+  assert.ok(seen.some(tex => tex.includes('\\htmlData{lean-ref=7,lean-frag=0}{\\bar{a}}')));
+  assert.ok(!seen.some(tex => tex.includes('\\htmlD\\bar{a}t')));
+  assert.ok(trace.some(event => event.kind === 'formula' && event.tex === 'a'));
+});
+
+test('authored prose math uses the same glyph projection as formulas', () => {
+  const a = declaration('A', {});
+  const seen: string[] = [];
+  renderPlan({schema: 3, contractVersion: 1, title: 'Prose glyph',
+    assets: {htmlMacros: {}, glyphs: {'ū': '\\bar{u}'}},
+    blocks: [{kind: 'paragraph', text: 'Let $ū$ be fixed.'},
+      {kind: 'declaration', value: a}], declarations: [a]},
+    {renderMath: tex => { seen.push(tex); return tex; }});
+  assert.ok(seen.includes('\\bar{u}'));
+});
+
 test('per-declaration macros and planned compact layout never leak', () => {
   const a = declaration('A', {'\\foo': 'a'});
   const b = declaration('B', {});

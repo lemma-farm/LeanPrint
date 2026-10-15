@@ -74,6 +74,7 @@ private partial def pageHeadings (blocks : Array PlannedBlock) (glyphs : Lean.Js
       .raw (TeXBody.declarationEndLabel value options),
       TeXBody.escapedText glyphs value.original.title], .raw "\n"]
   | .section _ _ _ children => pageHeadings children glyphs options
+  | .editorialGroup _ _ _ children => pageHeadings children glyphs options
   | .inclusion _ children => pageHeadings children glyphs options
   | _ => .empty
 

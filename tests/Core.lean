@@ -46,6 +46,15 @@ private def existsGroup := planLogical (.scope {kind := .existential} #[outer, i
   | _ => false
 
 /- A migrated complete introduction must not gain a duplicate continuation. -/
+/- Archived exports can retain the child heading after recording its exact
+continuation; its two mathematical children stay in the same sequence. -/
+#guard match planLogical (.scope
+    {kind := .existential, continuation := "such that the following hold",
+      inferContinuation := false}
+    #[outer] (.group .sequence "The following hold" #[.formula natType, .formula natType])) with
+  | .scope _ _ _ "such that the following hold" (.group .sequence "" children) _ _ =>
+    children.size == 2
+  | _ => false
 /- A distinct author-supplied heading must remain visible. -/
 #guard match planLogical (.scope
     {kind := .existential, continuation := "such that", inferContinuation := false}

@@ -136,7 +136,8 @@ elab "#check_batch_context_compatibility" : command => do
   let env ← getEnv
   let selection := localEntries.getState env
   let legacy ← prettyDocument "Context batch"
-  let explicit ← liftTermElabM <| prettySelectedDocument "Context batch" selection (selection.map (·.name))
+  let explicit ← liftTermElabM <| prettySelectedDocument "Context batch" selection
+    (selection.map (·.name)) (some (captureDocumentPresentationContext env))
   unless legacy == explicit do throwError "Legacy batch vocabulary changed"
   let compiled ← ofExcept <| compileLegacyDocument legacy
   let some scopedDeclaration := compiled.declarations.find? (·.original.id == (``usesScoped).toString)

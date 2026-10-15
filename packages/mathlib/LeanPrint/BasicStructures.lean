@@ -16,6 +16,9 @@ open Lean Meta LeanTeX LeanPrint
 
 namespace MathPresentation
 
+print_convention r"\sum^{\mathrm{fin}}" :=
+  "The notation $\\sum^{\\mathrm{fin}}_{i\\in I}a_i$ denotes the sum of a finitely supported family. Its value is zero when the family does not have finite support."
+
 private def ordinaryApplication (symbol : String) (args : Array Expr) : LatexPrinterM LatexData := do
   if args.isEmpty then return atom symbol
   return applied (atom symbol) (← applicationArguments args)
@@ -170,7 +173,10 @@ latex_pp_const_rule Complex.ofReal := do
     let lam ← ensureLam g (some `x)
     withBindingBodyUnusedName' lam `x fun name body => do
       let summand ← latexPP body
-      return atomTex tex!"\\begin\{cases}\\sum_\{{← renderBinderName name}\\in {← textOf lam.bindingDomain!}}{summand.brackets.render.1}&\\text\{if }{← textOf g}\\text\{ has finite support}\\\\0&\\text\{otherwise}\\end\{cases}"
+      -- The superscript names the total finite-support convention recorded
+      -- by `print_convention`; expanding the condition for every occurrence
+      -- makes large paper sums unreadable and defeats mathematical line breaks.
+      return rowTex tex!"\\sum^\{\\mathrm\{fin}}_\{{← renderBinderName name}\\in {← textOf lam.bindingDomain!}}{summand.brackets.render.1}"
   | ``DFunLike.coe, #[conversion, g] =>
     guard (conversion.getAppFn.isConstOf ``LinearMap.toContinuousLinearMap)
     latexPP g

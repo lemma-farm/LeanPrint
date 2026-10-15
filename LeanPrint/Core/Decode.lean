@@ -99,6 +99,9 @@ private partial def block (version : Nat) (json : Json) : Except String PlannedB
   | "section" =>
     return .section (← required json "id") (← required json "title")
       (← required json "level") (← (← array json "children").mapM (block version))
+  | "editorialGroup" =>
+    return .editorialGroup (← required json "id") (← required json "title")
+      (← required json "note") (← (← array json "children").mapM (block version))
   | "inclusion" => return .inclusion (← required json "id") (← (← array json "children").mapM (block version))
   | value => throw s!"Unknown planned document block: {value}"
 
@@ -155,6 +158,13 @@ private partial def checkBlock : PlannedBlock → Except String Unit
   | .paragraph _ => pure ()
   | .formula f => validateFormula f
   | .literal source => validateSource source
+  | .editorialGroup id title _ children => do
+    if id.isEmpty || title.isEmpty || children.size < 2 then
+      throw "Editorial groups need an ID, title, and at least two declarations"
+    for child in children do
+      let .declaration decl := child
+        | throw "Editorial groups contain declarations only"
+      checkDeclaration decl
   | .section _ _ _ children | .inclusion _ children => children.forM checkBlock
 
 /-- Decode a versioned selected plan. Duplicate inventories, source metadata,

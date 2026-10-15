@@ -162,15 +162,16 @@ class NativePaginationTests(unittest.TestCase):
                          "Opening section")
 
     def test_real_coarse_section_keeps_first_declaration(self) -> None:
-        # The first two sections of the fresh Coarse Mathlib plan are enough
-        # to reproduce an actual boundary where a nested KeepIfFits used to
-        # strand "Reusable geometry" at the foot of page one.
+        # The first two sections of the fresh Coarse Mathlib plan reproduce a
+        # boundary where a nested KeepIfFits stranded "Reusable geometry" at
+        # the foot of one page. Typography can change the boundary page; the
+        # title must still travel with its first declaration.
         fixture = ROOT / "tests/fixtures/coarse-opening-plan.json.gz"
         plan = json.loads(gzip.decompress(fixture.read_bytes()))
         pages, _ = self._pages(plan, "coarse-opening", "0")
-        self.assertIn("Reusable geometry", pages[0])
-        self.assertIn("Open cubes", pages[0])
-        self.assertNotIn("Open cubes", pages[1])
+        title_page = next(i for i, page in enumerate(pages) if "Reusable geometry" in page)
+        declaration_page = next(i for i, page in enumerate(pages) if "Open cubes" in page)
+        self.assertEqual(title_page, declaration_page)
 
 
 if __name__ == "__main__":

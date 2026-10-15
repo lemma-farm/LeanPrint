@@ -531,15 +531,20 @@ def annotationPreview (n : Name) : MetaM String := do
   if v.kind != "template" then return ""
   forallTelescope (← getConstInfo n).type fun xs _ => do
     let mut text := v.tex
-    let mut i := 0
     let names ← declarationParameterNames n
-    for x in xs do
+    let positions ← match v.templateArguments with
+      | some positions => pure positions
+      | none => do
+        let mut selected := #[]
+        for x in xs, index in [:xs.size] do
+          let d ← x.fvarId!.getDecl
+          if d.binderInfo.isExplicit && !(← isProp d.type) then selected := selected.push index
+        pure selected
+    for index in [:positions.size] do
+      let x := xs[positions[index]!]!
       let d ← x.fvarId!.getDecl
-      if d.binderInfo.isExplicit && !(← isProp d.type) then
-        let index := (xs.toList.idxOf x)
-        let name := names.find? (fun (j, _) => j == index)
-        text := text.replace s!"@{i}@" (name.map (·.2) |>.getD (← previewName d.userName))
-        i := i + 1
+      let name := names.find? (fun (j, _) => j == positions[index]!)
+      text := text.replace s!"@{index}@" (name.map (·.2) |>.getD (← previewName d.userName))
     return text
 
 /-- Open a renamed declaration's telescope once for both its structural export
@@ -733,6 +738,7 @@ structure Entry where
   name : Name
   title : String
   sectionTitle : String
+  group : Option (String × String × String) := none
   newPage : Bool := false
   notations : Array NotationRule := #[]
   overrides : NameMap View := {}
@@ -773,6 +779,32 @@ initialize localEntries : SimplePersistentEnvExtension Entry (Array Entry) ←
     addEntryFn := Array.push
     addImportedFn := fun _ => #[]
   }
+/-- Editorial items retain source order independently of the selected inventory. -/
+structure DocumentNote where
+  text : String
+  sectionTitle : String
+  deriving Inhabited
+
+abbrev DocumentItem := Sum Entry DocumentNote
+
+initialize documentItems : SimplePersistentEnvExtension DocumentItem (Array DocumentItem) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.documentItems
+    addEntryFn := Array.push
+    addImportedFn := fun arrays => arrays.foldl (· ++ ·) #[]
+  }
+
+initialize localDocumentItems : SimplePersistentEnvExtension DocumentItem (Array DocumentItem) ←
+  registerSimplePersistentEnvExtension {
+    name := `LeanPrint.localDocumentItems
+    addEntryFn := Array.push
+    addImportedFn := fun _ => #[]
+  }
+
+/-- External selectors must update the inventory and its ordered document stream. -/
+def addDocumentEntry (env : Environment) (entry : Entry) : Environment :=
+  localDocumentItems.addEntry (documentItems.addEntry
+    (localEntries.addEntry (entries.addEntry env entry) entry) (.inl entry)) (.inl entry)
 initialize curatedDocument : SimplePersistentEnvExtension Bool Bool ←
   registerSimplePersistentEnvExtension {
     name := `LeanPrint.curatedDocument
@@ -802,48 +834,116 @@ initialize texDecl : ParametricAttribute Entry ← registerParametricAttribute {
     return captureEntry (← getEnv) name
       (title.map (·.getString) |>.getD name.getString!) sectionInfo.1 sectionInfo.2
   afterSet := fun name entry => modifyEnv fun env =>
-    views.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) (`exposed ++ name, {kind := "exposed", tex := ""})
+    views.addEntry (addDocumentEntry env entry) (`exposed ++ name, {kind := "exposed", tex := ""})
 }
 
 /-- Include a checked existing declaration at this point in a curated document. -/
 syntax (name := renderCommand) "#render " ident (" as " str)? : command
 
-@[command_elab renderCommand]
-def elabRenderCommand : CommandElab := fun stx => do
-  let `(#render $id:ident $[as $title:str]?) := stx | throwUnsupportedSyntax
+private def renderEntry (id : Ident) (title : Option (TSyntax `str))
+    (group : Option (String × String × String) := none) : CommandElabM Unit := do
   let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
   let ci ← getConstInfo name
   unless (isStructure (← getEnv) name) || (ci matches .defnInfo _ | .thmInfo _) do
     throwErrorAt id "#render expects a definition, structure, or theorem"
   let sectionInfo := (← liftCoreM sectionHeading).getD (heading.getState (← getEnv))
-  let entry := captureEntry (← getEnv) name
+  let entry := { captureEntry (← getEnv) name
     (title.map (·.getString) |>.getD ((texDecl.getParam? (← getEnv) name).map (·.title) |>.getD name.getString!))
-    sectionInfo.1 sectionInfo.2
+    sectionInfo.1 sectionInfo.2 with group := group }
   modifyEnv fun env => views.addEntry
-    (curatedDocument.addEntry (localEntries.addEntry (entries.addEntry env entry) entry) true)
+    (curatedDocument.addEntry (addDocumentEntry env entry) true)
     (`exposed ++ name, {kind := "exposed", tex := ""})
+
+@[command_elab renderCommand]
+def elabRenderCommand : CommandElab := fun stx => do
+  let `(#render $id:ident $[as $title:str]?) := stx | throwUnsupportedSyntax
+  renderEntry id title
+
+/-- Related checked declarations share one editorial heading, never a
+mathematical equivalence or a new declaration identity. -/
+syntax (name := renderGroupCommand) "#render_group " "[" ident,+ "]" " as " str (ppSpace &"note" ppSpace str)? : command
+
+@[command_elab renderGroupCommand]
+def elabRenderGroupCommand : CommandElab := fun stx => do
+  let `(#render_group [$ids:ident,*] as $title:str $[note $remark:str]?) := stx
+    | throwUnsupportedSyntax
+  let ids := ids.getElems
+  if ids.size < 2 then throwError "#render_group expects at least two declarations"
+  let groupId := (← getEnv).mainModule.toString ++ ":" ++ toString (localEntries.getState (← getEnv)).size
+  let mut names : Array Name := #[]
+  for id in ids do
+    let name ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    if names.contains name then throwErrorAt id "Repeated declaration in #render_group"
+    names := names.push name
+  for id in ids do
+    renderEntry id none (some (groupId, title.getString, remark.map (·.getString) |>.getD ""))
+
+/-- An authored remark in the document stream, not a mathematical declaration. -/
+elab "#render_note " text:str : command => do
+  let sectionInfo := (← liftCoreM sectionHeading).getD (heading.getState (← getEnv))
+  let remark : DocumentNote := { text := text.getString, sectionTitle := sectionInfo.1 }
+  modifyEnv fun env => curatedDocument.addEntry
+    (localDocumentItems.addEntry (documentItems.addEntry env (.inr remark)) (.inr remark)) true
+
+/-- Shared document-wide presentation state. Scoped rules and printer callbacks
+still come from each selection's snapshot. A batch host can apply later global
+declaration annotations without making an incremental selection time-dependent. -/
+structure DocumentPresentationContext where
+  attributes : AttributeSnapshot
+  globalViews : NameMap View
+
+def captureDocumentPresentationContext (env : Environment) : DocumentPresentationContext := {
+  attributes := captureDocumentAttributes env
+  globalViews := views.getState env
+}
 
 /-- Compile exactly the supplied checked selections in the current elaboration
 environment. Vocabulary controls which otherwise unannotated names are exposed
 symbolically; emitting a declaration never implicitly changes that vocabulary.
-Each entry retains its captured notation scope. -/
+Each entry retains its captured notation scope. When provided, `context` supplies
+document-wide global annotations and views independently of the selection. -/
 def prettySelectedDocument (title : String) (selection : Array Entry)
-    (vocabulary : Array Name := #[]) : TermElabM Json := do
+    (vocabulary : Array Name := #[])
+    (context : Option DocumentPresentationContext := none) : TermElabM Json := do
+  let available := entries.getState (← getEnv)
+  let mut groupIds : Array String := #[]
+  for entry in selection do
+    if let some (id, _, _) := entry.group then
+      if !groupIds.contains id then groupIds := groupIds.push id
+  let completeGroups := groupIds.filter fun id => Id.run do
+    let expected := available.filter (fun entry => entry.group.any (·.1 == id))
+    let selected := selection.filter (fun entry => entry.group.any (·.1 == id))
+    if expected.size < 2 || selected.map (·.name) != expected.map (·.name) then
+      return false
+    let some first := selection.findIdx? (fun entry => entry.group.any (·.1 == id))
+      | return false
+    return (selection.extract first (first + expected.size)).map (·.name) ==
+      expected.map (·.name)
   let declarations ← selection.mapM fun entry => do
     let base := Meta.instanceExtension.modifyState (← getEnv) fun _ => entry.instanceSnapshot
     let base ← profilePrinterM "LeanPrint.restorePrinters" (← getOptions) <|
       restorePrinterSnapshot base entry.printerSnapshot
     let base ← profilePrinterM "LeanPrint.restoreProfile" (← getOptions) <|
       restoreProfileSnapshot base entry.profileSnapshot
+    let base := match context with
+      | some context => capturedAttributes.modifyState base fun _ => some context.attributes
+      | none => base
+    let activeViews := context.map (·.globalViews) |>.getD entry.viewsState
     let exposed := vocabulary.foldl (fun env name =>
       views.addEntry env (`exposed ++ name, {kind := "exposed", tex := ""}))
-      (views.modifyState base fun _ => entry.viewsState)
+      (views.modifyState base fun _ => activeViews)
     let env := presentationOverrides.modifyState exposed (fun _ => entry.overrides)
     let env := schemaFieldNames.modifyState env (fun _ => entry.fieldNames)
     let j ← withEnv (notationRules.modifyState env (fun _ => entry.notations)) <|
       withOptions (·.setBool `LeanTeX.navigation true) <| withCurrHeartbeats <|
         ((declaration entry.name).run {familySubscripts := false, allowShadowing := false}).run' {}
     let j := j.setObjVal! "title" (str entry.title) |>.setObjVal! "section" (str entry.sectionTitle) |>.setObjVal! "newPage" (toJson entry.newPage)
+    let j := match entry.group with
+      | none => j
+      | some (id, title, note) => if completeGroups.contains id then
+          j.setObjVal! "group" (obj [
+            ("id", str id), ("title", str title), ("note", str note)])
+        else j
     let localSource := (authoredSpans.getState (← getEnv)).findSome? fun source =>
       if source.name == entry.name then some source else none
     let j := if let some source := localSource then
@@ -858,20 +958,41 @@ def prettySelectedDocument (title : String) (selection : Array Entry)
   let settings := views.getState (← getEnv)
   let glyphs := settings.toList.filterMap fun (n, v) =>
     if v.kind == "glyph" then some (n.getString!, str v.tex) else none
+  let conventions := settings.toList.filterMap fun (n, v) =>
+    if v.kind == "convention" then some (n.getString!, str v.tex) else none
   return obj [
     ("schema", toJson (2 : Nat)), ("mode", str "pretty"),
     ("leanVersion", str Lean.versionString), ("title", str title),
     ("preamble", str (fallbackPreamble ++
       ((settings.find? `_preamble).map (·.tex) |>.getD ""))),
-    ("glyphs", obj glyphs), ("declarations", toJson declarations)]
+    ("glyphs", obj glyphs), ("conventions", obj conventions),
+    ("notes", toJson (#[] : Array Json)),
+    ("declarations", toJson declarations)]
 
 def prettyDocument (title : String) : CommandElabM Json := do
   if (← get).messages.hasErrors then throwError "Fix the Lean errors before exporting a document"
   let env ← getEnv
   let selection := if curatedDocument.getState env then localEntries.getState env else entries.getState env
+  let items := if curatedDocument.getState env then localDocumentItems.getState env else documentItems.getState env
+  let ordered := items.filterMap fun item => match item with
+    | .inl entry => some entry.name
+    | .inr _ => none
+  unless items.isEmpty || ordered == selection.map (·.name) do
+    throwError "Document order disagrees with the selection; external selectors must use LeanPrint.addDocumentEntry"
+  let mut notes : Array Json := #[]
+  let mut beforeDeclaration := 0
+  for item in items do
+    match item with
+    | .inl _ => beforeDeclaration := beforeDeclaration + 1
+    | .inr note => notes := notes.push (obj [
+        ("beforeDeclaration", toJson beforeDeclaration),
+        ("text", str note.text), ("section", str note.sectionTitle)])
   -- A batch document explicitly presents its whole inventory as vocabulary,
   -- including names selected after an earlier entry captured its own scope.
-  liftTermElabM <| prettySelectedDocument title selection (selection.map (·.name))
+  let context := captureDocumentPresentationContext env
+  let output ← liftTermElabM <| prettySelectedDocument title selection
+    (selection.map (·.name)) (some context)
+  return output.setObjVal! "notes" (toJson notes)
 
 def exportPretty (path title : String) : CommandElabM Unit := do
   let output ← prettyDocument title

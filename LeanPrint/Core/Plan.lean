@@ -132,6 +132,14 @@ partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogic
       | .formula _ | .scope .. =>
         if header.kind == .existential then continuation := "such that"
       | _ => pure ()
+    -- Older exports can record both the continuation and its child heading.
+    -- They express the same introduction; keep one visible copy while the
+    -- sequence and every mathematical child remain unchanged.
+    if !assumption then
+      if let .group .sequence label children := child then
+        let repeated := (if header.kind == .existential then "such that " else "") ++ label.toLower
+        if children.size > 1 && !label.isEmpty && continuation == repeated then
+          child := .group .sequence "" children
     let compact := match child with | .formula _ => true | _ => false
     let join := match child with | .scope _ false .. => !assumption | _ => false
     return .scope (scopeLabel policy header bindings.size) assumption
@@ -342,6 +350,7 @@ inductive PlannedBlock where
   | formula (value : Formula)
   | literal (source : SourceSpan)
   | section (id title : String) (level : Nat) (children : Array PlannedBlock)
+  | editorialGroup (id title note : String) (children : Array PlannedBlock)
   | inclusion (id : String) (children : Array PlannedBlock)
   deriving Inhabited
 
@@ -353,6 +362,10 @@ private partial def blockJson (version : Nat) : PlannedBlock → Json
   | .section id title level children => Json.mkObj [
       ("kind", Lean.toJson "section"), ("id", Lean.toJson id), ("title", Lean.toJson title),
       ("level", Lean.toJson level), ("children", Json.arr (children.map (blockJson version)))]
+  | .editorialGroup id title note children => Json.mkObj [
+      ("kind", Lean.toJson "editorialGroup"), ("id", Lean.toJson id),
+      ("title", Lean.toJson title), ("note", Lean.toJson note),
+      ("children", Json.arr (children.map (blockJson version)))]
   | .inclusion id children => Json.mkObj [("kind", Lean.toJson "inclusion"), ("id", Lean.toJson id),
       ("children", Json.arr (children.map (blockJson version)))]
 
@@ -360,7 +373,8 @@ def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson 3 block
 
 partial def PlannedBlock.declarations : PlannedBlock → Array PlannedDeclaration
   | .declaration value => #[value]
-  | .section _ _ _ children | .inclusion _ children => children.flatMap PlannedBlock.declarations
+  | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
+    children.flatMap PlannedBlock.declarations
   | _ => #[]
 
 structure CoverageEntry where
@@ -502,6 +516,8 @@ partial def planBlock (input : Block) (policy : Policy) (path : String := "block
   | .literal source => .literal source
   | .section id title level children => .section id title level
       (children.mapIdx fun i child => planBlock child policy s!"{path}/section/{i}")
+  | .editorialGroup id title note children => .editorialGroup id title note
+      (children.mapIdx fun i child => planBlock child policy s!"{path}/group/{i}")
   | .inclusion id children => .inclusion id
       (children.mapIdx fun i child => planBlock child policy s!"{path}/inclusion/{i}")
 
@@ -560,12 +576,17 @@ private partial def validateBlockPresentation : PlannedBlock → Except String U
   | .declaration decl => (validateDeclarationPresentation decl).mapError
       (fun message => s!"{decl.original.id}: {message}")
   | .formula formula => validateFormulaPresentation formula
-  | .section _ _ _ children | .inclusion _ children => children.forM validateBlockPresentation
+  | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
+    children.forM validateBlockPresentation
   | .paragraph _ | .literal _ => pure ()
 
 /-- Audit the selected-plan inventory against the actual emitted plan, without
 reconstructing or changing any mathematical presentation choices. -/
 def validatePlannedDocument (doc : PlannedDocument) : Except String Unit := do
+  let .obj glyphs := doc.assets.glyphs | throw "Invalid glyph asset map"
+  for (key, value) in glyphs.toList do
+    unless key.toList.length == 1 && (value.getStr?).isOk do
+      throw s!"Invalid mathematical glyph: {key}"
   doc.blocks.forM validateBlockPresentation
   validateOccurrences doc
   validateCoverage doc.coverage

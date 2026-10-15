@@ -163,14 +163,16 @@ def run_lean_fixture(row: dict, timeout: int) -> dict:
 
 
 EXPECTED_OLD_DIAGNOSTICS = {
-    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times"],
+    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times",
+                                          "Expected has finite support", "Expected otherwise"],
     "AnalysisRelations.lean": ["Expected derivative }v", "Expected (-\\infty,1)"],
     "BasicStructures.lean": ["Application type mismatch", "elaboration function for `Mathlib.Tactic.superscriptTerm`", "Expected C_b"],
     "ClassicalAnalysis.lean": ["Expected \\int_{2}^{1}", "Expected [\\min(2,1),\\max(2,1)]"],
     "ExplicitTypes.lean": ["Expected 0_{(\\mathbb{N})}", "Expected \\mapsto n",
                             "Expected \\mapsto x + 1"],
     "FormulaGrouping.lean": ["Expected [0,1)", "Expected [0,1]"],
-    "LinearConstructions.lean": ["Expected \\operatorname{inv}_{\\mathrm{or}\\,0}(0_"],
+    "LinearConstructions.lean": ["Expected 1,2,3",
+                                 "Expected \\operatorname{inv}_{\\mathrm{or}\\,0}(0_"],
     "QuantifiedBounds.lean": ["Assumption consumer was not given its scoped condition",
                               "Nested quantified assumption lost its canonical tree"],
     "Records.lean": ["Expected PrintUnsupported"],
@@ -454,9 +456,9 @@ def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
 
 
 def native_pagination_port(timeout: int, seed_fresh: bool) -> dict:
-    """Exercise two separate, measured section-heading pagination regressions."""
+    """Exercise all four measured heading and page-mark regressions."""
     return native_unittest_port(timeout, seed_fresh, "test_native_pagination.py",
-                                "tests.test_native_pagination.NativePaginationTests", 2,
+                                "tests.test_native_pagination.NativePaginationTests", 4,
                                 "corpus-python-native-pagination.log")
 
 

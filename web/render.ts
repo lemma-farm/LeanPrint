@@ -37,7 +37,8 @@ function safeHref(value: string): string {
 /** Encode only vetted structured fragments; no source TeX annotation parsing. */
 export function referenceTex(fragments: any[],
   resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined,
-  context: NavigationContext = {}): {tex: string; plain: string; ids: Set<string>;
+  context: NavigationContext = {}, projectText: (tex: string) => string = tex => tex):
+  {tex: string; plain: string; ids: Set<string>;
     markers: Map<string, string>; hasStop: boolean; hrefs: Set<string>} {
   const ids = new Set<string>();
   const markers = new Map<string, string>();
@@ -87,7 +88,8 @@ export function referenceTex(fragments: any[],
     let tex = '', plain = '';
     for (const item of items) {
       if (item?.kind === 'text' && typeof item.tex === 'string') {
-        tex += ownerHref && linkableText.test(item.tex) ? link(ownerHref, item.tex) : item.tex;
+        const shown = projectText(item.tex);
+        tex += ownerHref && linkableText.test(item.tex) ? link(ownerHref, shown) : shown;
         plain += item.tex;
       } else if (item?.kind === 'reference' && Array.isArray(item.children)) {
         const id = item.target?.id;
@@ -134,6 +136,32 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       throw new RenderError(`Untrusted HTML annotation in KaTeX macro ${name}`);
     validMacros[name] = value;
   }
+  const glyphs = plan.assets?.glyphs ?? {};
+  const registeredGlyphs = new Map<string, string>();
+  for (const [name, value] of Object.entries(glyphs as Record<string, string>)) {
+    if (HTML_ANNOTATION.test(value))
+      throw new RenderError(`Untrusted HTML annotation in mathematical glyph ${name}`);
+    registeredGlyphs.set(name, value);
+  }
+  const mathGlyphs = (tex: string): string => {
+    const chars = Array.from(tex);
+    const pieces: string[] = [];
+    for (let i = 0; i < chars.length; i++) {
+      const char = chars[i];
+      if (char === '\\' && i + 1 < chars.length) {
+        pieces.push(char);
+        const next = chars[++i];
+        pieces.push(next);
+        if (/^[A-Za-z]$/.test(next)) {
+          while (i + 1 < chars.length && /^[A-Za-z]$/.test(chars[i + 1]))
+            pieces.push(chars[++i]);
+        }
+      } else {
+        pieces.push(registeredGlyphs.get(char) ?? char);
+      }
+    }
+    return pieces.join('');
+  };
   const trace: TraceEvent[] = [];
   let currentMacros = validMacros;
   let currentDeclaration: {id: string; occurrenceKey: string} | null = null;
@@ -168,10 +196,10 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       }
       // KaTeX mutates its macro dictionary while expanding; scope every formula.
       const reference = hasFragments && (options.interactiveReferences || options.resolveLink)
-        ? referenceTex(part.fragments, options.resolveLink, context) : null;
+        ? referenceTex(part.fragments, options.resolveLink, context, mathGlyphs) : null;
       if (reference && reference.plain !== partTex)
         throw new RenderError(`Reference fragments do not match formula TeX at ${path}`);
-      const rendered = options.renderMath(reference?.tex ?? partTex, partDisplay, {...currentMacros},
+      const rendered = options.renderMath(reference?.tex ?? mathGlyphs(partTex), partDisplay, {...currentMacros},
         reference?.ids, reference?.hasStop, reference?.hrefs, reference?.markers);
       return fragments ? `<${tag} class="math-with-fragments"${fragments}${contextAttribute}>${rendered}</${tag}>` : rendered;
     };
@@ -185,7 +213,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       if (part.startsWith('`')) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
       const display = part.startsWith('$$');
       const tex = part.slice(display ? 2 : 1, display ? -2 : -1);
-      return options.renderMath(tex, display, {...currentMacros});
+      return options.renderMath(mathGlyphs(tex), display, {...currentMacros});
     }).join('');
   };
   const logical = (node: any, path: string, inline = false): string => {
@@ -233,7 +261,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     const doc = selected.description ? `<p class="field-doc">${prose(selected.description)}</p>` : '';
     return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}">${heading}${doc}<div class="field-body">${logical(value.body, `${path}/body`, value.inlineCandidate === true)}</div></section>`;
   };
-  const declaration = (d: any, path: string): string => {
+  const declaration = (d: any, path: string, grouped = false): string => {
     declarationCount++;
     const occurrenceKey = d.occurrenceKey ?? d.id;
     currentDeclaration = {id: d.id, occurrenceKey};
@@ -280,15 +308,19 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       : d.leanType ? `<details class="lean-source"><summary>Lean type</summary><pre>${escapeHtml(d.leanType)}</pre></details>` : '';
     currentMacros = validMacros;
     currentDeclaration = null;
-    return `<section class="leanprint-declaration" id="decl-${escapeHtml(occurrenceKey)}" data-declaration-id="${escapeHtml(d.id)}" data-occurrence-key="${escapeHtml(occurrenceKey)}"><div class="declaration-heading"><div class="declaration-kind">${escapeHtml(d.kind)}${d.hasSorry ? ' · contains a proof placeholder' : ''}</div><h2>${escapeHtml(d.title)}</h2></div>${doc}${signature}${body}${source}</section>`;
+    const heading = grouped
+      ? `<div class="declaration-heading grouped"><span class="declaration-kind">Lean ${escapeHtml(d.id.split('.').at(-1) ?? d.id)}</span></div>`
+      : `<div class="declaration-heading"><div class="declaration-kind">${escapeHtml(d.kind)}${d.hasSorry ? ' · contains a proof placeholder' : ''}</div><h2>${escapeHtml(d.title)}</h2></div>`;
+    return `<section class="leanprint-declaration${grouped ? ' grouped' : ''}" id="decl-${escapeHtml(occurrenceKey)}" data-declaration-id="${escapeHtml(d.id)}" data-occurrence-key="${escapeHtml(occurrenceKey)}">${heading}${doc}${signature}${body}${source}</section>`;
   };
-  const block = (value: any, path: string): string => {
+  const block = (value: any, path: string, grouped = false): string => {
     switch (value?.kind) {
-      case 'declaration': return declaration(value.value, `${path}/declaration`);
+      case 'declaration': return declaration(value.value, `${path}/declaration`, grouped);
       case 'section': {
         const level = Math.min(6, Math.max(1, value.level + 1));
         return `<section class="document-section" id="${escapeHtml(value.id)}"><h${level}>${escapeHtml(value.title)}</h${level}>${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`)).join('')}</section>`;
       }
+      case 'editorialGroup': return `<section class="editorial-group" data-group-id="${escapeHtml(value.id)}"><h3>${escapeHtml(value.title)}</h3>${value.note ? `<p class="section-prose">${prose(value.note)}</p>` : ''}${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`, true)).join('')}</section>`;
       case 'inclusion': return `<section class="document-inclusion" data-inclusion-id="${escapeHtml(value.id)}">${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`)).join('')}</section>`;
       case 'paragraph': return `<p class="section-prose">${prose(value.text)}</p>`;
       case 'formula': return `<div class="formula">${math(value.expr, true, `${path}/expr`)}</div>`;
@@ -304,7 +336,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
   return {html, trace};
 }
 
-const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-document h1,.declaration-heading h2{overflow-wrap:anywhere}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field>h3{color:#1565a9;font-family:system-ui,sans-serif;font-weight:400;font-size:1em;margin:.3rem 0}.structure-field.field-inline{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:0 1 auto;min-width:0}.structure-field.field-inline>.field-doc{flex-basis:100%}.structure-field.field-inline>.field-body>.formula .katex-display{display:inline-block;margin:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;
+const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0;background:#fff}.leanprint-document{max-width:70rem;margin:auto;padding:2rem}.leanprint-document h1,.declaration-heading h2{overflow-wrap:anywhere}.leanprint-declaration{margin:1.5rem 0;padding:.5rem 0;border-top:1px solid #d6d6dc}.editorial-group{margin:1.5rem 0}.editorial-group>h3{font-size:1.2em;margin:0 0 .4rem}.editorial-group>.leanprint-declaration.grouped{margin:.6rem 0;border-top:0}.declaration-kind,.logic-label,.means{color:#696970;font-size:.9em}.declaration-heading h2{margin:.2rem 0}.logic-scope,.logic-assumption{border-left:1px solid #d6d6dc;margin:.5rem 0;padding-left:.8rem}.logic-scope .logic-scope,.logic-scope .logic-assumption,.logic-assumption .logic-scope,.logic-assumption .logic-assumption{border-left:0;padding-left:0}.logic-binders{margin:.4rem 0}.logic-body{padding-left:.25rem}.assumption-premises{padding-left:.25rem}.logic-assumption>.logic-continuation{margin:.35rem 0;color:#696970}.logic-scope.compact-body{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.compact-body>.logic-body{min-width:0;flex:1 1 auto}.logic-scope.compact-body>.logic-body>.formula .katex-display{display:inline-block;margin:0}.logic-scope.joined-scope{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:.6rem}.logic-scope.joined-scope>.logic-body,.logic-scope.joined-scope>.logic-body>.logic-scope,.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body{display:contents}.logic-scope.joined-scope .logic-binders{margin:.1rem 0}.logic-scope.joined-scope .formula{min-width:0}.logic-scope.joined-scope .formula .katex-display{display:inline-block;margin:0}.logic-branches{padding-left:1.4rem}.logic-branch{margin:.4rem 0}.formula{overflow-x:auto}.formula .katex-display{text-align:left;margin:.3rem 0}.equation-parts{display:flex;align-items:baseline;gap:.4em;flex-wrap:wrap}.declaration-context{display:flex;gap:.5rem 1rem;flex-wrap:wrap}.structure-field{padding:.5rem 0;border-top:1px solid #d6d6dc}.structure-field>h3{color:#1565a9;font-family:system-ui,sans-serif;font-weight:400;font-size:1em;margin:.3rem 0}.structure-field.field-inline{display:flex;gap:.6rem;align-items:baseline;flex-wrap:wrap}.structure-field.field-inline>.field-body{flex:0 1 auto;min-width:0}.structure-field.field-inline>.field-doc{flex-basis:100%}.structure-field.field-inline>.field-body>.formula .katex-display{display:inline-block;margin:0}.structure-parent{background:#f8f8f9;padding:.6rem;margin:.5rem 0}.lean-fallback{white-space:pre-wrap}.lean-source pre,.notation-source{overflow:auto;white-space:pre-wrap}`;
 
 // A flex row's min-content width can otherwise pull deeply nested mathematics
 // beyond the page. Keep that content inside a horizontally scrollable owner.

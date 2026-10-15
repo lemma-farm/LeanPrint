@@ -222,6 +222,9 @@ inductive Block where
   | formula (value : Formula)
   | literal (source : SourceSpan)
   | section (id title : String) (level : Nat) (children : Array Block)
+  /-- Editorial grouping of complete declarations. Its heading makes no
+  assertion about the mathematical relation between its members. -/
+  | editorialGroup (id title note : String) (children : Array Block)
   | inclusion (id : String) (children : Array Block)
   deriving Inhabited, ToJson, FromJson
 

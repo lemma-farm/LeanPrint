@@ -96,10 +96,10 @@ private def breakableSource (source : String) : String := Id.run do
     previousTokenChar := !whitespace
   return output
 
-private def part (_glyphs : Json) : LeanPrintVerso.Generic.PartView → Except String TeX
+private def part (glyphs : Json) : LeanPrintVerso.Generic.PartView → Except String TeX
   | .math tex => do
     let tex ← checkedMath tex
-    return seq #[.raw "\\(", .raw tex, .raw "\\)"]
+    return seq #[.raw "\\(", .raw (Prose.mathGlyphs glyphs tex), .raw "\\)"]
   | .fallback lean =>
     return cmd "texttt" #[.raw (breakableSource lean)]
 
@@ -139,7 +139,7 @@ private def formulaDisplay (glyphs : Json) (f : Formula) (path : String) : Rende
     let tex ← match checkedMath tex with
       | .ok value => pure value
       | .error message => throw message
-    return line <| cmd "PrintDisplay" #[.raw tex]
+    return line <| cmd "PrintDisplay" #[.raw (Prose.mathGlyphs glyphs tex)]
   | .single (.fallback _) | .splitEquation .. =>
     return row glyphs "" (← formulaInline glyphs f path false)
 
@@ -151,7 +151,7 @@ private def formulaItem (glyphs : Json) (f : Formula) (path : String) : RenderM 
     let tex ← match checkedMath tex with
       | .ok value => pure value
       | .error message => throw message
-    return seq #[.raw "\\(\\displaystyle ", .raw tex, .raw "\\)"]
+    return seq #[.raw "\\(\\displaystyle ", .raw (Prose.mathGlyphs glyphs tex), .raw "\\)"]
   | .single (.fallback _) | .splitEquation .. =>
     return ← formulaInline glyphs f path false
 
@@ -180,6 +180,11 @@ private structure RenderedLogical where
 private def measured (candidate fitted expanded : TeX) : TeX :=
   cmd "PrintMeasured" #[candidate, fitted, expanded]
 
+/-- A list item owns its marker on the first line. A tall but width-fitting
+formula stays on that line; TeX then sizes the line from its actual box. -/
+private def measuredItem (candidate fitted expanded : TeX) : TeX :=
+  cmd "PrintMeasuredItem" #[candidate, fitted, expanded]
+
 private def inlineScopeHead (glyphs : Json) (label : String)
     (bindings : TeX) (continuation : String) : TeX :=
   seq #[logicalLabel glyphs label, .raw "\\enspace ", bindings,
@@ -194,7 +199,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let inline ← formulaInline glyphs f (path ++ "/expr") false
     let itemFormula ← formulaItem glyphs f (path ++ "/expr")
     let block := if f.equation.isSome then rendered else logicalRow glyphs "" rendered
-    let item := line <| measured itemFormula
+    let item := line <| measuredItem itemFormula
       (logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
     return ⟨block, some inline, some item, none⟩
   | .letBindings label bindings body =>
@@ -317,7 +322,10 @@ private def field (options : Options) (glyphs : Json) (value : PlannedField)
         measured candidate fitted expanded
       else expanded
     else expanded
-  return line <| cmd "KeepIfFits" #[shown]
+  -- The boundary belongs to the field, so a page break cannot strand it
+  -- above the next field's caption or first mathematical line.
+  return line <| cmd "KeepIfFits"
+    #[seq #[line <| cmd "PrintFieldBoundary" #[], shown]]
 
 private def labelHex (value : String) : String := Id.run do
   let digits := "0123456789abcdef".toList.toArray
@@ -357,7 +365,7 @@ private def shortName (name : String) : String :=
   (name.splitOn ".").getLast!
 
 private def declaration (options : Options) (glyphs : Json) (value : PlannedDeclaration)
-    (number : Nat) (path : String) : RenderM TeX := do
+    (number : Nat) (path : String) (grouped : Bool := false) : RenderM TeX := do
   let key := value.occurrenceKey
   let anchor := declarationAnchor value options
   if (← get).declarationAnchors.contains anchor then
@@ -366,9 +374,11 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
   record <| obj [("kind", toJson "declaration"), ("path", toJson path),
     ("id", toJson value.original.id), ("occurrenceKey", toJson key)]
   let numberText := if number < 10 then "0" ++ toString number else toString number
-  let mut output : Array TeX := #[
-    line <| cmd "PrintHeading" #[.raw numberText, escapedText glyphs value.original.title],
-    line <| anchorLabel (declarationLabel value options) options]
+  let mut output : Array TeX := #[]
+  unless grouped do
+    output := output.push <| line <| cmd "PrintHeading"
+      #[.raw numberText, escapedText glyphs value.original.title]
+  output := output.push <| line <| anchorLabel (declarationLabel value options) options
   if !value.original.doc.isEmpty then
     output := output.push <| line <| cmd "PrintComment" #[prose glyphs value.original.doc]
   output := output.push <| line <| cmd "PrintIdentity"
@@ -433,7 +443,8 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
   return line <| cmd "KeepIfFits" #[seq output]
 
 private partial def blocks (options : Options) (glyphs : Json) (items : Array PlannedBlock)
-    (basePath : String) (leadingHeadings : Array TeX := #[]) : RenderM TeX := do
+    (basePath : String) (leadingHeadings : Array TeX := #[])
+    (grouped : Bool := false) : RenderM TeX := do
   let mut output : Array TeX := #[]
   let mut pending := leadingHeadings
   for i in [:items.size] do
@@ -446,7 +457,7 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
       -- A requested page break belongs before the section title too.
       if value.original.newPage && number > 1 then
         output := output.push (.raw "\\clearpage\n")
-      let rendered ← declaration options glyphs value number (path ++ "/declaration")
+      let rendered ← declaration options glyphs value number (path ++ "/declaration") grouped
       if pending.isEmpty then
         output := output.push rendered
       else
@@ -484,6 +495,14 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
       -- a long section must remain free to cross pages.
       output := output.push (← blocks options glyphs children (path ++ "/child") (pending.push heading))
       pending := #[]
+    | .editorialGroup _ title note children =>
+      let first := (← get).declarations + 1
+      let last := first + children.size - 1
+      let heading := line <| cmd "PrintHeading" #[.raw s!"{first}--{last}", escapedText glyphs title]
+      let headings := if note.isEmpty then pending.push heading else
+        (pending.push heading).push (line <| cmd "PrintComment" #[prose glyphs note])
+      output := output.push (← blocks options glyphs children (path ++ "/child") headings true)
+      pending := #[]
     | .inclusion _ children =>
       output := output.push (← blocks options glyphs children (path ++ "/child") pending)
       pending := #[]
@@ -507,7 +526,9 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \ifdim\wd\PrintInlineBox<\linewidth
     \ifdim\dimexpr\ht\PrintInlineBox+\dp\PrintInlineBox\relax<2\baselineskip #2\else #3\fi
   \else #3\fi}
-\newcommand{\PrintFieldInline}[1]{\par\addvspace{6pt}\noindent #1\par}
+\newcommand{\PrintMeasuredItem}[3]{\sbox{\PrintInlineBox}{#1}%
+  \ifdim\wd\PrintInlineBox<\linewidth #2\else #3\fi}
+\newcommand{\PrintFieldInline}[1]{\par\addvspace{3pt}\noindent #1\par}
 \newcommand{\PrintConditionGap}{\par\addvspace{6pt}}
 % A planned definition label belongs to the first visible body row. Keeping
 % the pending label local makes measuring an alternative side-effect free.
@@ -557,7 +578,7 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
     \fi
     \begingroup\raggedright\PrintBodyLabel{#1}{#2}#3\par\endgroup
   \else
-    \par\addvspace{3pt}\nointerlineskip\noindent
+    \par\addvspace{3pt}\noindent
     \ifx\PrintPendingMargin\empty
       \ifnum#1=0 \PrintGutter{#2}\fi
       \begingroup\raggedright
@@ -572,7 +593,8 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \makeatother
 % An explicit document asset may provide its own PrintDisplay.
 \providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\par\noindent\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}
-\newcommand{\PrintFieldCaption}[1]{\par\addvspace{7pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
+\newcommand{\PrintFieldBoundary}{\par\addvspace{5pt}\Needspace{3\baselineskip}{\color{rule}\hrule height .35pt}\nobreak\vspace{3pt}}
+\newcommand{\PrintFieldCaption}[1]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
 \newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}
 \newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}
@@ -582,11 +604,13 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \makeatletter
 \newcommand{\PrintScopeNeedspace}{\if@inlabel\else\ifnum\PrintScopeDepth=0\Needspace{4\baselineskip}\fi\fi}
 \makeatother
-% Only the outer scope needs a breakable frame; nested scopes use lists.
+% Only the outer scope needs a breakable frame. Logical nesting stays in the
+% plan, but repeated quantifiers/antecedents do not consume another column of
+% page width; actual alternatives still indent through PrintConditions.
 \newenvironment{PrintScope}{%
   \ifnum\PrintScopeDepth>0
     \def\PrintCloseScope{\end{list}}%
-    \begin{list}{}{\setlength{\leftmargin}{6.7pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0pt}}\item\relax
+    \begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0pt}}\item\relax
   \else
     \def\PrintCloseScope{\end{PrintScopeFrame}}%
     \begin{PrintScopeFrame}%
@@ -601,7 +625,6 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 The host includes `document.assets.texPreamble` and the component style in its
 preamble, and inserts `body` inside its own document environment. -/
 def renderWithTrace (document : PlannedDocument) (options : Options := {}) : Except String Result := do
-  let .obj _ := document.assets.glyphs | throw "Invalid glyph asset map"
   validatePlannedDocument document
   let (body, state) ← (blocks options document.assets.glyphs document.blocks "block").run {
     declarations := options.declarationOffset, sections := options.sectionOffset }

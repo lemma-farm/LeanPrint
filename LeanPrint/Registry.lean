@@ -26,6 +26,9 @@ structure View where
   tex : String
   parameterNames : Array (Nat × String) := #[]
   arity : Nat := 0
+  /-- Telescope positions chosen by the annotation, including explicitly
+  requested implicit data. Absent for older rules using visible arguments. -/
+  templateArguments : Option (Array Nat) := none
   precedence : Nat := 1024
   deriving Inhabited, Repr
 
@@ -191,13 +194,18 @@ initialize texNotation : ParametricAttribute View ← registerPresentationAttrib
   getParam := fun decl stx => do
     let `(attr| tex_notation $value:str $[(prec := $prec:num)]?) := stx
       | throwError "Expected tex_notation followed by a template"
-    let names ← MetaM.run' <| forallTelescope (← getConstInfo decl).type fun xs _ => do
+    let selected ← MetaM.run' <| forallTelescope (← getConstInfo decl).type fun xs _ => do
       let mut names := #[]
-      for x in xs do
+      for x in xs, index in [:xs.size] do
         let d ← x.fvarId!.getDecl
-        if d.binderInfo.isExplicit && !(← isProp d.type) then
-          names := names.push d.userName.simpMacroScopes.toString
+        let name := d.userName.simpMacroScopes.toString
+        let requested := (value.getString.splitOn ("@" ++ name ++ "@")).length > 1
+        if (d.binderInfo.isExplicit || requested) && !d.binderInfo.isInstImplicit && !(← isProp d.type) then
+          if names.any (fun (_, previous) => previous == name) then
+            throwError "Ambiguous parameter name '{name}' in notation for {decl}"
+          names := names.push (index, name)
       return names
+    let names := selected.map (·.2)
     let mut tex := value.getString
     for i in [:names.size] do
       let token := "@" ++ names[i]! ++ "@"
@@ -207,7 +215,13 @@ initialize texNotation : ParametricAttribute View ← registerPresentationAttrib
     if tex.contains '@' then throwError "Unknown parameter in notation for {decl}"
     for i in [:names.size] do
       tex := tex.replace ("#LEANPRINT" ++ toString i ++ "#") s!"@{i}@"
-    return {kind := "template", tex, arity := names.size, precedence := prec.map (·.getNat) |>.getD 1024}
+    return {
+      kind := "template"
+      tex := tex
+      arity := names.size
+      templateArguments := some (selected.map (·.1))
+      precedence := prec.map (·.getNat) |>.getD 1024
+    }
 }
 
 def lookup (n : Name) : CoreM (Option View) := do
@@ -458,6 +472,14 @@ elab "print_preamble " tex:str : command =>
 elab "print_glyph " char:str " := " tex:str : command =>
   addView (`glyph ++ Name.mkSimple char.getString) {kind := "glyph", tex := tex.getString}
 
+/-- An authored explanation attached to the first visible use of a TeX
+notation. The trigger is presentation text, not a Lean declaration identity. -/
+elab "print_convention " trigger:str " := " explanation:str : command => do
+  if trigger.getString.isEmpty then
+    throwError "A notation convention needs a nonempty trigger"
+  addView (`convention ++ Name.mkSimple trigger.getString)
+    {kind := "convention", tex := explanation.getString}
+
 elab "print_html_macro " macroName:str " := " replacement:str : command =>
   addView (`htmlMacro ++ Name.mkSimple macroName.getString)
     {kind := "htmlMacro", tex := replacement.getString}
@@ -552,6 +574,14 @@ private def captureAttributeMap (attr : ParametricAttribute View)
   for (name, view) in attr.ext.getState env |>.2 do
     result := result.insert name view
   return result
+
+/-- Global declaration annotations visible at the end of a document. Unlike a
+selection-time profile, this deliberately includes annotations registered
+after an earlier `#render`. The host chooses which context it wants. -/
+def captureDocumentAttributes (env : Environment) : AttributeSnapshot := {
+  names := captureAttributeMap texName env
+  notations := captureAttributeMap texNotation env
+}
 
 /-- Portable selection-time profile state. Callback code remains in ordinary
 Lean declarations; snapshots contain only names, priorities and annotation data. -/

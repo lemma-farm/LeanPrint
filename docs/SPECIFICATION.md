@@ -27,6 +27,7 @@ Preserve or explicitly migrate the existing native APIs with tested compatibilit
 - `@[tex]` and `@[tex "Title"]` select a declaration without supplying a replacement mathematical statement.
 - `@[tex_name ...]`, declaration-local displayed parameter names, `@[tex_notation ...]`, and native notation `@[renders_as ...]` control display with operand completeness and scope checks.
 - `#render Existing.declaration as "Title"` selects an imported declaration without copying or editing its owner. Selection order belongs to the document, not the imported module.
+- `#render_note` inserts authored prose in selection order; `#render_group` gives a contiguous set of checked declarations one editorial heading while retaining each declaration's identity, references and source. A group is not a claim that its members are mathematically equivalent.
 - `#export_document pretty ...` selects the polished presentation. Bare/default export and `reference` retain literal source behavior. The new typed-plan export is versioned separately; migration cannot silently reinterpret schema 2.
 - Structure field annotations, registered reversible coordinate views, local unpacking, inherited fields, HTML macro requirements and section organization remain available through reusable mechanisms.
 
@@ -88,6 +89,8 @@ Core references use portable identifiers and data. LSP/ProofWidgets RPC referenc
 Preserve function applications, binders and restrictions, implication/conjunction/disjunction/equivalence structure, local definitions, structure fields and inherited conditions. Every display abbreviation retains references to all original members and dependencies. A presentation can include trusted TeX leaves as an explicitly limited expression-rendering boundary, but surrounding logical meaning is typed; TeX is not reparsed into semantics.
 
 A declaration records its kind, owner, displayed title/name, parameters, body/statement, comments, fields and proof-status metadata when available. A document records selection/order, sections, styles, assets, diagnostics and coverage. A plan records the chosen shared interpretation plus alternative legal layouts and semantic break opportunities. Layout alternatives must render the same mathematical content.
+
+Selection-time scoped notation and active instances remain attached to an occurrence. A complete paper may additionally use a separately captured final global annotation/view context, which the host can reuse for singleton and batch rendering. An incremental host's captured context is immutable until that host explicitly replaces it. Authored notes and convention explanations are document blocks, never inferred mathematical declarations.
 
 ### Serialization and validation
 

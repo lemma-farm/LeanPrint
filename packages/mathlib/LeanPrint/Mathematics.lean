@@ -301,11 +301,18 @@ where
   if let some tex := (inheritedNames.getState (← getEnv))[mkAppN f raw]? then
     return atom tex
   let .const n _ := f | failure
+  let visible ← explicitArgs raw ks
   if let some value ← unnamedTypeAbbreviation? (mkAppN f raw) then
     return ← latexPP value
   if let some v ← lookup n then
     if v.kind == "template" then
-      let a ← explicitArgs raw ks
+      if let some positions := v.templateArguments then
+        if positions.any (· ≥ raw.size) then
+          return ← latexPP (← etaExpand (mkAppN f raw))
+        -- A template may select an implicit data operand, but it must still
+        -- account for every visible argument of an overapplication.
+        guard ((positions.filter fun i => (ks[i]?).any (·.bInfo.isExplicit)).size == visible.size)
+      let a := v.templateArguments.map (fun positions => positions.map (raw[·]!)) |>.getD visible
       -- A partially applied definition is still a function. Show its remaining
       -- binders instead of reverting to an unrelated literal declaration name.
       if a.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
@@ -1356,6 +1363,7 @@ end MathPresentation
 
 print_glyph "×" := "\\ensuremath{\\times}"
 print_glyph "√" := "\\ensuremath{\\surd}"
+print_glyph "ū" := "\\ensuremath{\\bar{u}}"
 
 -- HTML math is already in math mode. Keep the same author-facing templates.
 print_html_macro "\\ensuremath" := "#1"

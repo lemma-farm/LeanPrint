@@ -35,6 +35,10 @@ PINS = {
 # New typed ingress/output shapes replace only the archived assertion boundary.
 # The mathematical expression on each line remains the exact captured source.
 MANUAL = {
+    "tests/LinearConstructions.lean": [
+        (14, 'contains "1,2,3"', r'contains r"1,\allowbreak 2,\allowbreak 3"',
+         "retain the three authored vector coordinates while permitting a line break at each boundary"),
+    ],
     "tests/AnalysisRelations.lean": [
         (33, 'derivative }v', r'derivative }\\allowbreak\\;v',
          "retain the same derivative variable after the reviewed discretionary line break"),
@@ -46,6 +50,17 @@ MANUAL = {
          'elabTerm t none', "retain the exact mathematical expression supplied to the source-backed command"),
         (103, '\n', '#repair_bounded_source (∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ x : ℝ, t < x)\n\n',
          "invoke source-backed presentation check on the frozen bounded expression"),
+        (110, 'contains "has finite support"', r'contains r"\sum^{\mathrm{fin}}"',
+         "check the compact total finite-support sum notation in the mathematical expression"),
+        (111, '#repair_render (fun f : ℕ → ℝ => finsum f) contains "otherwise"',
+         '''run_cmd do
+  let conventions := (LeanPrint.views.getState (← getEnv)).toList
+  unless conventions.any (fun (name, view) =>
+      name.getString! == r"\sum^{\mathrm{fin}}" && view.kind == "convention" &&
+      (view.tex.splitOn "finite support").length > 1 &&
+      (view.tex.splitOn "zero").length > 1) do
+    throwError "Finite-support sum lost its zero-on-infinite-support convention"''',
+         "keep the hidden case split explicit in the registered first-use explanation"),
     ],
     "tests/BasicStructures.lean": [
         (114, 'Pi.single i (1 : ℝ) j', 'Pi.single (M := fun _ : Fin 4 => ℝ) i (1 : ℝ) j',

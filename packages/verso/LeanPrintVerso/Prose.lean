@@ -38,6 +38,32 @@ def escapeChar (glyphs : Json) (char : Char) : String :=
 def text (glyphs : Json) (value : String) : TeX :=
   .raw <| String.join (value.toList.map (escapeChar glyphs))
 
+/-- Project literal glyphs inside math without rewriting TeX control words.
+The same asset is used by checked formulas and explicitly authored prose math. -/
+def mathGlyphs (glyphs : Json) (tex : String) : String := Id.run do
+  let chars := tex.toList.toArray
+  let mut pieces : Array String := #[]
+  let mut i := 0
+  while i < chars.size do
+    let char := chars[i]!
+    if char == '\\' then
+      pieces := pieces.push (String.singleton char)
+      i := i + 1
+      if i < chars.size then
+        let next := chars[i]!
+        if next.isAlpha && next.toNat < 128 then
+          while i < chars.size && chars[i]!.isAlpha && chars[i]!.toNat < 128 do
+            pieces := pieces.push (String.singleton chars[i]!)
+            i := i + 1
+        else
+          pieces := pieces.push (String.singleton next)
+          i := i + 1
+    else
+      let key := String.singleton char
+      pieces := pieces.push ((glyphs.getObjValAs? String key).toOption.getD key)
+      i := i + 1
+  return String.join pieces.toList
+
 /-- Identifier breakpoints never alter spelling or split a TeX escape. No
 glyph substitutions apply to literal code or Lean identifiers. -/
 def identifier (value : String) : TeX := .raw <| Id.run do
@@ -115,6 +141,6 @@ def render (glyphs : Json) (value : String) : TeX := .seq <| (parse value).map f
   | .code value => code value
   | .math value display =>
     let delimiter := if display then "$$" else "$"
-    .raw (delimiter ++ value ++ delimiter)
+    .raw (delimiter ++ mathGlyphs glyphs value ++ delimiter)
 
 end LeanPrintVerso.Prose

@@ -173,6 +173,14 @@ private partial def partWith {g : _root_.Verso.Doc.Genre}
     | .section _ subTitle _ children =>
       sawSubpart := true
       subParts := subParts.push (← partWith mkInline mkBlock subTitle children)
+    | .editorialGroup _ heading note children =>
+      if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
+      content := content.push (.para #[.bold #[.text heading]])
+      if !note.isEmpty then content := content.push (textBlock note)
+      for child in children do
+        let .declaration decl := child
+          | throw "Editorial groups contain declarations only"
+        content := content ++ declarationBlocksWith mkInline mkBlock decl
     | .declaration d =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
       content := content ++ declarationBlocksWith mkInline mkBlock d
@@ -212,6 +220,10 @@ private partial def flatBlocksWith {g : _root_.Verso.Doc.Genre}
   | items => items.flatMap fun
     | .section _ title _ children =>
         #[.para #[.bold #[.text title]]] ++ flatBlocksWith mkInline mkBlock children
+    | .editorialGroup _ title note children =>
+        #[.para #[.bold #[.text title]]] ++
+          (if note.isEmpty then #[] else #[textBlock note]) ++
+          flatBlocksWith mkInline mkBlock children
     | .declaration d => declarationBlocksWith mkInline mkBlock d
     | .paragraph s => #[textBlock s]
     | .formula f => #[mkBlock f]

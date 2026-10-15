@@ -58,7 +58,11 @@ change. Use `capturePresentationContextFrom environment options vocabulary` at
 an existing host snapshot. For documents with different authored notation
 scopes, retain the appropriate context per occurrence while supplying the same
 document vocabulary. The legacy batch exporter still preserves each entry's
-captured scope and explicitly supplies its full inventory as vocabulary.
+captured scope and explicitly supplies its full inventory as vocabulary. It
+also applies a separately captured final global document style, so a later
+global annotation can affect a paper without mutating an earlier incremental
+request. Hosts using that legacy API can supply the same
+`DocumentPresentationContext` to singleton and batch selections.
 
 Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
 snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
