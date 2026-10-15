@@ -1,0 +1,18 @@
+[
+  {"name":"v2-editorial-legacy-preserved", "base":"valid-v2.json", "valid":true, "operations":[]},
+  {"name":"valid-v3-introduction", "base":"valid-v3.json", "valid":true, "operations":[]},
+  {"name":"valid-v3-field-presentation", "base":"valid-v3-fields.json", "valid":true, "operations":[]},
+  {"name":"v3-missing-introduction", "base":"valid-v3.json", "valid":false, "operations":[{"delete":"/blocks/0/value/introduction"}]},
+  {"name":"v3-null-introduction", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction", "value":null}]},
+  {"name":"v3-missing-introduction-signature", "base":"valid-v3.json", "valid":false, "operations":[{"delete":"/blocks/0/value/introduction/signature"}]},
+  {"name":"v3-unknown-introduction-field", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/unknown", "value":""}]},
+  {"name":"v3-wrong-introduction-label-type", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/label", "value":false}]},
+  {"name":"v3-free-introduction-reference", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/references", "value":["outside-declaration-scope"]}]},
+  {"name":"v3-wrong-introduction-node-key", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/nodeKey", "value":"wrong"}]},
+  {"name":"v3-blank-introduction-signature", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/tex", "value":""}]},
+  {"name":"v3-missing-field-presentation", "base":"valid-v3-fields.json", "valid":false, "operations":[{"delete":"/blocks/0/value/fields/0/presentation"}]},
+  {"name":"v3-missing-field-description", "base":"valid-v3-fields.json", "valid":false, "operations":[{"delete":"/blocks/0/value/fields/0/presentation/description"}]},
+  {"name":"v3-malformed-field-description", "base":"valid-v3-fields.json", "valid":false, "operations":[{"set":"/blocks/0/value/fields/0/presentation/description", "value":17}]},
+  {"name":"v3-unknown-field-presentation-key", "base":"valid-v3-fields.json", "valid":false, "operations":[{"set":"/blocks/0/value/fields/0/presentation/unknown", "value":""}]},
+  {"name":"v2-rejects-new-editorial-key", "base":"valid-v2.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction", "value":{"signature":null,"lead":null,"label":""}}]}
+]

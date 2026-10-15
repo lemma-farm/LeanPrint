@@ -1,7 +1,7 @@
 import LeanPrint.Core.Plan
 import LeanPrint.Core.Validate
 
-/-! Strict decoder for the canonical schema-3 contracts, versions 1 and 2. This reads
+/-! Strict decoder for the canonical schema-3 contracts, versions 1, 2 and 3. This reads
 the chosen plan; it never re-runs presentation planning or infers missing flags.
 Schema-1/2 migration belongs to `LeanPrint.Bridge`, not this module. -/
 namespace LeanPrint.Core
@@ -52,43 +52,54 @@ private def optionalLogical (json : Json) (key : String) : Except String (Option
   | .null => return none
   | value => return some (← logical value)
 
-private def field (json : Json) : Except String PlannedField := do
+private def field (version : Nat) (json : Json) : Except String PlannedField := do
+  let original : Field ← required json "evidence"
+  let presentation ← if version >= 3 then required json "presentation" else
+    pure ({caption := original.name, description := original.doc} : FieldPresentation)
   return {
-    original := ← required json "evidence", body := ← logical (← required json "body"),
+    original, presentation, body := ← logical (← required json "body"),
     inlineCandidate := ← required json "inlineCandidate"}
 
-private def parent (json : Json) : Except String PlannedParent := do
-  let fields ← (← array json "fields").mapM field
+private def parent (version : Nat) (json : Json) : Except String PlannedParent := do
+  let fields ← (← array json "fields").mapM (field version)
   let original : Parent := {
     name := ← required json "name", type := ← required json "type",
     components := ← required json "components", fields := fields.map (·.original) }
   return {original, fields}
 
-private def declaration (json : Json) : Except String PlannedDeclaration := do
+private def declaration (version : Nat) (json : Json) : Except String PlannedDeclaration := do
+  let original : Declaration ← required json "logicalEvidence"
+  let definitionLabel : String ← required json "definitionLabel"
+  let introduction ← if version >= 3 then required json "introduction" else
+    pure ({
+      signature := original.signature
+      lead := if original.kind == .definition && !definitionLabel.isEmpty then
+        original.definition.map (·.lhs) else none
+      label := if original.kind == .definition then definitionLabel else "" } : DeclarationIntroduction)
   return {
-    original := ← required json "logicalEvidence"
+    original, introduction
     occurrenceKey := ← required json "occurrenceKey"
     context := ← required json "context"
     contextRows := ← required json "contextRows"
     body := ← logical (← required json "body")
     displayBody := ← logical (← required json "displayBody")
     equation := ← required json "equation"
-    definitionLabel := ← required json "definitionLabel"
+    definitionLabel
     presentation := ← optionalLogical json "presentation"
     fieldsLabel := ← required json "fieldsLabel"
-    fields := ← (← array json "fields").mapM field
-    parents := ← (← array json "parents").mapM parent }
+    fields := ← (← array json "fields").mapM (field version)
+    parents := ← (← array json "parents").mapM (parent version) }
 
-private partial def block (json : Json) : Except String PlannedBlock := do
+private partial def block (version : Nat) (json : Json) : Except String PlannedBlock := do
   match ← required (α := String) json "kind" with
-  | "declaration" => return .declaration (← declaration (← required json "value"))
+  | "declaration" => return .declaration (← declaration version (← required json "value"))
   | "paragraph" => return .paragraph (← required json "text")
   | "formula" => return .formula (← required json "expr")
   | "literal" => return .literal (← required json "source")
   | "section" =>
     return .section (← required json "id") (← required json "title")
-      (← required json "level") (← (← array json "children").mapM block)
-  | "inclusion" => return .inclusion (← required json "id") (← (← array json "children").mapM block)
+      (← required json "level") (← (← array json "children").mapM (block version))
+  | "inclusion" => return .inclusion (← required json "id") (← (← array json "children").mapM (block version))
   | value => throw s!"Unknown planned document block: {value}"
 
 private def checkBinding (binding : PlannedBinding) (scope : Array BinderId) : Except String (Array BinderId) := do
@@ -123,6 +134,8 @@ private partial def checkLogical (node : PlannedLogical) (scope : Array BinderId
 private def checkDeclaration (decl : PlannedDeclaration) : Except String Unit := do
   validateDeclaration decl.original
   let scope ← checkBindings decl.context #[]
+  if let some signature := decl.introduction.signature then validateFormula signature scope
+  if let some lead := decl.introduction.lead then validateFormula lead scope
   -- Context rows are an ordered display partition, never a second selection.
   unless equivalentJson (toJson (decl.contextRows.flatMap (·.bindings))) (toJson decl.context) do
     throw "Context rows omit, duplicate or reorder planned bindings"
@@ -149,20 +162,20 @@ counts and node keys must agree with the canonical typed value. -/
 def decodePlan (json : Json) : Except String PlannedDocument := do
   unless (← required (α := Nat) json "schema") == 3 do throw "Expected LeanPrint schema 3"
   let version ← required (α := Nat) json "contractVersion"
-  unless version == 1 || version == 2 do throw "Unsupported schema-3 contract version"
+  unless version == 1 || version == 2 || version == 3 do throw "Unsupported schema-3 contract version"
   let diagnostics ← required (α := Json) json "diagnostics"
   unless (← required (α := Nat) diagnostics "version") == 1 do throw "Unsupported diagnostic contract version"
   let result : PlannedDocument := {
     title := ← required json "title"
     assets := ← required json "assets"
-    blocks := ← (← array json "blocks").mapM block
+    blocks := ← (← array json "blocks").mapM (block version)
     coverage := ← required json "coverage"
     diagnostics := ← required diagnostics "entries" }
   validatePlannedDocument result
   result.blocks.forM checkBlock
   -- Reconstructing v1 verifies its duplicate declaration index and historical
   -- fragment keys against the same authoritative block tree.
-  let canonical := if version == 1 then result.toJsonV1 else result.toJson
+  let canonical := if version == 1 then result.toJsonV1 else if version == 2 then result.toJsonV2 else result.toJson
   unless equivalentJson canonical json do
     throw "Schema-3 plan has missing, conflicting or noncanonical contract fields"
   return result

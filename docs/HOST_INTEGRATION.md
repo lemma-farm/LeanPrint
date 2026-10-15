@@ -63,7 +63,7 @@ captured scope and explicitly supplies its full inventory as vocabulary.
 Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
 snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
 the selected `PlannedDeclaration`. `toJson` emits the existing canonical schema
-3, contract version 2, with exactly one top-level declaration block. It does not
+3, contract version 3, with exactly one top-level declaration block. It does not
 require registering `#render`, compiling the whole document, writing a file, or
 starting another Lean process. Existing tagged declarations do not leak into
 this explicit selection.
@@ -96,6 +96,16 @@ planning and complete-selection accounting as batch export. Supply an explicit
 selection inventory when constructing such a document; unknown selection
 coverage is not accepted as a successful compilation. Advanced core clients can
 still use `Core.plan` with their own explicitly documented coverage policy.
+
+Shared editorial selection also belongs to LeanPrint. The plan records selected
+field captions/descriptions and declaration introductions; LiveVerso and PDF
+consume the same selections. A host can pass `Core.Policy` while compiling,
+including `fieldDescriptions := .display` when source field prose is wanted.
+It should not suppress repeated-looking text or reconstruct introductions from
+the raw evidence in its renderer. Host composition still owns narrative order,
+panels and surrounding document structure; physical layout belongs to the
+appropriate adapter. See [the planning contract](EXTENDING.md#build-a-typed-presentation)
+for v3 and backward-reader behavior.
 
 The proven extractor still uses the historical JSON bridge internally. This is
 an implementation detail behind the typed API, not a payload the host should

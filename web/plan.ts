@@ -1,7 +1,7 @@
 /** Validated schema-3 structural index. References are retained without cloning. */
 import {decodePlan, type RenderPlan, type PlannedDeclaration} from './contract.ts';
-export {PlanContractError, decodePlan, validatePlan} from './contract.ts';
-export type {RenderPlan, PlannedDeclaration, PlannedLogical, PlannedBinding, Formula, MathFragment, NavigationTarget, SourceSpan} from './contract.ts';
+export {PlanContractError, decodePlan, validatePlan, resolvedFieldPresentation, resolvedDeclarationIntroduction} from './contract.ts';
+export type {RenderPlan, PlannedDeclaration, PlannedLogical, PlannedBinding, Formula, MathFragment, NavigationTarget, SourceSpan, PlannedField, FieldPresentation, DeclarationIntroduction} from './contract.ts';
 
 /** Internal operation-local result, not an immutable cache or trust token.
  * Consume synchronously within the operation that called checkPlan. Public

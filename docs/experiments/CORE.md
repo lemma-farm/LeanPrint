@@ -238,7 +238,13 @@ and ordering supplied by that trusted boundary.
 
 Native `lake build LeanPrint.Core.Decode` and `lake env lean --run tests/Core.lean` pass. Regression cases cover nested universal/existential premises, rejection of premise-binder escape and mismatched premise inventory, proof-binder availability in the consequence, partial fallback within a fraction, fallback coverage, and strict selected-plan JSON round trips. The sample generator itself decodes its final combined plan before writing `experiments/core/sample-plan.json`.
 
-## Canonical wire contract version 2
+## Canonical wire contract version 2 (historical checkpoint)
+
+Current producers emit version 3, adding selected field presentation and
+declaration introduction records; readers still accept versions 1 and 2.
+See [the planning contract](../EXTENDING.md#build-a-typed-presentation) and
+[subsequent validation](../reviews/PDF_PRESENTATION.md). This section retains
+the original serialization experiment and its measurements.
 
 The full Navier export measured 700,015,616 bytes in compact version 1. Its `blocks` occupied 349,877,081 bytes and its duplicate top-level `declarations` index another 349,840,806 bytes. Values of generated `nodeKey` strings alone occupied 135,731,984 bytes, largely because every nested TeX fragment received a repeated absolute path. This exceeded Node's maximum single-string size before rendering began.
 

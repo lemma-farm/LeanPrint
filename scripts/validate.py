@@ -112,6 +112,22 @@ def run_native_pagination_gate() -> dict:
             "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
 
 
+def run_article_specification_gate() -> dict:
+    """Check shared editorial policy and physical settings through the CLI."""
+    name = "native-article-specification"
+    if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
+        return {"gate": name, "status": "blocked",
+                "detail": "LEANPRINT_NATIVE_COMMAND is unset; article settings were not checked"}
+    module = load("test_article_spec")
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.ArticleSpecificationTests)
+    stream = io.StringIO()
+    outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
+    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and outcome.testsRun == 3 else "fail"
+    return {"gate": name, "status": status, "tests": outcome.testsRun,
+            "failures": len(outcome.failures), "errors": len(outcome.errors),
+            "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
+
+
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
@@ -405,6 +421,7 @@ def main() -> int:
         checks.append(run_web_corpus_gate())
         checks.append(run_native_layout_gate())
         checks.append(run_native_pagination_gate())
+        checks.append(run_article_specification_gate())
         acceptance = load("test_acceptance")
         checks.extend(acceptance.check_generated(args.output_root))
         checks.extend(acceptance.check_cli_contract())

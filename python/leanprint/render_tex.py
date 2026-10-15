@@ -31,11 +31,11 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """Index existing block declaration objects without cloning or replanning.
 
     Contract v1 carries a redundant flat index and must prove exact value
-    consistency. Contract v2 has only the canonical ordered block tree.
+    consistency. Contracts v2/v3 have only the canonical ordered block tree.
     """
     if plan.get('schema') != 3:
         raise RenderError('Expected LeanPrint plan schema 3')
-    if type(plan.get('contractVersion')) is not int or plan['contractVersion'] not in (1, 2):
+    if type(plan.get('contractVersion')) is not int or plan['contractVersion'] not in (1, 2, 3):
         raise RenderError('Unsupported LeanPrint plan contract version')
     if not isinstance(plan.get('blocks'), list):
         raise RenderError('Plan blocks must be an array')
@@ -56,8 +56,45 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(plan.get('declarations'), list) or not _same_json(plan['declarations'], declarations):
             raise RenderError('Flat declaration index contradicts ordered blocks')
     elif 'declarations' in plan:
-        raise RenderError('Contract version 2 must not serialize a duplicate declaration index')
+        raise RenderError('Contract versions 2/3 must not serialize a duplicate declaration index')
+    for declaration in declarations:
+        if plan['contractVersion'] == 3:
+            _introduction(declaration, 3)
+        elif 'introduction' in declaration:
+            raise RenderError('Declaration introduction requires contract version 3')
+        fields = declaration['fields'] + [field for parent in declaration['parents']
+                                          for field in parent['fields']]
+        for field in fields:
+            if plan['contractVersion'] == 3:
+                _field_presentation(field, 3)
+            elif 'presentation' in field:
+                raise RenderError('Field presentation requires contract version 3')
     return declarations
+
+
+def _introduction(declaration: dict[str, Any], version: int) -> dict[str, Any]:
+    """Read editorial choices; historical packets retain historical choices."""
+    if version < 3:
+        label = declaration.get('definitionLabel', '') if declaration['kind'] == 'definition' else ''
+        return {'signature': declaration.get('signature'),
+                'lead': declaration.get('lhs') if label else None, 'label': label}
+    value = declaration.get('introduction')
+    if (not isinstance(value, dict) or set(value) != {'signature', 'lead', 'label'}
+            or not isinstance(value['label'], str)
+            or any(value[key] is not None and not isinstance(value[key], dict)
+                   for key in ('signature', 'lead'))):
+        raise RenderError('Invalid or missing declaration introduction')
+    return value
+
+
+def _field_presentation(field: dict[str, Any], version: int) -> dict[str, str]:
+    if version < 3:
+        return {'caption': field['name'], 'description': field['doc']}
+    value = field.get('presentation')
+    if (not isinstance(value, dict) or set(value) != {'caption', 'description'}
+            or not all(isinstance(item, str) for item in value.values())):
+        raise RenderError('Invalid or missing field presentation')
+    return value
 
 
 def _text(value: str, glyphs: dict[str, str] | None = None) -> str:
@@ -216,15 +253,17 @@ def _context(rows: list[dict[str, Any]], glyphs: dict[str, str],
 
 
 def _field(field: dict[str, Any], glyphs: dict[str, str],
-           trace: list[dict[str, Any]] | None, path: str) -> str:
+           trace: list[dict[str, Any]] | None, path: str, version: int = 2) -> str:
     _record(trace, {'kind': 'field', 'path': path, 'id': field['id']})
-    heading = r'\PrintFieldCaption{' + _text(field['name'], glyphs) + '}\n'
-    doc = (r'\PrintComment{' + _prose(field['doc'], glyphs) + '}\n') if field.get('doc') else ''
+    presentation = _field_presentation(field, version)
+    heading = (r'\PrintFieldCaption{' + _text(presentation['caption'], glyphs) + '}\n') if presentation['caption'] else ''
+    doc = (r'\PrintComment{' + _prose(presentation['description'], glyphs) + '}\n') if presentation['description'] else ''
     return r'\KeepIfFits{' + heading + doc + _logical(field['body'], glyphs, trace, path + '/body') + '}\n'
 
 
 def _declaration(d: dict[str, Any], index: int, glyphs: dict[str, str],
-                 trace: list[dict[str, Any]] | None, path: str) -> str:
+                 trace: list[dict[str, Any]] | None, path: str, version: int = 2) -> str:
+    introduction = _introduction(d, version)
     occurrence_key = d.get('occurrenceKey', d['id'])
     _record(trace, {'kind': 'declaration', 'path': path, 'id': d['id'], 'occurrenceKey': occurrence_key})
     tag = hashlib.sha256(occurrence_key.encode()).hexdigest()[:20]
@@ -233,39 +272,38 @@ def _declaration(d: dict[str, Any], index: int, glyphs: dict[str, str],
     if d.get('doc'):
         out += r'\PrintComment{' + _prose(d['doc'], glyphs) + '}\n'
     out += r'\PrintIdentity{Lean}{' + _text(d['name'].rsplit('.', 1)[-1], glyphs) + '}\n'
-    if d.get('signature'):
-        out += r'\PrintIdentity{Notation}{' + _inline(d['signature'], trace, path + '/signature', glyphs) + '}\n'
+    if introduction['signature'] is not None:
+        out += r'\PrintIdentity{Notation}{' + _inline(introduction['signature'], trace, path + '/introduction/signature', glyphs) + '}\n'
     out += '\\smallskip\n'
     kind = d['kind']
+    if kind != 'literal':
+        out += _context(d['contextRows'], glyphs, trace, path + '/context')
+    if introduction['lead'] is not None:
+        out += _display(introduction['lead'], trace, path + '/introduction/lead', glyphs)
+    if introduction['label']:
+        out += _row(introduction['label'], '', glyphs)
     if kind == 'literal':
         if d.get('writtenAs'):
             out += _display(d['writtenAs'], trace, path + '/writtenAs', glyphs)
         if d.get('source'):
             out += r'\begin{quote}\ttfamily ' + _text(d['source']['text'], glyphs) + r'\end{quote}' + '\n'
     elif kind == 'theorem':
-        out += _context(d['contextRows'], glyphs, trace, path + '/context')
         out += r'\begin{PrintStatement}' + '\n' + _logical(d['displayBody'], glyphs, trace, path + '/displayBody') + r'\end{PrintStatement}' + '\n'
     elif kind == 'definition':
-        out += _context(d['contextRows'], glyphs, trace, path + '/context')
-        if d.get('definitionLabel'):
-            if d.get('lhs'):
-                out += _display(d['lhs'], trace, path + '/lhs', glyphs)
-            out += _row(d['definitionLabel'], '', glyphs)
         out += _logical(d['displayBody'], glyphs, trace, path + '/displayBody')
     elif kind == 'structure':
-        out += _context(d['contextRows'], glyphs, trace, path + '/context')
         for i, parent in enumerate(d['parents']):
             out += r'\begin{PrintInheritance}' + '\n'
             out += _row('Extends', _inline(parent['type'], trace, f'{path}/parent/{i}/type', glyphs), glyphs)
             if parent.get('components'):
                 out += _row('with fields', _inline(parent['components'], trace, f'{path}/parent/{i}/components', glyphs), glyphs)
             out += r'\PrintInheritedLabel{Inherited fields}' + '\n'
-            out += ''.join(_field(f, glyphs, trace, f'{path}/parent/{i}/field/{j}')
+            out += ''.join(_field(f, glyphs, trace, f'{path}/parent/{i}/field/{j}', version)
                            for j, f in enumerate(parent['fields']))
             out += r'\end{PrintInheritance}' + '\n'
         if d['fields']:
             out += r'\PrintInheritedLabel{' + _text(d['fieldsLabel'], glyphs) + '}\n'
-            out += ''.join(_field(f, glyphs, trace, f'{path}/field/{i}')
+            out += ''.join(_field(f, glyphs, trace, f'{path}/field/{i}', version)
                            for i, f in enumerate(d['fields']))
     else:
         raise RenderError(f'Unsupported declaration kind: {kind}')
@@ -331,7 +369,7 @@ def render_tex_with_trace(plan: dict[str, Any]) -> tuple[str, list[dict[str, Any
             d = value['value']
             count += 1
             page_break = r'\clearpage' + '\n' if d.get('newPage') and count > 1 else ''
-            return page_break + _declaration(d, count, glyphs, trace, path + '/declaration')
+            return page_break + _declaration(d, count, glyphs, trace, path + '/declaration', plan['contractVersion'])
         if kind == 'section':
             section_index += 1
             title = r'\PrintSection{' + str(section_index) + '}{' + _text(value['title'], glyphs) + '}\n'

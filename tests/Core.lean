@@ -104,6 +104,36 @@ private def definitionPlan := planDeclaration {
   | .letBindings _ _ (.formula f) => f.tex == "f := x"
   | _ => false
 
+/- A supplied structural presentation wins independently of the result sort.
+The raw mathematical value stays available as evidence, not a competing display. -/
+private def setPresentation : Logical := .scope {kind := .custom, label := "Consists of", inferContinuation := false}
+  #[outer] (.group .sequence "Satisfying" #[
+    .formula {tex := "P(x)", references := #[outer.id]},
+    .formula {tex := "Q(x)", references := #[outer.id]}])
+private def presentedDefinition (isProp : Bool) (presentation : Option Logical) : LeanPrint.Core.Declaration := {
+  id := "Demo.presented", title := "Presented definition", kind := .definition,
+  body := .formula {tex := "raw value"}, definition := some {
+    lhs := {tex := "S"}, body := .formula {tex := "raw value"}, presentation, isProp} }
+private def presentedPlan := planDeclaration (presentedDefinition false (some setPresentation))
+#guard match presentedPlan.displayBody with
+  | .scope "Consists of" false bindings _ (.group .sequence "Satisfying" children) _ _ =>
+    bindings.size == 1 && bindings[0]!.id == outer.id && children.size == 2
+  | _ => false
+#guard presentedPlan.equation.isNone
+#guard match presentedPlan.body with | .formula f => f.tex == "raw value" | _ => false
+#guard match (planDeclaration (presentedDefinition true (some setPresentation))).displayBody with
+  | .scope "Consists of" .. => true | _ => false
+#guard match (planDeclaration (presentedDefinition false (some (.formula {tex := "chosen"})))).displayBody with
+  | .formula f => f.tex == "chosen" && f.equation.isNone | _ => false
+#guard (planDeclaration (presentedDefinition false (some (.formula {tex := "chosen"})))).equation.isNone
+#guard match (planDeclaration (presentedDefinition false none)).displayBody with
+  | .formula f => f.equation.any (fun e => e.lhs.tex == "S" && e.rhs.tex == "raw value")
+  | _ => false
+#guard match (planDeclaration (presentedDefinition true none)).displayBody with
+  | .formula f => f.tex == "raw value" && f.equation.isNone | _ => false
+#guard (decodePlan (plan {title := "Presented", blocks := #[
+  .declaration (presentedDefinition false (some setPresentation))]}).toJson).isOk
+
 /- Mathematical TeX must never be concatenated into generated Lean fallback. -/
 private def mixedDefinition : LeanPrint.Core.Declaration := {
   id := "Demo.mixed", title := "Mixed equation", kind := .definition,
@@ -190,7 +220,7 @@ private def unavailableSource := planDeclaration {mixedDefinition with
 #guard ((fromJson? coveragePlan.toJson : Except String PlannedDocument).map
   (fun decoded => equivalentJson decoded.toJson coveragePlan.toJson)).toOption == some true
 #guard (decodePlan (coveragePlan.toJson.setObjVal! "schema" (toJson (2 : Nat)))).toOption.isNone
-#guard (decodePlan (coveragePlan.toJson.setObjVal! "contractVersion" (toJson (3 : Nat)))).toOption.isNone
+#guard (decodePlan (coveragePlan.toJson.setObjVal! "contractVersion" (toJson (4 : Nat)))).toOption.isNone
 
 private partial def removeKey (key : String) : Json → Json
   | .obj fields => Json.mkObj (fields.toList.filterMap fun (name, value) =>
@@ -296,7 +326,8 @@ private def inheritedRecord : LeanPrint.Core.Declaration := {
 
 /- Version 2 stores one authoritative tree; version 1 remains a strict reader. -/
 #guard (coveragePlan.toJson.getObjVal? "declarations").toOption.isNone
-#guard (coveragePlan.toJson.getObjValAs? Nat "contractVersion").toOption == some 2
+#guard (coveragePlan.toJson.getObjValAs? Nat "contractVersion").toOption == some 3
+#guard (decodePlan coveragePlan.toJsonV2).isOk
 #guard (decodePlan coveragePlan.toJsonV1).isOk
 #guard (decodePlan ((plan sample).toJsonV1)).isOk
 #guard (decodePlan (coveragePlan.toJsonV1.setObjVal! "declarations" (toJson (#[] : Array Json)))).toOption.isNone
@@ -390,6 +421,60 @@ private def dependentWitness : Binding := {inner with
 private def witnessedDocument : Document := {title := "Named witnesses", blocks := #[.declaration {
   id := "Demo.witnessed", title := "Named witnesses", kind := .theorem, body := witnessed}]}
 #guard (decodePlan (plan witnessedDocument).toJson).isOk
+
+/- Editorial choices are planned once, while source metadata remains intact. -/
+private def documentedRecord : LeanPrint.Core.Declaration := {
+  id := "Demo.Documented", title := "Documented", kind := .structure,
+  body := .formula natType,
+  fields := #[
+    { id := "Demo.Documented.value", name := "value", doc := "Source field documentation",
+      binding := natType, type := .formula natType },
+    { id := "Demo.Documented.property", name := "property", doc := "Proof documentation", isProp := true,
+      binding := natType, type := .scope {kind := .universal} #[outer]
+        (.formula {tex := "P(x)", references := #[outer.id]}) }] }
+private def documentedPlan := planDeclaration documentedRecord
+#guard documentedPlan.fields[0]!.presentation.caption == "value"
+#guard documentedPlan.fields.all (fun field => field.presentation.description.isEmpty && field.inlineCandidate)
+#guard documentedPlan.fields[0]!.original.doc == "Source field documentation"
+#guard (planDeclaration documentedRecord {fieldDescriptions := .display}).fields[0]!.presentation.description ==
+  "Source field documentation"
+#guard (planDeclaration documentedRecord {fieldDescriptions := .display}).fields.all (·.inlineCandidate)
+#guard (fromJson? (toJson ({fieldDescriptions := .display} : Policy)) : Except String Policy).isOk
+private def distinctSignature : LeanPrint.Core.Declaration := {
+  presentedDefinition true none with signature := some {tex := "metadata signature"} }
+private def distinctIntroduction := (planDeclaration distinctSignature).introduction
+#guard distinctIntroduction.signature.any (·.tex == "S")
+#guard distinctIntroduction.lead.isNone && distinctIntroduction.label == "means:"
+#guard (planDeclaration distinctSignature).original.signature.any (·.tex == "metadata signature")
+#guard (planDeclaration (presentedDefinition true (some setPresentation))).introduction.label.isEmpty
+private def editorialDocument : Document := {title := "Editorial", blocks := #[
+  .declaration documentedRecord, .declaration distinctSignature]}
+private def editorialPlan := plan editorialDocument
+#guard (decodePlan editorialPlan.toJson).isOk
+-- The old contracts retain their historical visible choices, not new defaults.
+#guard match decodePlan editorialPlan.toJsonV2 with
+  | .ok decoded =>
+    let declarations := decoded.blocks.flatMap PlannedBlock.declarations
+    declarations[0]!.fields[0]!.presentation.description == "Source field documentation" &&
+    declarations[1]!.introduction.signature.any (·.tex == "metadata signature") &&
+    declarations[1]!.introduction.lead.any (·.tex == "S")
+  | .error _ => false
+#guard (decodePlan editorialPlan.toJsonV1).isOk
+private def changeFirstDeclaration (json : Json) (change : Json → Json) : Json := Id.run do
+  let blocks := (json.getObjValAs? (Array Json) "blocks").toOption.getD #[]
+  let first := blocks[0]!
+  let value := (first.getObjVal? "value").toOption.getD Json.null
+  return json.setObjVal! "blocks" (toJson (blocks.set! 0 (first.setObjVal! "value" (change value))))
+#guard (decodePlan (changeFirstDeclaration editorialPlan.toJson (removeKey "introduction"))).toOption.isNone
+#guard (decodePlan (changeFirstDeclaration editorialPlan.toJson fun declaration =>
+  let fields := (declaration.getObjValAs? (Array Json) "fields").toOption.getD #[]
+  declaration.setObjVal! "fields" (toJson (fields.set! 0 (removeKey "presentation" fields[0]!))))).toOption.isNone
+private def freeIntroduction := {editorialPlan with blocks := #[.declaration {
+  documentedPlan with introduction := {signature := some {tex := "unbound", references := #["missing"]}} }]}
+#guard (decodePlan freeIntroduction.toJson).toOption.isNone
+private def blankIntroduction := {editorialPlan with blocks := #[.declaration {
+  documentedPlan with introduction := {signature := some {tex := ""}} }]}
+#guard (validatePlannedDocument blankIntroduction).toOption.isNone
 
 def main : IO Unit := do
   let document := plan {sample with blocks := sample.blocks ++ #[

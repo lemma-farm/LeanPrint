@@ -1,5 +1,36 @@
 # Validation results
 
+## PDF presentation restoration
+
+The [comparison and architecture review](reviews/PDF_PRESENTATION.md) separates
+shared editorial selection from native physical layout and the example article
+host. Coarse De Giorgi Mathlib returns from 32 to 21 pages (the frozen old PDF
+has 21); KdV returns from four to three (the old PDF has three).
+The [portable evidence](reviews/PDF_PRESENTATION_EVIDENCE.json) records exact
+inputs, renderer and output hashes, visual-review scope and validation results.
+
+- Ten preserved inputs replan successfully: 1,054 declarations and 26 supplied
+  presentations; 48 frozen publication plan/provenance checks pass. Source
+  packets and theorem-owner checkouts are unchanged by this work.
+- All ten PDFs pass strict layout checks; all 330 pages were reviewed in
+  contact sheets with representative enlargements. Native and browser traces
+  agree exactly across 16,278 events.
+- Core and compiler fixtures, the actual long-set extraction regression,
+  43 shared contract cases, 81 Node tests and 29 Chromium checks pass.
+- All 30 native layout/pagination/specification tests pass, including measured
+  fit, mathematical trace preservation, physical column positions, nested
+  enumeration captions, exactly-once introduction labels and continuation
+  headings. The aggregate validator includes the new specification gate.
+- Native independent-fragment embedding and Manual, Blog, literate,
+  reference-fallback, interactive and pinned Slides probes pass. Python oracle
+  smoke and 37 quick architecture/corpus checks pass.
+
+Contract version 3 makes selected introductions and field descriptions explicit;
+strict v1/v2 readers preserve historical selections. Update consumers before
+emitting v3. This is a focused presentation checkpoint: the original full
+acceptance matrix and kernel fidelity proofs below were not rerun, and this
+work does not establish incremental editing latency.
+
 ## LiveVerso review corrections
 
 The review of `de3bbd8` exposed selection-dependent vocabulary and colliding

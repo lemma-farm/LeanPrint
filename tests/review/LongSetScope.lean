@@ -45,6 +45,10 @@ private def audit (raw : Json) : Except String Json := do
     throw "Bridge changed the source-generated scope binder"
   unless (references body).contains actualId do
     throw "Fixture has no actual body occurrence of its set binder"
+  let .scope "Consists of" false shown _ _ _ _ := declaration.displayBody
+    | throw "Planner ignored the supplied non-propositional presentation"
+  unless shown.size == 1 && shown[0]!.id == actualId && declaration.equation.isNone do
+    throw "Chosen presentation changed its binder or introduced an equation fallback"
   let surrounding := declaration.original.context.map (·.id)
   validateLogical (.scope header bindings body) surrounding
   -- A missing introduction must fail with the original exported occurrences intact.
@@ -57,6 +61,7 @@ private def audit (raw : Json) : Except String Json := do
   return Json.mkObj [
     ("declaration", toJson declaration.original.id), ("actualBinderId", toJson actualId),
     ("label", toJson header.label), ("bodyUsesActualBinder", toJson true),
+    ("suppliedPresentationSelected", toJson true),
     ("missingBinderRejected", toJson true), ("exportBridgeValidatePassed", toJson true),
     ("canonicalDecodePassed", toJson true), ("source", toJson source)]
 

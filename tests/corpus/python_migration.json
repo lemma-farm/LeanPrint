@@ -94,7 +94,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_backticks_keep_math_delimiters_literal",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Literal math delimiters inside code, normalized code whitespace, and break opportunities after identifier dots and underscores.",
+      "migrationAudit": "The earlier port omitted the frozen code-breakpoint expectation."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -105,7 +107,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_multiline_display_math_preserves_whitespace",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Paragraph/prose whitespace normalization around byte-preserved explicit display math.",
+      "migrationAudit": "The earlier port checked only the math substring and did not establish prose cleanup."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -159,7 +163,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_consecutive_scopes_share_a_frame",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Short adjacent scope introductions occupy one PDF line; narrow layouts expand without changing scope order, binder identities, or exactly-once formula traces.",
+      "migrationAudit": "Macro spelling and source-level frame counts are not physical layout evidence."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -231,7 +237,8 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_conjunction_conditions_have_separate_rows",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Ordered atomic conditions occupy separate PDF rows, with each bullet aligned to its formula rather than an empty line above it."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -242,7 +249,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_compound_siblings_are_separated_without_reordering",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Compound siblings have explicit gaps on both sides and retain formula order.",
+      "migrationAudit": "The earlier port checked only bullets and order, omitting the frozen spacing assertion."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -275,7 +284,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_continuation_names_registered_outside_measurement",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Host declaration metadata is registered outside measurement, one registration per input line; later PDF pages show the declaration title with a continuation marker.",
+      "migrationAudit": "The earlier port explicitly excluded registration and checked labels only, so it did not preserve running heads."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -380,7 +391,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_long_logic_rows_wrap_without_shrinking",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Long expressions wrap without shrinking or changing ordered terms; narrow but tall formulas expand below the scope introduction.",
+      "migrationAudit": "Physical PDF coordinates distinguish height fallback from width-only fitting."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -533,7 +546,8 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_description_precedes_identity_and_context",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Description precedes identity and context; the context label aligns with the first content row in the physical PDF."
     },
     {
       "originalFile": "tests/test_document.py",
@@ -544,7 +558,9 @@
       "disposition": "ported-executable",
       "assertionCategory": "tex-layout",
       "equivalent": "tests/test_legacy_layout.py::LegacyLayoutPorts.test_documented_proposition_fields_use_lean_names",
-      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)"
+      "requiredGate": "python3 scripts/run_corpus.py (native TeX layout gate)",
+      "preservedBehavior": "Field-name captions suppress redundant field descriptions; short fields share a PDF line and long captions expand, with identical semantic traces.",
+      "migrationAudit": "The earlier port reversed the frozen description-suppression assertion and omitted the compact-field expectation."
     },
     {
       "originalFile": "tests/test_document.py",

@@ -200,6 +200,8 @@ structure Declaration where
   htmlMacros : Json := Json.mkObj []
   context : Array Binding := #[]
   body : Logical
+  /-- Optional declaration metadata. The default definition introduction uses
+  `Definition.lhs`; this separate signature remains available as evidence. -/
   signature : Option Formula := none
   definition : Option Definition := none
   parents : Array Parent := #[]

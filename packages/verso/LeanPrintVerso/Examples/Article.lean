@@ -12,40 +12,92 @@ structure Result where
 
 def Result.asString (result : Result) : String := result.document.asString
 
-private def beforeStyle : String := r###"\documentclass[11pt,a4paper,fleqn]{article}
+inductive FontFamily where
+  | latinModern | dejavu
+  deriving Inhabited, BEq, Lean.ToJson, Lean.FromJson
+
+/-- Physical choices owned by the example article, separate from shared
+presentation selection and from the embeddable body's layout options. -/
+structure Style where
+  fontFamily : FontFamily := .latinModern
+  bodySize : Nat := 11
+  runningHeadings : Bool := true
+  deriving Lean.ToJson, Lean.FromJson
+
+private def beforeStyle (style : Style) : String :=
+  let (roman, sans, mono) := match style.fontFamily with
+    | .latinModern => ("Latin Modern Roman", "Latin Modern Sans", "Latin Modern Mono")
+    | .dejavu => ("DejaVu Serif", "DejaVu Sans", "DejaVu Sans Mono")
+  (r###"\documentclass[BODY_SIZEpt,a4paper,fleqn]{article}
 \usepackage{fontspec}
 \directlua{luaotfload.add_fallback("leanprint", {"DejaVuSans:mode=node;", "LatinModernMath:mode=node;"})}
-\setmainfont[RawFeature={fallback=leanprint}]{DejaVu Serif}
-\setsansfont[RawFeature={fallback=leanprint}]{DejaVu Sans}
-\setmonofont[RawFeature={fallback=leanprint}]{DejaVu Sans Mono}
+\setmainfont[RawFeature={fallback=leanprint}]{ROMAN_FONT}
+\setsansfont[RawFeature={fallback=leanprint}]{SANS_FONT}
+\setmonofont[RawFeature={fallback=leanprint}]{MONO_FONT}
 \usepackage[left=36mm,right=19mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
 \usepackage[expansion=false]{microtype}
 \usepackage{xcolor,amsmath,amssymb,fancyhdr,enumitem,hyperref,needspace,mdframed}
-\usepackage{breqn}
+\usepackage{breqn,refcount}
 \setlength{\mathindent}{0pt}
 % Presentation packages and mathematical macros follow.
 PRESENTATION_PACKAGES
-"###
+"###).replace "BODY_SIZE" (toString style.bodySize)
+    |>.replace "ROMAN_FONT" roman |>.replace "SANS_FONT" sans |>.replace "MONO_FONT" mono
 
 private def afterStyle : String := r###"\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink}
 \pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize\color{muted}LeanPrint}\fancyfoot[R]{\footnotesize\thepage}
+% Page references select running heads without marks leaking from measurement boxes.
+% Registrations are emitted once by this article host, outside the shared body.
+\newcommand{\PrintContinuationChecks}{}
+\makeatletter
+\newcommand{\PrintRegisterDeclaration}[4]{\g@addto@macro\PrintContinuationChecks{%
+  \ifnum\getpagerefnumber{#1}>0
+    \ifnum\getpagerefnumber{#1}>\value{page}\else\def\PrintCurrentSection{#4}\fi
+    \ifx\PrintFirstSection\empty\ifnum\getpagerefnumber{#1}=\value{page}\def\PrintFirstSection{#4}\fi\fi
+    \ifnum\getpagerefnumber{#1}<\value{page}\ifnum\getpagerefnumber{#2}<\value{page}\else\def\PrintContinuedName{#3}\fi\fi
+  \fi}}
+\makeatother
+\newcommand{\PrintPageHeading}{\begingroup\def\PrintContinuedName{}\def\PrintFirstSection{}\def\PrintCurrentSection{}\PrintContinuationChecks\ifx\PrintContinuedName\empty\ifx\PrintFirstSection\empty\PrintCurrentSection\else\PrintFirstSection\fi\else\textsf{\PrintContinuedName}\enspace\textnormal{(continued)}\fi\endgroup}
+\fancyhead[L]{\footnotesize\color{muted}\PrintPageHeading}
 \renewcommand{\headrulewidth}{0.3pt}
 \raggedbottom\raggedright\setlength{\emergencystretch}{3em}
 \setlength{\parindent}{0pt}\setlength{\parskip}{0pt}
 "###
 
+/-- Running-page metadata is a host concern. Resolve the shared body's public
+labels, including host namespaces, without walking its mathematical content. -/
+private partial def pageHeadings (blocks : Array PlannedBlock) (glyphs : Lean.Json)
+    (options : TeXBody.Options) (sectionTitle : String := "") : TeX := .seq <| blocks.map fun
+  | .declaration value =>
+    let sectionTitle := if sectionTitle.isEmpty then value.original.section else sectionTitle
+    .seq #[.command "PrintRegisterDeclaration" #[] #[
+      .raw (TeXBody.declarationLabel value options),
+      .raw (TeXBody.declarationEndLabel value options),
+      TeXBody.escapedText glyphs value.original.title,
+      TeXBody.escapedText glyphs sectionTitle], .raw "\n"]
+  | .section _ title _ children => pageHeadings children glyphs options title
+  | .inclusion _ children => pageHeadings children glyphs options sectionTitle
+  | _ => .empty
+
 /-- Assemble the sample article around the shared TeX body. -/
-def renderWithTrace (document : PlannedDocument) (options : TeXBody.Options := {}) : Except String Result := do
+def renderWithTrace (document : PlannedDocument) (options : TeXBody.Options := {})
+    (style : Style := {}) : Except String Result := do
+  unless [10, 11, 12].contains style.bodySize do
+    throw "Article bodySize must be 10, 11 or 12 points"
   let rendered ← TeXBody.renderWithTrace document options
-  let initial := (beforeStyle.replace "PRESENTATION_PACKAGES" document.assets.texPreamble)
+  let initial := ((beforeStyle style).replace "PRESENTATION_PACKAGES" document.assets.texPreamble)
     ++ TeXBody.defaultStyle ++ afterStyle
-  let output := TeX.seq #[.raw initial, .raw "\\begin{document}\n",
+  let output := TeX.seq #[.raw initial,
+    if style.runningHeadings then .empty else .raw "\\fancyhead[L]{}\n",
+    pageHeadings document.blocks document.assets.glyphs options,
+    .raw "\\begin{document}\n",
     .raw "{\\fontsize{20}{24}\\selectfont\\bfseries\\color{ink}",
     TeXBody.escapedText document.assets.glyphs document.title, .raw "\\par}\n",
     rendered.body, .raw "\\end{document}\n"]
   return {document := output, trace := rendered.trace}
 
-def render (document : PlannedDocument) (options : TeXBody.Options := {}) : Except String String :=
-  renderWithTrace document options |>.map Result.asString
+def render (document : PlannedDocument) (options : TeXBody.Options := {})
+    (style : Style := {}) : Except String String :=
+  renderWithTrace document options style |>.map Result.asString
 
 end LeanPrintVerso.Examples.Article

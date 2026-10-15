@@ -68,6 +68,7 @@ Use the same pinned Lean toolchain in these dependency projects. The harness com
 - [Feedback requirements](docs/FEEDBACK.md): prior user feedback translated into design obligations.
 - [Inspirations](docs/INSPIRATIONS.md): existing projects and concrete reuse opportunities.
 - [Validation status](docs/VALIDATION.md) and [portable evidence](docs/reviews/FINAL_VALIDATION.json): measured results, source/artifact hashes and limitations.
+- [PDF presentation restoration](docs/reviews/PDF_PRESENTATION.md): baseline comparison, shared editorial selection, physical layout and configuration.
 - [Extraction performance](docs/reviews/EXTRACTION_PERFORMANCE.md): measured compiler bottlenecks, optimizations and reproducible profiling.
 - [Acceptance](docs/ACCEPTANCE.md) and [frozen baseline](docs/BASELINE.md): measurable objectives and corpus provenance.
 - [Astra review](docs/reviews/INITIAL_ARCHITECTURE.md) and [Sol review](docs/reviews/SOL_REVIEW.md): independent findings and dispositions.

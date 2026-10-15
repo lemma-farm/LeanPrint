@@ -49,7 +49,10 @@ private def output := renderWithTrace sample
     let tex := result.asString
     let withoutBreaks := tex.replace "\\allowbreak{}" ""
     (tex.splitOn "\\begin{PrintConditions}").length > 1 &&
-    (tex.splitOn "\\PrintDisplay{x = x}").length > 1 &&
+    (tex.splitOn "x = x").length > 1 &&
+    (result.trace.filter fun event =>
+      (event.getObjValAs? String "kind").toOption == some "formula" &&
+      (event.getObjValAs? String "tex").toOption == some "x = x").size == 1 &&
     (withoutBreaks.splitOn "∀ α → ℝ x\\_\\textless{}\\&\\textgreater{}\\$ NavierStokes.GlobalSlowProfiles.radiusSquared").length > 1 &&
     (tex.splitOn "\\allowbreak{}").length > 20 &&
     (tex.splitOn "\\-").length == 1 &&

@@ -5,6 +5,12 @@ widths, pagination, fonts and markup; they do not inspect Lean expressions. -/
 namespace LeanPrint.Core
 open Lean
 
+/-- Source documentation remains evidence even when it is not displayed. -/
+inductive FieldDescriptionPolicy where
+  | sourceOnly
+  | display
+  deriving Inhabited, BEq, ToJson, FromJson
+
 structure Policy where
   universal : String := "For every"
   existentialSingular : String := "There exists"
@@ -13,6 +19,7 @@ structure Policy where
   letLabel : String := "Let"
   parameterLabel : String := "Parameters"
   hypothesisLabel : String := "Hypotheses"
+  fieldDescriptions : FieldDescriptionPolicy := .sourceOnly
   deriving Inhabited, ToJson, FromJson
 
 structure PlannedBinding where
@@ -136,10 +143,25 @@ partial def PlannedLogical.toJson : PlannedLogical → Json
 
 instance : ToJson PlannedLogical := ⟨PlannedLogical.toJson⟩
 
+structure FieldPresentation where
+  caption : String := ""
+  description : String := ""
+  deriving Inhabited, ToJson, FromJson
+
+/-- Selected introduction, separate from retained declaration metadata.
+For definitions the default signature is their mathematical `Definition.lhs`;
+a distinct `Declaration.signature` remains evidence. No textual equality is used. -/
+structure DeclarationIntroduction where
+  signature : Option Formula := none
+  lead : Option Formula := none
+  label : String := ""
+  deriving Inhabited, ToJson, FromJson
+
 structure PlannedField where
   original : Field
   body : PlannedLogical
   inlineCandidate : Bool
+  presentation : FieldPresentation := {}
   deriving Inhabited
 
 structure PlannedParent where
@@ -161,6 +183,7 @@ structure PlannedDeclaration where
   displayBody : PlannedLogical
   equation : Option Formula
   definitionLabel : String
+  introduction : DeclarationIntroduction := {}
   presentation : Option PlannedLogical
   fieldsLabel : String
   fields : Array PlannedField
@@ -169,8 +192,13 @@ structure PlannedDeclaration where
 
 private def planField (field : Field) (policy : Policy) : PlannedField :=
   let body := if field.isProp then planLogical field.type policy else .formula field.binding
-  { original := field, body, inlineCandidate := field.doc.isEmpty &&
-      (match body with | .formula _ => true | _ => false) }
+  let presentation : FieldPresentation := {
+    caption := field.name
+    description := if policy.fieldDescriptions == .display then field.doc else "" }
+  { original := field, body, presentation, inlineCandidate := match body with
+      | .formula _ => true
+      | .scope _ _ _ _ (.formula _) true _ => true
+      | _ => false }
 
 private def contextRows (bindings : Array PlannedBinding) (policy : Policy) : Array ContextRow := Id.run do
   let mut rows : Array ContextRow := #[]
@@ -204,29 +232,35 @@ def planDeclaration (decl : Declaration) (policy : Policy := {})
   let fields := if decl.parents.isEmpty then fields else fields.filter (!·.parent)
   let body := planLogical (decl.definition.map (·.body) |>.getD decl.body) policy
   let presentation := decl.definition.bind (·.presentation) |>.map (planLogical · policy)
-  let displayBody := match decl.definition with
-    | some definition => if definition.isProp then presentation.getD body else equationBody definition.lhs body
-    | none => body
+  let displayBody := match presentation, decl.definition with
+    | some selected, _ => selected
+    | none, some definition => if definition.isProp then body else equationBody definition.lhs body
+    | none, none => body
   let context := decl.context.map bindingPlan
   let key := if decl.nodeKey.isEmpty then decl.id else decl.nodeKey
   { original := decl, occurrenceKey := if occurrencePath.isEmpty then key else occurrencePath ++ "/" ++ key
     context, contextRows := contextRows context policy
     body, displayBody, presentation
-    equation := if decl.definition.any (!·.isProp) then
+    equation := if presentation.isNone && decl.definition.any (!·.isProp) then
       match displayBody with | .formula f => some f | _ => none
       else none
     definitionLabel := if decl.definition.any (·.isProp) then "means:" else ""
+    introduction := {
+      signature := match decl.definition with | some definition => some definition.lhs | none => decl.signature
+      lead := none
+      label := if presentation.isNone && decl.definition.any (·.isProp) then "means:" else "" }
     fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
       else if fields.all (·.isProp) then "Additional conditions" else "Additional fields"
     fields := fields.map (planField · policy)
     parents := decl.parents.map fun p => {original := p, fields := p.fields.map (planField · policy)} }
 
-private def fieldJson (field : PlannedField) : Json := Json.mkObj [
+private def fieldJson (field : PlannedField) (version : Nat) : Json := Json.mkObj ([
   ("id", Lean.toJson field.original.id), ("name", Lean.toJson field.original.name),
   ("binderId", Lean.toJson field.original.binderId),
   ("doc", Lean.toJson field.original.doc), ("isProp", Lean.toJson field.original.isProp),
   ("body", Lean.toJson field.body), ("inlineCandidate", Lean.toJson field.inlineCandidate),
-  ("sources", Lean.toJson field.original.sources), ("evidence", Lean.toJson field.original)]
+  ("sources", Lean.toJson field.original.sources), ("evidence", Lean.toJson field.original)] ++
+  if version >= 3 then [("presentation", Lean.toJson field.presentation)] else [])
 
 def DeclarationKind.wireName : DeclarationKind → String
   | .theorem => "theorem" | .definition => "definition" | .structure => "structure" | .literal => "literal"
@@ -254,9 +288,10 @@ private def sourceMetadata (decl : Declaration) : Json :=
   Json.mkObj [("version", Lean.toJson (1 : Nat)), ("owner", Lean.toJson decl.owner),
     ("availability", Lean.toJson availability), ("reason", Lean.toJson reason)]
 
-private def declarationJson (d : PlannedDeclaration) (fragmentKeys : Bool) : Json :=
+private def declarationJson (d : PlannedDeclaration) (version : Nat) : Json :=
+  let fragmentKeys := version == 1
   let key := d.occurrenceKey
-  identifyNodes (Json.mkObj [
+  identifyNodes (Json.mkObj ([
   ("id", Lean.toJson d.original.id), ("name", Lean.toJson d.original.id),
   ("nodeKey", Lean.toJson (if d.original.nodeKey.isEmpty then d.original.id else d.original.nodeKey)),
   ("occurrenceKey", Lean.toJson d.occurrenceKey),
@@ -274,15 +309,16 @@ private def declarationJson (d : PlannedDeclaration) (fragmentKeys : Bool) : Jso
   ("signature", Lean.toJson d.original.signature),
   ("lhs", Lean.toJson (d.original.definition.map (·.lhs))),
   ("isProp", Lean.toJson (d.original.definition.map (·.isProp) |>.getD false)),
-  ("presentation", Lean.toJson d.presentation), ("fields", Json.arr (d.fields.map fieldJson)),
+  ("presentation", Lean.toJson d.presentation), ("fields", Json.arr (d.fields.map (fieldJson · version))),
   ("parents", Json.arr (d.parents.map fun p => Json.mkObj [
     ("name", Lean.toJson p.original.name), ("type", Lean.toJson p.original.type),
-    ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map fieldJson))])),
+    ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map (fieldJson · version)))])),
   ("source", Lean.toJson d.original.source), ("writtenAs", Lean.toJson d.original.writtenAs),
   ("sourceMetadata", sourceMetadata d.original),
-  ("logicalEvidence", Lean.toJson d.original)]) key fragmentKeys
+  ("logicalEvidence", Lean.toJson d.original)] ++
+    if version >= 3 then [("introduction", Lean.toJson d.introduction)] else [])) key fragmentKeys
 
-def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json := declarationJson d false
+def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json := declarationJson d 3
 
 instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
 
@@ -295,18 +331,18 @@ inductive PlannedBlock where
   | inclusion (id : String) (children : Array PlannedBlock)
   deriving Inhabited
 
-private partial def blockJson (fragmentKeys : Bool) : PlannedBlock → Json
-  | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", declarationJson value fragmentKeys)]
+private partial def blockJson (version : Nat) : PlannedBlock → Json
+  | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", declarationJson value version)]
   | .paragraph text => Json.mkObj [("kind", Lean.toJson "paragraph"), ("text", Lean.toJson text)]
   | .formula value => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson value)]
   | .literal source => Json.mkObj [("kind", Lean.toJson "literal"), ("source", Lean.toJson source)]
   | .section id title level children => Json.mkObj [
       ("kind", Lean.toJson "section"), ("id", Lean.toJson id), ("title", Lean.toJson title),
-      ("level", Lean.toJson level), ("children", Json.arr (children.map (blockJson fragmentKeys)))]
+      ("level", Lean.toJson level), ("children", Json.arr (children.map (blockJson version)))]
   | .inclusion id children => Json.mkObj [("kind", Lean.toJson "inclusion"), ("id", Lean.toJson id),
-      ("children", Json.arr (children.map (blockJson fragmentKeys)))]
+      ("children", Json.arr (children.map (blockJson version)))]
 
-def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson false block
+def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson 3 block
 
 partial def PlannedBlock.declarations : PlannedBlock → Array PlannedDeclaration
   | .declaration value => #[value]
@@ -384,15 +420,14 @@ private partial def logicalFallback : PlannedLogical → Bool
   | .group _ _ children => children.any logicalFallback
 
 private def declarationFallback (decl : PlannedDeclaration) : Bool :=
-  let common := decl.original.signature.any formulaFallback ||
-    decl.context.any (fun b => formulaFallback b.formula)
+  let introduction := decl.introduction.signature.any formulaFallback || decl.introduction.lead.any formulaFallback
+  let common := introduction || decl.context.any (fun b => formulaFallback b.formula)
   match decl.original.kind with
-  | .theorem | .definition => common || logicalFallback decl.displayBody ||
-      (!decl.definitionLabel.isEmpty && decl.original.definition.any (fun d => formulaFallback d.lhs))
+  | .theorem | .definition => common || logicalFallback decl.displayBody
   | .structure => common || decl.fields.any (fun f => logicalFallback f.body) ||
       decl.parents.any (fun p => formulaFallback p.original.type || p.original.components.any formulaFallback ||
         p.fields.any (fun f => logicalFallback f.body))
-  | .literal => decl.original.signature.any formulaFallback || decl.original.writtenAs.any formulaFallback
+  | .literal => introduction || decl.original.writtenAs.any formulaFallback
 
 private def coverage (selections : Option (Array Selection)) (declarations : Array PlannedDeclaration) : CoverageReport := Id.run do
   let mut rendered := #[]
@@ -424,22 +459,24 @@ private def coverageJson (report : CoverageReport) : Json :=
     ("unavailable", Lean.toJson report.unavailable.size), ("omitted", Lean.toJson report.omitted.size)])
 
 private def documentJson (doc : PlannedDocument) (version : Nat) : Json :=
-  let fragmentKeys := version == 1
   Json.mkObj ([
   ("schema", Lean.toJson (3 : Nat)), ("contractVersion", Lean.toJson version),
   ("title", Lean.toJson doc.title), ("assets", Lean.toJson doc.assets),
   ("coverage", coverageJson doc.coverage),
   ("diagnostics", Json.mkObj [("version", Lean.toJson (1 : Nat)), ("entries", Lean.toJson doc.diagnostics)]),
-  ("blocks", Json.arr (doc.blocks.map (blockJson fragmentKeys)))] ++
+  ("blocks", Json.arr (doc.blocks.map (blockJson version)))] ++
   if version == 1 then [("declarations", Json.arr ((doc.blocks.flatMap PlannedBlock.declarations).map
-    (fun declaration => declarationJson declaration true)))] else [])
+    (fun declaration => declarationJson declaration 1)))] else [])
 
-/-- Canonical wire version 2 stores declarations only in ordered document blocks. -/
-def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc 2
+/-- Version 3 stores resolved editorial choices and one ordered block tree. -/
+def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc 3
 
 /-- Version-1 canonical reconstruction for strict backwards-compatible reading.
 New producers should use `toJson`; this retains the historical duplicate index. -/
 def PlannedDocument.toJsonV1 (doc : PlannedDocument) : Json := documentJson doc 1
+
+/-- Reconstruct the legacy version-2 shape for strict compatibility validation. -/
+def PlannedDocument.toJsonV2 (doc : PlannedDocument) : Json := documentJson doc 2
 
 instance : ToJson PlannedDocument := ⟨PlannedDocument.toJson⟩
 
@@ -488,8 +525,8 @@ private partial def validateLogicalPresentation : PlannedLogical → Except Stri
   | .group _ _ children => children.forM validateLogicalPresentation
 
 private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except String Unit := do
-  -- Every declaration kind displays its optional signature before its body.
-  if let some signature := decl.original.signature then validateFormulaPresentation signature
+  if let some signature := decl.introduction.signature then validateFormulaPresentation signature
+  if let some lead := decl.introduction.lead then validateFormulaPresentation lead
   if decl.original.kind == .literal then
     if let some written := decl.original.writtenAs then validateFormulaPresentation written
     return
@@ -497,8 +534,6 @@ private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except
   match decl.original.kind with
   | .theorem | .definition =>
     validateLogicalPresentation decl.displayBody
-    if !decl.definitionLabel.isEmpty then
-      if let some definition := decl.original.definition then validateFormulaPresentation definition.lhs
   | .structure =>
     for field in decl.fields do validateLogicalPresentation field.body
     for parent in decl.parents do

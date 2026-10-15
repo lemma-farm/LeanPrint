@@ -1983,7 +1983,7 @@ def _block_declarations(blocks: list) -> list[dict]:
 
 
 def _plan_declarations(plan: dict) -> list[dict]:
-    """Validate v1 duplicate index or v2 blocks-only transport."""
+    """Validate v1 duplicate index or v2/v3 blocks-only transport."""
     blocks = plan.get("blocks")
     if not isinstance(blocks, list):
         raise ValueError("No ordered blocks array")
@@ -1992,9 +1992,9 @@ def _plan_declarations(plan: dict) -> list[dict]:
         copied = plan.get("declarations")
         if not isinstance(copied, list) or copied != actual:
             raise ValueError("Version 1 declaration index disagrees with blocks")
-    elif plan.get("contractVersion") == 2:
+    elif plan.get("contractVersion") in (2, 3):
         if "declarations" in plan:
-            raise ValueError("Version 2 must not duplicate declarations outside blocks")
+            raise ValueError("Versions 2/3 must not duplicate declarations outside blocks")
     else:
         raise ValueError(f"Unknown contractVersion {plan.get('contractVersion')!r}")
     return actual
@@ -2078,9 +2078,9 @@ def _compare_plan(plan: dict, target: str, legacy_path: Path | None = None) -> l
     results: list[dict] = []
     if plan.get("schema") != 3:
         return [issue("plan-schema", "fail", f"Expected schema 3, got {plan.get('schema')!r}", target)]
-    if plan.get("contractVersion") not in (1, 2):
+    if plan.get("contractVersion") not in (1, 2, 3):
         return [issue("plan-contract", "fail",
-                      f"Expected contractVersion 1 or 2, got {plan.get('contractVersion')!r}", target)]
+                      f"Expected contractVersion 1, 2 or 3, got {plan.get('contractVersion')!r}", target)]
     try:
         actual = _plan_declarations(plan)
     except ValueError as exc:
@@ -2803,7 +2803,7 @@ def _compare_ckn_inherited_view(plan_path: Path, legacy_path: Path) -> dict:
     except json.JSONDecodeError as exc:
         return issue("ckn-inheritance", "fail", f"Audit emitted invalid JSON: {exc}", target)
     if (evidence.get("declaration") != "CKNChallenge.LocalWeakNSESolution" or
-            evidence.get("passed") != 50 or evidence.get("contractVersion") not in (1, 2)):
+            evidence.get("passed") != 50 or evidence.get("contractVersion") not in (1, 2, 3)):
         return issue("ckn-inheritance", "fail", f"Unexpected audit result: {evidence!r}", target)
     return issue("ckn-inheritance", "pass",
                  "50 independent source, receiver, proof-field and exact-display assertions", target)

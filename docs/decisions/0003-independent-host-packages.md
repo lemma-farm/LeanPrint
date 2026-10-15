@@ -24,7 +24,10 @@ They do not define a required document framework for other hosts.
 
 ## Compatibility and deliberate limits
 
-Canonical schema 3/version 2 remains unchanged, including its audit evidence.
+At this decision's implementation checkpoint, canonical schema 3/version 2
+remained unchanged, including its audit evidence. The subsequent
+[editorial-selection change](../reviews/PDF_PRESENTATION.md) explicitly
+advances the contract to version 3 and retains versions 1/2 readers.
 Version 1 remains accepted when its redundant index agrees. Existing malformed
 browser-only specimens are corrected as test data, not grandfathered into the
 contract. A future compact wire format requires an explicit version transition.

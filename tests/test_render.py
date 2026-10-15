@@ -129,7 +129,7 @@ def test_bad_formula():
     else:
         raise AssertionError('unresolved formula was accepted')
 
-    plan['contractVersion'] = 3
+    plan['contractVersion'] = 4
     try:
         render_tex_with_trace(plan)
     except RenderError as error:
@@ -219,6 +219,55 @@ def test_escaped_prose_delimiters():
     assert r'\textbackslash{}\$\$x\$\$' in tex
 
 
+def test_editorial_choices_and_legacy_projection():
+    plan = specimen()
+    values = plan.pop('declarations')
+    plan['contractVersion'] = 3
+    for value in values:
+        value['introduction'] = {'signature': value['signature'], 'lead': None, 'label': ''}
+        for field in value['fields'] + [f for p in value['parents'] for f in p['fields']]:
+            field['doc'] = 'Retained source description'
+            field['presentation'] = {'caption': 'Chosen caption', 'description': ''}
+    definition = values[1]
+    definition['signature'] = formula('originalSignature')
+    definition['lhs'] = formula('selectedLHS')
+    definition['definitionLabel'] = 'means:'
+    definition['introduction'] = {'signature': definition['lhs'], 'lead': None, 'label': 'means:'}
+    tex, trace = render_tex_with_trace(plan)
+    leaves = [event['tex'] for event in trace if event['kind'] == 'formula']
+    assert 'originalSignature' not in leaves and leaves.count('selectedLHS') == 1
+    assert 'Chosen caption' in tex and 'Retained source description' not in tex
+    assert definition['signature']['tex'] == 'originalSignature'
+    assert any(event['path'].endswith('/introduction/signature') and event['tex'] == 'selectedLHS'
+               for event in trace)
+    import copy
+    unnamed = copy.deepcopy(plan)
+    for value in declarations_of(unnamed):
+        for field in value['fields'] + [f for p in value['parents'] for f in p['fields']]:
+            field['presentation']['caption'] = ''
+    unnamed_tex, unnamed_trace = render_tex_with_trace(unnamed)
+    assert r'\PrintFieldCaption{' not in unnamed_tex.split(r'\begin{document}', 1)[1]
+    assert unnamed_trace == trace
+    historical = copy.deepcopy(plan)
+    historical['contractVersion'] = 2
+    for value in historical['blocks'][0]['children']:
+        declaration = value['value']
+        declaration.pop('introduction')
+        for field in declaration['fields'] + [f for p in declaration['parents'] for f in p['fields']]:
+            field.pop('presentation')
+    old_tex, old_trace = render_tex_with_trace(historical)
+    assert 'Retained source description' in old_tex
+    assert {event['tex'] for event in old_trace if event['kind'] == 'formula'} >= {
+        'originalSignature', 'selectedLHS'}
+    del definition['introduction']['lead']
+    try:
+        render_tex_with_trace(plan)
+    except RenderError as error:
+        assert 'introduction' in str(error)
+    else:
+        raise AssertionError('Incomplete v3 editorial record accepted')
+
+
 def test_current_core_assumption_and_nested_fallback():
     plan = json.loads((ROOT / 'experiments/core/sample-plan.json').read_text())
     tex, tex_trace = render_tex_with_trace(plan)
@@ -250,5 +299,6 @@ if __name__ == '__main__':
     test_occurrence_keys_and_placeholder_fallback()
     test_contract_two_structural_index_and_legacy_consistency()
     test_escaped_prose_delimiters()
+    test_editorial_choices_and_legacy_projection()
     test_current_core_assumption_and_nested_fallback()
     print('renderer tests passed')

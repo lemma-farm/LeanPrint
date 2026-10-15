@@ -68,7 +68,7 @@ run_elab do
   let decoded ← ofExcept <| Core.decodePlan packet
   unless decoded.toJson == packet do throwError "Selected plan failed strict canonical decoding"
   unless (← packet.getObjValAs? Nat "schema" |> ofExcept) == 3 &&
-      (← packet.getObjValAs? Nat "contractVersion" |> ofExcept) == 2 do
+      (← packet.getObjValAs? Nat "contractVersion" |> ofExcept) == 3 do
     throwError "Selected declaration changed the canonical wire contract"
   let blocks ← ofExcept <| (← ofExcept <| packet.getObjVal? "blocks").getArr?
   unless blocks.size == 1 &&

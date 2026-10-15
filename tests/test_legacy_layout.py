@@ -7,13 +7,13 @@ prefix such as ["lean", "--run", ".../packages/verso/Main.lean"] to exercise
 the production Verso renderer. LEANPRINT_LAYOUT_ORACLE=1 runs the independent
 Python prototype for developing these assertions; it is not native evidence.
 
-The old `PrintLogicRow`/`PrintJoinedQuantifiers` macros map to canonical plan
-scopes and the native `PrintRow`/`PrintScope` typography. The old selectable
-`layout=scoped` mode is replaced by one plan-driven layout. `PrintIntroduction`
-and pre-registered declaration names are replaced by `KeepIfFits`/`Needspace`
-and occurrence labels; tests inspect their TeX, compile a PDF, and check its
-log where geometry is relevant. Literal prose remains escaped rather than
-making `ensuremath` an ambient command in author text.
+The old macro names need not survive, but their editorial and physical behavior
+must: redundant field descriptions stay out of the mathematical view, short
+fields share a line, tall/long alternatives expand, and compound siblings remain
+separated. Scope order and formula consumption are checked independently of
+the chosen physical layout. Prose normalization, code break opportunities and
+continuation headings retain the frozen intent. Tests inspect actual PDF text
+and coordinates where TeX validity alone cannot establish these properties.
 """
 from __future__ import annotations
 
@@ -27,6 +27,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,7 +66,7 @@ def rekey(value, path: str):
 
 def canonical_rekey(value: dict, path: str, contract_version: int) -> dict:
     result = rekey(value, path)
-    if contract_version == 2:
+    if contract_version >= 2:
         def strip_fragment_keys(node, inside_fragments: bool = False):
             if isinstance(node, list):
                 for item in node:
@@ -93,9 +94,9 @@ def seed_declarations(seed: dict) -> list[dict]:
     if seed["contractVersion"] == 1:
         if seed.get("declarations") != declarations:
             raise AssertionError("Held-out v1 index differs from its blocks")
-    elif seed["contractVersion"] == 2:
+    elif seed["contractVersion"] in (2, 3):
         if "declarations" in seed:
-            raise AssertionError("Held-out v2 plan contains duplicate declarations")
+            raise AssertionError("Held-out plan contains duplicate declarations")
     else:
         raise AssertionError("Held-out seed has an unknown plan contract")
     return declarations
@@ -120,6 +121,8 @@ def single_declaration(seed: dict, kind: str = "theorem") -> dict:
         d["body"] = leaf("a = a")
         d["signature"] = None
         d["logicalEvidence"]["signature"] = None
+        if seed["contractVersion"] >= 3:
+            d["introduction"] = {"signature": None, "lead": None, "label": ""}
     d = canonical_rekey(d, d["occurrenceKey"], seed["contractVersion"])
     entry = {"selectionKey": d["selectionKey"], "declarationId": d["id"],
              "occurrenceKey": d["occurrenceKey"]}
@@ -176,7 +179,7 @@ class LegacyLayoutPorts(unittest.TestCase):
         if not SEED.is_file():
             raise unittest.SkipTest(f"BLOCKED: missing validated seed plan {SEED}")
         cls.seed = json.loads(SEED.read_text(encoding="utf-8"))
-        if cls.seed.get("schema") != 3 or cls.seed.get("contractVersion") not in (1, 2):
+        if cls.seed.get("schema") != 3 or cls.seed.get("contractVersion") not in (1, 2, 3):
             raise AssertionError("Held-out seed has a stale plan contract")
         seed_declarations(cls.seed)
         raw = os.environ.get("LEANPRINT_NATIVE_COMMAND")
@@ -244,11 +247,30 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.cache[(key, pdf)] = slot
         return slot
 
+    def pdf_text(self, binary: bytes, *, bbox: bool = False) -> str:
+        path = self.folder / (hashlib.sha256(binary).hexdigest()[:20] + '.pdf')
+        if not path.exists():
+            path.write_bytes(binary)
+        local = ROOT / '.local/tex-runtime/usr/bin/pdftotext'
+        extractor = str(local) if local.is_file() else 'pdftotext'
+        result = subprocess.run([extractor, '-bbox' if bbox else '-layout', str(path), '-'],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def pdf_words(self, binary: bytes) -> list[dict]:
+        document = ET.fromstring(self.pdf_text(binary, bbox=True))
+        return [{**word.attrib, 'text': ''.join(word.itertext())}
+                for word in document.iter() if word.tag.rsplit('}', 1)[-1] == 'word']
+
     def test_pdf_consumes_exported_layout_without_reconstructing_it(self):
         p = self.make(display=group(leaf("a \\le b \\le c"), leaf("P")))
-        tex, trace, _, _ = self.render(p)
+        tex, trace, _, pdf = self.render(p, pdf=True)
         self.assertIn(r"a \le b \le c", tex)
-        self.assertIn(r"\PrintDisplay{P}", tex)
+        self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula"],
+                         [r"a \le b \le c", "P"])
+        if self.native:
+            self.assertEqual(sum(w["text"] == "P" for w in self.pdf_words(pdf)), 1)
         self.assertNotIn(r"a = a", tex)
         self.assertEqual([e["kind"] for e in trace if e["kind"] in {"group", "formula"}],
                          ["group", "formula", "formula"])
@@ -261,14 +283,19 @@ class LegacyLayoutPorts(unittest.TestCase):
 
     def test_backticks_keep_math_delimiters_literal(self):
         tex, _, _, _ = self.render(self.make(doc=r"Write `$x_1$` or `$$x$$`; then $x$."))
-        self.assertIn(r"\texttt{\$x\_1\$}", tex)
+        self.assertIn(r"\texttt{\$x\_\allowbreak{}1\$}", tex)
         self.assertIn(r"\texttt{\$\$x\$\$}", tex)
         self.assertIn("then $x$", tex)
+        tex, _, _, _ = self.render(self.make(doc='Use `Namespace.long_name` and `two\n words`.'))
+        self.assertIn(r'\texttt{Namespace.\allowbreak{}long\_\allowbreak{}name}', tex)
+        self.assertIn(r'\texttt{two words}', tex)
 
     def test_multiline_display_math_preserves_whitespace(self):
         math = "$$\\begin{aligned}\n x &= 1 \\\\\n y &= 2 % keep newline\n\\end{aligned}$$"
-        tex, _, _, _ = self.render(self.make(doc="Formula: " + math))
-        self.assertIn(math, tex)
+        tex, _, _, _ = self.render(self.make(
+            doc='  First   paragraph.\n\nFormula: ' + math + '\n  More prose.  '))
+        self.assertIn('First paragraph.\n\nFormula: ' + math + ' More prose.', tex)
+        self.assertNotIn('First   paragraph', tex)
 
     def test_multiline_inline_math_preserves_whitespace(self):
         math = "$x % explanation\n  + y$"
@@ -288,11 +315,28 @@ class LegacyLayoutPorts(unittest.TestCase):
         outer = _binding(self.seed, 0, r"x : \mathbb N", "outer-x")
         inner = _binding(self.seed, 1, r"y : \mathbb N", "inner-y")
         tree = scope("For every", [outer], scope("There exists", [inner], leaf("x = y")), join=True)
-        tex, trace, _, _ = self.render(self.make(display=tree))
-        self.assertEqual([e["label"] for e in trace if e["kind"] == "scope"],
-                         ["For every", "There exists"])
-        self.assertEqual(tex.count(r"\begin{PrintScope}"), 1)
-        self.assertLess(tex.index("For every"), tex.index("There exists"))
+        plan = self.make(display=tree)
+        tex, trace, _, pdf = self.render(plan, pdf=True)
+        scopes = [e for e in trace if e["kind"] == "scope"]
+        self.assertEqual([e["label"] for e in scopes], ["For every", "There exists"])
+        self.assertEqual([e["binderIds"] for e in scopes], [["outer-x"], ["inner-y"]])
+        self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula"],
+                         [outer["tex"], inner["tex"], "x = y"])
+        self.assertIn(r"\PrintMeasured{", tex)
+        if self.native:
+            wide = self.pdf_text(pdf)
+            self.assertRegex(wide, r"For every[^\n]*There exists")
+            self.assertEqual(wide.count("For every"), 1)
+            self.assertEqual(wide.count("There exists"), 1)
+            narrow = deepcopy(plan)
+            narrow["assets"]["texPreamble"] += r"\geometry{left=36mm,right=139mm}"
+            _, narrow_trace, _, narrow_pdf = self.render(narrow, pdf=True)
+            self.assertEqual(trace, narrow_trace,
+                             "Measuring a different width must not consume a scope twice")
+            text = self.pdf_text(narrow_pdf)
+            self.assertNotRegex(text, r"For every[^\n]*There exists")
+            self.assertEqual(text.count("For every"), 1)
+            self.assertEqual(text.count("There exists"), 1)
 
     def test_existential_condition_heading_is_joined_once(self):
         b = _binding(self.seed, 0, r"y \in \mathbb R", "condition-y")
@@ -303,17 +347,66 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertEqual(tex.count(r"\item "), 2)
 
     def test_conjunction_conditions_have_separate_rows(self):
-        tex, trace, _, _ = self.render(self.make(display=group(leaf("a"), leaf("b"), leaf("c"))))
+        tex, trace, _, pdf = self.render(
+            self.make(display=group(leaf("a"), leaf("b"), leaf("c"))), pdf=True)
         self.assertEqual(tex.count(r"\item "), 3)
-        self.assertLess(tex.index("PrintDisplay{a}"), tex.index("PrintDisplay{b}"))
-        self.assertLess(tex.index("PrintDisplay{b}"), tex.index("PrintDisplay{c}"))
         self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula"], ["a", "b", "c"])
+        if self.native:
+            words = self.pdf_words(pdf)
+            bullets = sorted((w for w in words if w["text"] == "•"),
+                             key=lambda w: float(w["yMin"]))
+            atoms = [next(w for w in words if w["text"] == name) for name in ["a", "b", "c"]]
+            self.assertEqual(len(bullets), 3)
+            self.assertEqual(sorted(atoms, key=lambda w: float(w["yMin"])), atoms)
+            for bullet, atom in zip(bullets, atoms):
+                self.assertLess(abs(float(bullet["yMax"]) - float(atom["yMax"])), 4,
+                                "An atomic condition's bullet belongs on its formula line")
+                self.assertLess(float(bullet["xMax"]), float(atom["xMin"]))
+            # A numbered item owns its marker column. Nested group and scope
+            # labels must follow that marker, not overwrite the same gutter.
+            first = r"\mathrm{FIRSTROW}"
+            left = _binding(self.seed, 0, r"\mathrm{INNERA}", "enumeration-a")
+            right = _binding(self.seed, 1, r"\mathrm{INNERB}", "enumeration-b")
+            nested = group(leaf(first), group(
+                scope("Choose", [left], leaf("P")),
+                scope("Take", [right], leaf("Q")),
+                label="Either", role="alternatives"), label="", role="alternatives")
+            _, nested_trace, _, nested_pdf = self.render(self.make(display=nested), pdf=True)
+            self.assertEqual([e["tex"] for e in nested_trace if e["kind"] == "formula"],
+                             [first, left["tex"], "P", right["tex"], "Q"])
+            words = self.pdf_words(nested_pdf)
+
+            def unique_word(text):
+                matches = [word for word in words if word["text"] == text]
+                self.assertEqual(len(matches), 1, f"Expected one visible {text!r}: {words}")
+                return matches[0]
+
+            for marker, label, math in [("2.", "Either", None),
+                                        ("(a)", "Choose", "INNERA"),
+                                        ("(b)", "Take", "INNERB")]:
+                marker_word, label_word = unique_word(marker), unique_word(label)
+                self.assertLess(float(marker_word["xMax"]), float(label_word["xMin"]),
+                                "An enumeration marker and semantic label need separate rectangles")
+                self.assertLess(abs(float(marker_word["yMax"]) - float(label_word["yMax"])), 4)
+                if math is not None:
+                    math_word = unique_word(math)
+                    self.assertLess(float(label_word["xMax"]), float(math_word["xMin"]))
+                    self.assertLess(abs(float(label_word["yMax"]) - float(math_word["yMax"])), 4)
+            for text in ["FIRSTROW", "P", "Q"]:
+                unique_word(text)
 
     def test_compound_siblings_are_separated_without_reordering(self):
         b = _binding(self.seed, 0, r"x \in X", "sibling-x")
         tree = group(leaf("P"), leaf("R"), scope("For every", [b], leaf("Q(x)")), leaf("S"))
         tex, trace, _, _ = self.render(self.make(display=tree))
         self.assertEqual(tex.count(r"\item "), 4)
+        # The frozen renderer inserted gaps on both sides of a compound
+        # sibling; checking bullets alone silently lost this spacing rule.
+        body = tex.split(r'\begin{document}', 1)[1]
+        self.assertEqual(body.count(r'\PrintConditionGap'), 2)
+        items = list(re.finditer(r"\\item ", body))
+        self.assertLess(items[1].start(), body.index(r"\PrintConditionGap"))
+        self.assertLess(body.index(r"\PrintConditionGap"), items[2].start())
         leaves = [e["tex"] for e in trace if e["kind"] == "formula" and e["tex"] in {"P","R","Q(x)","S"}]
         self.assertEqual(leaves, ["P", "R", "Q(x)", "S"])
 
@@ -368,15 +461,35 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertRegex(tex, r"\\newcommand\{\\PrintFieldCaption\}.*\\color\{leanname\}")
 
     def test_continuation_names_registered_outside_measurement(self):
-        tex, _, log, pdf = self.render(self.make(), pdf=True)
+        plan = self.make(display=group(*(leaf(f"x = {i}") for i in range(90))))
+        title = plan["blocks"][0]["value"]["title"]
+        tex, _, log, pdf = self.render(plan, pdf=True)
         self.assertEqual(tex.count(r"\label{decl:"), 1)
         self.assertEqual(tex.count(r"\label{decl-end:"), 1)
         self.assertIn(r"\KeepIfFits{", tex)
-        self.assertNotIn(r"\PrintRegisterDeclaration", tex,
-                         "The native adapter has one occurrence label, not the old registry")
+        preamble, body = tex.split(r"\begin{document}", 1)
+        registrations = re.findall(r"\\PrintRegisterDeclaration\{decl:[^}]+\}"
+                                   r"\{decl-end:[^}]+\}\{([^}]+)\}\{[^}]*\}", preamble)
+        self.assertEqual(registrations, [title])
+        self.assertNotIn(r"\PrintRegisterDeclaration", body,
+                         "Registration must not run inside a measured declaration")
+        # Many declarations must not become one unbounded TeX input line.
+        # Use the real multi-declaration seed, not the single-declaration case.
+        multi_tex, _, _, _ = self.render(self.seed)
+        registration_lines = [line for line in multi_tex.splitlines()
+                              if r"\PrintRegisterDeclaration{decl:" in line]
+        self.assertEqual(len(registration_lines), len(seed_declarations(self.seed)))
+        self.assertTrue(all(line.count(r"\PrintRegisterDeclaration{decl:") == 1
+                            for line in registration_lines),
+                        "Each host registration must have its own bounded input line")
         if self.native:
             self.assertTrue(pdf.startswith(b"%PDF-"))
             self.assertNotRegex(log.lower(), r"duplicate (?:destination|label)")
+            pages = [page for page in self.pdf_text(pdf).split("\f") if page.strip()]
+            self.assertGreaterEqual(len(pages), 2)
+            self.assertNotIn("(continued)", pages[0])
+            self.assertTrue(all(title in page and "(continued)" in page for page in pages[1:]),
+                            "Every continuation page needs the declaration title")
 
     def test_comments_only_change_prose(self):
         a, trace_a, _, _ = self.render(self.make(doc="First explanation."))
@@ -398,14 +511,50 @@ class LegacyLayoutPorts(unittest.TestCase):
         b = _binding(self.seed, 0, r"V\text{ a vector space}", "long-V")
         polynomial = " + ".join(rf"a_{{{i}}} x^{{{i}}}" for i in range(18))
         tree = scope("For every", [b], group(leaf(polynomial), leaf("p=p")))
-        tex, _, log, pdf = self.render(self.make(display=tree), pdf=True)
-        terms = re.findall(r"a_\{(\d+)\}\s*x\^\{(\d+)\}", tex)
-        self.assertEqual(terms, [(str(i), str(i)) for i in range(18)],
-                         "Physical line breaks must preserve every ordered monomial")
+        tex, trace, log, pdf = self.render(self.make(display=tree), pdf=True)
+        consumed = [e["tex"] for e in trace if e["kind"] == "formula"]
+        self.assertEqual(consumed, [b["tex"], polynomial, "p=p"])
+        terms = re.findall(r"a_\{(\d+)\}\s*x\^\{(\d+)\}", consumed[1])
+        self.assertEqual(terms, [(str(i), str(i)) for i in range(18)])
         self.assertNotRegex(tex, r"\\(?:resizebox|scalebox|tiny)")
         if self.native:
             self.assertTrue(pdf.startswith(b"%PDF-"))
             self.assertNotIn("Overfull", log)
+            # Candidate and expanded branches may both occur in TeX source;
+            # the PDF must contain every actual monomial exactly once.
+            physical_terms = re.findall(r"a(\d+)\s*x(\d+)", self.pdf_text(pdf))
+            self.assertEqual(physical_terms, [(str(i), str(i)) for i in range(18)],
+                             "Physical line breaks must preserve every ordered monomial once")
+            # This matrix is narrow but taller than a text line. A width-only
+            # fit decision would place its top above the introductory label.
+            tall = r"\begin{matrix}\text{TOPHEIGHT}\\1\\2\\3\\4\\5\end{matrix}"
+            tree = scope("For every", [b], leaf(tall), compact=True)
+            _, tall_trace, tall_log, tall_pdf = self.render(self.make(display=tree), pdf=True)
+            self.assertEqual([e["tex"] for e in tall_trace if e["kind"] == "formula"],
+                             [b["tex"], tall])
+            self.assertNotIn("Overfull", tall_log)
+            words = self.pdf_words(tall_pdf)
+            tops = [float(w["yMin"]) for w in words if w["text"] == "TOPHEIGHT"]
+            labels = [float(w["yMin"]) for w in words if w["text"] == "every"]
+            self.assertEqual(len(tops), 1)
+            self.assertEqual(len(labels), 1)
+            self.assertGreater(tops[0], labels[0],
+                               "Tall formulas must expand below their scope introduction")
+            # Exercise the same tall operand as an atomic condition, where
+            # bullet layout must also retain a real expanded display fallback.
+            item_tall = tall.replace("TOPHEIGHT", "TOPITEMHEIGHT")
+            after = r"\mathrm{AFTERTALL}"
+            _, item_trace, item_log, item_pdf = self.render(
+                self.make(display=group(leaf(item_tall), leaf(after))), pdf=True)
+            self.assertEqual([e["tex"] for e in item_trace if e["kind"] == "formula"],
+                             [item_tall, after])
+            self.assertNotIn("Overfull", item_log)
+            words = self.pdf_words(item_pdf)
+            first = [float(w["yMin"]) for w in words if w["text"] == "TOPITEMHEIGHT"]
+            second = [float(w["yMin"]) for w in words if w["text"] == "AFTERTALL"]
+            self.assertEqual(len(first), 1)
+            self.assertEqual(len(second), 1)
+            self.assertLess(first[0], second[0])
 
     def test_long_scope_splits_across_pages(self):
         b = _binding(self.seed, 0, r"x \in \mathbb R", "page-x")
@@ -475,14 +624,88 @@ class LegacyLayoutPorts(unittest.TestCase):
         tex, _, _, _ = self.render(self.make(doc="Description precedes identity."))
         self.assertLess(tex.index(r"\PrintComment{Description"), tex.index(r"\PrintIdentity{Lean}"))
         self.assertLess(tex.index(r"\PrintIdentity{Lean}"), tex.index(r"\begin{PrintStatement}"))
+        if self.native:
+            plan = self.make()
+            declaration = plan["blocks"][0]["value"]
+            binding = _binding(self.seed, 0, r"\mathrm{CONTEXTVALUE}", "context-value")
+            declaration["context"] = [binding]
+            declaration["contextRows"] = [{"label": "Parameters", "bindings": [binding]}]
+            declaration["logicalEvidence"]["context"] = [binding["originalBinding"]]
+            declaration = canonical_rekey(declaration, declaration["occurrenceKey"], plan["contractVersion"])
+            replace_single_declaration(plan, declaration)
+            _, _, _, pdf = self.render(plan, pdf=True)
+            words = self.pdf_words(pdf)
+            labels = [w for w in words if w["text"] == "Parameters"]
+            values = [w for w in words if w["text"] == "CONTEXTVALUE"]
+            self.assertEqual(len(labels), 1)
+            self.assertEqual(len(values), 1)
+            self.assertLess(abs(float(labels[0]["yMax"]) - float(values[0]["yMax"])), 4,
+                            "Context labels must align with their first content row")
+            self.assertLess(float(labels[0]["xMax"]), float(values[0]["xMin"]))
+            heading_word = declaration["title"].split()[0]
+            headings = [w for w in words if w["text"] == heading_word]
+            self.assertEqual(len(headings), 1)
+            body_left = float(headings[0]["xMin"])
+            self.assertLess(float(labels[0]["xMax"]), body_left,
+                            "Parameters belongs in the gutter, outside the body column")
+            self.assertAlmostEqual(float(values[0]["xMin"]), body_left, delta=1,
+                                   msg="The context value must start in the normal body column")
+            # Selected v3 editorial labels are independent of the source's
+            # result sort. Exercise a definition introduction followed by each
+            # kind of labelled first body row, without rewriting Lean evidence.
+            binder = _binding(self.seed, 0, r"x : \mathbb N", "intro-x")
+            cases = [
+                ("Let", {"kind": "let", "label": "Let", "bindings": [binder],
+                         "body": leaf("P")}, [binder["tex"], "P"], True),
+                ("There", scope("There exists", [binder], leaf("P")), [binder["tex"], "P"], True),
+                ("All", group(leaf("P"), leaf("Q")), ["P", "Q"], True),
+                ("P", group(leaf("P"), leaf("Q"), label=""), ["P", "Q"], False),
+            ]
+            for own_label, tree, formulas, outer_in_gutter in cases:
+                with self.subTest(first_row=own_label):
+                    definition = self.make(kind="definition", display=tree)
+                    declaration = definition["blocks"][0]["value"]
+                    declaration["introduction"] = {"signature": None, "lead": None, "label": "means:"}
+                    replace_single_declaration(definition, canonical_rekey(
+                        declaration, declaration["occurrenceKey"], definition["contractVersion"]))
+                    _, trace, _, pdf = self.render(definition, pdf=True)
+                    self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula"], formulas)
+                    words = self.pdf_words(pdf)
+                    outer = [w for w in words if w["text"] == "means:"]
+                    inner = [w for w in words if w["text"] == own_label]
+                    self.assertEqual(len(outer), 1)
+                    self.assertEqual(len(inner), 1)
+                    self.assertLess(float(outer[0]["xMax"]), float(inner[0]["xMin"]),
+                                    "The introduction and first row label must occupy separate space")
+                    heading_word = declaration["title"].split()[0]
+                    headings = [w for w in words if w["text"] == heading_word]
+                    self.assertEqual(len(headings), 1)
+                    body_left = float(headings[0]["xMin"])
+                    if outer_in_gutter:
+                        self.assertLess(float(outer[0]["xMax"]), body_left)
+                    else:
+                        # An unlabelled group's first atomic item must consume
+                        # the pending caption once; its marker owns the gutter.
+                        self.assertGreaterEqual(float(outer[0]["xMin"]), body_left - 1)
+                        markers = sorted((w for w in words if w["text"] == "•"),
+                                         key=lambda w: float(w["yMin"]))
+                        self.assertEqual(len(markers), 2)
+                        self.assertLess(float(markers[0]["xMax"]), float(outer[0]["xMin"]))
+                        self.assertEqual(sum(w["text"] == "Q" for w in words), 1)
+                    self.assertGreaterEqual(float(inner[0]["xMin"]), body_left - 1,
+                                            "Only the first row label moves into the body")
 
     def test_documented_proposition_fields_use_lean_names(self):
+        self.assertGreaterEqual(self.seed["contractVersion"], 3,
+                                "Refresh HeldOut.lean to test the current shared editorial policy")
         p = single_declaration(self.seed, "structure")
         d = p["blocks"][0]["value"]
         field = d["fields"][0]
         field["name"] = "positive_definite"
         field["doc"] = "A repetitive description."
         field["isProp"] = True
+        if p["contractVersion"] >= 3:
+            field["presentation"] = {"caption": field["name"], "description": ""}
         field["evidence"]["name"] = field["name"]
         field["evidence"]["doc"] = field["doc"]
         field["evidence"]["isProp"] = True
@@ -491,9 +714,36 @@ class LegacyLayoutPorts(unittest.TestCase):
         d["logicalEvidence"]["fields"][0]["isProp"] = True
         d = canonical_rekey(d, d["occurrenceKey"], p["contractVersion"])
         replace_single_declaration(p, d)
-        tex, _, _, _ = self.render(p)
-        self.assertIn(r"\PrintFieldCaption{positive\_definite}", tex)
-        self.assertIn("A repetitive description.", tex)
+        tex, trace, _, pdf = self.render(p, pdf=True)
+        self.assertIn(r"\PrintFieldCaption{positive\_\allowbreak{}definite}", tex)
+        self.assertNotIn("A repetitive description.", tex,
+                         "The frozen renderer deliberately suppressed redundant field prose")
+        self.assertIn(r"\PrintMeasured{", tex)
+        if self.native:
+            text = self.pdf_text(pdf)
+            self.assertRegex(text, r"positive_definite[^\n]*count")
+            self.assertEqual(text.count("positive_definite"), 1)
+            self.assertNotIn("A repetitive description.", text)
+            # Same field identity and formulas, a deliberately long caption.
+            # Physical fallback must not change the semantic consumption trace.
+            long_plan = deepcopy(p)
+            long_decl = long_plan["blocks"][0]["value"]
+            name = "A long descriptive field caption that occupies the whole available line " * 2 + "CAPTIONEND"
+            long_decl["fields"][0]["name"] = name
+            if long_plan["contractVersion"] >= 3:
+                long_decl["fields"][0]["presentation"]["caption"] = name
+            long_decl["fields"][0]["evidence"]["name"] = name
+            long_decl["logicalEvidence"]["fields"][0]["name"] = name
+            _, long_trace, log, long_pdf = self.render(long_plan, pdf=True)
+            self.assertEqual(trace, long_trace)
+            self.assertNotIn("Overfull", log)
+            lines = self.pdf_text(long_pdf).splitlines()
+            captions = [i for i, line in enumerate(lines) if "CAPTIONEND" in line]
+            formulas = [i for i, line in enumerate(lines) if re.search(r"\bcount\s*:", line)]
+            self.assertTrue(captions, lines)
+            self.assertEqual(len(formulas), 1, lines)
+            self.assertGreater(formulas[0], max(captions),
+                               "A long field caption must expand above its formula")
 
     def test_literal_field_names_use_regular_sans_serif(self):
         tex, _, _, _ = self.render(single_declaration(self.seed, "structure"))

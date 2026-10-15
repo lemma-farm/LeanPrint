@@ -220,7 +220,7 @@ test('escaped display delimiters stay prose while explicit inline math is typese
 
 test('unsupported plan contract versions fail before projection', () => {
   const d = declaration('Version', {});
-  assert.throws(() => renderPlan({schema: 3, contractVersion: 3, title: 'Version',
+  assert.throws(() => renderPlan({schema: 3, contractVersion: 4, title: 'Version',
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
     {renderMath: tex => tex}), /contract version/);
   assert.throws(() => renderPlan({schema: 3, title: 'Version',

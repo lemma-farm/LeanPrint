@@ -112,12 +112,13 @@ def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
   let mut out : Array (VBlock g) :=
     #[.para #[.bold #[.text d.original.title]]]
   if !d.original.doc.isEmpty then out := out.push (textBlock d.original.doc)
-  if let some signature := d.original.signature then
+  if let some signature := d.introduction.signature then
     out := out.push (mkBlock signature)
   for row in d.contextRows do
     if !row.label.isEmpty then out := out.push (textBlock row.label)
     out := out ++ row.bindings.map (bindingBlock mkInline)
-  if !d.definitionLabel.isEmpty then out := out.push (textBlock d.definitionLabel)
+  if let some lead := d.introduction.lead then out := out.push (mkBlock lead)
+  if !d.introduction.label.isEmpty then out := out.push (textBlock d.introduction.label)
   if d.original.kind != .structure then
     out := out ++ logicalBlocksWith mkInline mkBlock d.displayBody
   if !d.fieldsLabel.isEmpty then out := out.push (textBlock d.fieldsLabel)
@@ -125,11 +126,16 @@ def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
     out := out.push (textBlock parent.original.name)
     out := out.push (mkBlock parent.original.type)
     for field in parent.fields do
-      out := out.push (textBlock field.original.name)
+      if !field.presentation.caption.isEmpty then
+        out := out.push (textBlock field.presentation.caption)
+      if !field.presentation.description.isEmpty then
+        out := out.push (textBlock field.presentation.description)
       out := out ++ logicalBlocksWith mkInline mkBlock field.body
   for field in d.fields do
-    out := out.push (textBlock field.original.name)
-    if !field.original.doc.isEmpty then out := out.push (textBlock field.original.doc)
+    if !field.presentation.caption.isEmpty then
+      out := out.push (textBlock field.presentation.caption)
+    if !field.presentation.description.isEmpty then
+      out := out.push (textBlock field.presentation.description)
     out := out ++ logicalBlocksWith mkInline mkBlock field.body
   return out
 

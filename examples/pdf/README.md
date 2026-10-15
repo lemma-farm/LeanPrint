@@ -43,3 +43,56 @@ For Verso Manual or another supported genre, prefer that genre's public
 LeanPrint adapter: it lets Verso own the surrounding document and extension
 dispatch. Using `Verso.Output.TeX` in this standalone article example does not
 mean it runs the complete Manual document pipeline.
+
+The article defaults to Latin Modern text with the existing Unicode fallback,
+section running heads, and declaration continuation heads. Hosts using the
+example directly can pass `Article.Style` for font family, 10/11/12 point body
+size and running headings. `TeXBody.Options.compactRows` controls physical
+scope, implication and field joins. Fit checks use actual width and height and never shrink
+mathematics to force it onto a line. These typed adapter options do not change
+which formulas or descriptions the shared plan selects.
+
+Prose supports text, backticked code and explicitly dollar-delimited math.
+Whitespace cleanup preserves paragraph breaks and leaves authored math and
+literal source untouched; code identifiers can break after dots and underscores.
+This is a small existing authoring convention, not a Markdown implementation.
+
+## Aesthetic specification
+
+The example CLI accepts a partial JSON specification with `--spec FILE.json`.
+The [bundled example](article-style.json) spells out the physical defaults:
+
+```json
+{
+  "body": {"compactRows": true},
+  "article": {
+    "fontFamily": "latinModern",
+    "bodySize": 11,
+    "runningHeadings": true
+  }
+}
+```
+
+From `packages/verso`:
+
+```sh
+lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
+  --spec ../../examples/pdf/article-style.json \
+  --format pdf --output ../../output/example.pdf --strict-layout
+```
+
+`fontFamily` also accepts `dejavu`; `bodySize` accepts 10, 11 or 12.
+`compactRows: false` uses expanded scope, implication and field layout. Atomic
+list items still measure their formulas to align short formulas with the bullet
+and expand tall or wide formulas. Omitted settings use
+typed defaults; unknown keys and wrong types are errors. JSON uses Lean's
+existing parser, so this adds no configuration dependency. YAML is not parsed.
+
+Shared content policy is an optional separate `presentation` object, for example
+`"presentation": {"fieldDescriptions": "display"}`. It accepts the fields of
+`Core.Policy`, including shared labels. The default `sourceOnly` retains field
+docs as evidence without displaying them. This policy applies only when the
+input is source schema 1/2 and must be supplied before planning. The CLI rejects
+any `presentation` override on an existing schema-3 plan; a renderer cannot
+silently replan a saved document. Physical `body`/`article` settings work with
+both source input and saved plans.

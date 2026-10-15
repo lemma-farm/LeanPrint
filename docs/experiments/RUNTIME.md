@@ -83,7 +83,12 @@ before publishing, aborts superseded renders, and guards RPC sessions;
 those mechanisms can be moved behind a transport adapter. An offline plan
 does not prove current editor state.
 
-## Current projection and earlier checks
+## Projection checkpoint and earlier checks
+
+This section records the version-2 checkpoint. Current producers emit version 3
+with explicit editorial selections, and readers accept versions 1–3. See the
+[PDF presentation review](../reviews/PDF_PRESENTATION.md) for the subsequent
+contract, traces and validation; the historical measurements below are retained.
 
 The production document path projects the same schema-3 plan through native
 Lean/Verso TeX/PDF (`LeanPrintVerso.RenderTeX`) and browser HTML/KaTeX

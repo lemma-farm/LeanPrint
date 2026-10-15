@@ -2,6 +2,7 @@ import LeanPrint.Core.Decode
 import LeanPrint.Bridge.Legacy
 import LeanPrint.Core.Validate
 import LeanPrintVerso.Examples.Article
+import LeanPrintVerso.Examples.Specification
 
 /-! Example article/PDF command using the supported Verso adapter.
 The CLI owns file IO and LuaLaTeX invocation; these are not core requirements.
@@ -17,28 +18,32 @@ private structure Args where
   format : String
   trace : Option System.FilePath := none
   strictLayout : Bool := false
+  specification : Option System.FilePath := none
 
 private def usage : String :=
-  "usage: leanprint-tex render PLAN.json --format tex|pdf --output FILE [--trace FILE] [--strict-layout]"
+  "usage: leanprint-tex render INPUT.json --format tex|pdf --output FILE [--trace FILE] [--strict-layout] [--spec FILE.json]"
 
 private def parseFlags (input : System.FilePath) : List String →
-    Option System.FilePath → Option String → Option System.FilePath → Bool → Except String Args
-  | [], some output, some format, trace, strict =>
+    Option System.FilePath → Option String → Option System.FilePath → Bool →
+    Option System.FilePath → Except String Args
+  | [], some output, some format, trace, strict, specification =>
       if format == "tex" || format == "pdf" then
-        .ok {input, output, format, trace, strictLayout := strict}
+        .ok {input, output, format, trace, strictLayout := strict, specification}
       else .error usage
-  | "--output" :: path :: rest, _, format, trace, strict =>
-      parseFlags input rest (some path) format trace strict
-  | "--format" :: format :: rest, output, _, trace, strict =>
-      parseFlags input rest output (some format) trace strict
-  | "--trace" :: path :: rest, output, format, _, strict =>
-      parseFlags input rest output format (some path) strict
-  | "--strict-layout" :: rest, output, format, trace, _ =>
-      parseFlags input rest output format trace true
-  | _, _, _, _, _ => .error usage
+  | "--output" :: path :: rest, _, format, trace, strict, spec =>
+      parseFlags input rest (some path) format trace strict spec
+  | "--format" :: format :: rest, output, _, trace, strict, spec =>
+      parseFlags input rest output (some format) trace strict spec
+  | "--trace" :: path :: rest, output, format, _, strict, spec =>
+      parseFlags input rest output format (some path) strict spec
+  | "--strict-layout" :: rest, output, format, trace, _, spec =>
+      parseFlags input rest output format trace true spec
+  | "--spec" :: path :: rest, output, format, trace, strict, _ =>
+      parseFlags input rest output format trace strict (some path)
+  | _, _, _, _, _, _ => .error usage
 
 private def parseArgs : List String → Except String Args
-  | "render" :: input :: rest => parseFlags input rest none none none false
+  | "render" :: input :: rest => parseFlags input rest none none none false none
   | _ => .error usage
 
 private def liftResult (result : Except String α) : IO α :=
@@ -46,15 +51,17 @@ private def liftResult (result : Except String α) : IO α :=
   | .ok value => pure value
   | .error message => throw <| IO.userError message
 
-private def loadPlan (input : System.FilePath) : IO PlannedDocument := do
+private def loadPlan (input : System.FilePath) (policy : Option Policy) : IO PlannedDocument := do
   let json ← liftResult <| Json.parse (← IO.FS.readFile input)
   let schema ← liftResult <| json.getObjValAs? Nat "schema"
   if schema == 3 then
+    if policy.isSome then
+      throw <| IO.userError "Presentation settings require source JSON; an existing plan already contains its editorial decisions. Use only body/article settings, or recompile with the desired presentation policy."
     liftResult <| decodePlan json
   else if schema == 2 || schema == 1 then
     let document ← liftResult <| LeanPrint.Bridge.Legacy.anyDocument json
     liftResult <| validate document
-    let planned := plan document
+    let planned := plan document (policy.getD {})
     liftResult <| validatePlannedDocument planned
     pure planned
   else throw <| IO.userError s!"Unsupported LeanPrint schema: {schema}"
@@ -86,8 +93,15 @@ private def compilePdf (tex output : System.FilePath) (strict : Bool) : IO Unit 
     IO.FS.writeBinFile output (← IO.FS.readBinFile pdf)
 
 def run (args : Args) : IO Unit := do
-  let planned ← loadPlan args.input
-  let result ← liftResult <| LeanPrintVerso.Examples.Article.renderWithTrace planned
+  let spec ← match args.specification with
+    | none => pure ({} : LeanPrintVerso.Examples.Specification)
+    | some path => do
+      let source ← IO.FS.readFile path
+      let json ← liftResult <| Json.parse source
+      liftResult <| LeanPrintVerso.Examples.Specification.fromJson json
+  let planned ← loadPlan args.input spec.presentation
+  let result ← liftResult <| LeanPrintVerso.Examples.Article.renderWithTrace
+    planned spec.bodyOptions spec.article
   let cwd ← IO.currentDir
   let output := if args.output.isAbsolute then args.output else cwd / args.output
   let tex := if args.format == "pdf" then output.withExtension "tex" else output

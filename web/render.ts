@@ -4,7 +4,7 @@
  * browser, a static builder, or a test without owning the live transport.
  */
 import type {NavigationContext, NavigationTarget} from './navigation.ts';
-import {checkPlan, type CheckedPlan, PlanContractError as RenderError} from './plan.ts';
+import {checkPlan, resolvedFieldPresentation, resolvedDeclarationIntroduction, type CheckedPlan, PlanContractError as RenderError} from './plan.ts';
 export {declarationsOf, PlanContractError as RenderError} from './plan.ts';
 
 export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
@@ -227,8 +227,10 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     `<div class="declaration-context"><span class="logic-label">${escapeHtml(row.label)}</span>${row.bindings.map((b: any, j: number) => `<span>${math(b.formula, false, `${path}/${i}/binding/${j}`)}</span>`).join('')}</div>`).join('');
   const field = (value: any, path: string): string => {
     trace.push({kind: 'field', path, id: value.id});
-    const doc = value.doc ? `<p class="field-doc">${prose(value.doc)}</p>` : '';
-    return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}"><h3>${escapeHtml(value.name)}</h3>${doc}<div class="field-body">${logical(value.body, `${path}/body`, value.inlineCandidate === true)}</div></section>`;
+    const selected = resolvedFieldPresentation(value);
+    const heading = selected.caption ? `<h3>${escapeHtml(selected.caption)}</h3>` : '';
+    const doc = selected.description ? `<p class="field-doc">${prose(selected.description)}</p>` : '';
+    return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}">${heading}${doc}<div class="field-body">${logical(value.body, `${path}/body`, value.inlineCandidate === true)}</div></section>`;
   };
   const declaration = (d: any, path: string): string => {
     declarationCount++;
@@ -243,23 +245,23 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       scopedMacros[name] = value;
     }
     currentMacros = scopedMacros;
-    const signature = d.signature ? `<div class="declaration-signature"><span>Notation</span> ${math(d.signature, false, `${path}/signature`)}</div>` : '';
+    const intro = resolvedDeclarationIntroduction(d);
+    const signature = intro.signature ? `<div class="declaration-signature"><span>Notation</span> ${math(intro.signature, false, `${path}/introduction/signature`)}</div>` : '';
+    const lead = intro.lead ? `<div class="formula">${math(intro.lead, true, `${path}/introduction/lead`)}</div>` : '';
+    const introduction = lead + (intro.label ? `<p class="means">${escapeHtml(intro.label)}</p>` : '');
     let body = '';
     if (d.kind === 'literal') {
+      body = introduction;
       if (d.writtenAs) body += `<div class="formula">${math(d.writtenAs, true, `${path}/writtenAs`)}</div>`;
       if (d.source) body += `<pre class="notation-source">${escapeHtml(d.source.text)}</pre>`;
     } else if (d.kind === 'theorem') {
       body = context(d.contextRows, `${path}/context`)
-        + logical(d.displayBody, `${path}/displayBody`);
+        + introduction + logical(d.displayBody, `${path}/displayBody`);
     } else if (d.kind === 'definition') {
-      body = context(d.contextRows, `${path}/context`);
-      if (d.definitionLabel) {
-        if (d.lhs) body += `<div class="formula">${math(d.lhs, true, `${path}/lhs`)}</div>`;
-        body += `<p class="means">${escapeHtml(d.definitionLabel)}</p>`;
-      }
+      body = context(d.contextRows, `${path}/context`) + introduction;
       body += logical(d.displayBody, `${path}/displayBody`);
     } else if (d.kind === 'structure') {
-      body = context(d.contextRows, `${path}/context`);
+      body = context(d.contextRows, `${path}/context`) + introduction;
       for (const [i, parent] of d.parents.entries()) {
         body += `<section class="structure-parent"><div class="parent-heading"><span class="means">Extends</span> ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
         if (parent.components) body += ` <span class="logic-label">with fields</span> ${math(parent.components, false, `${path}/parent/${i}/components`)}`;

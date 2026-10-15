@@ -168,7 +168,7 @@ try {
   report.stages.browserFetchParseAndVisible = {wallMs: round(performance.now() - started),
     ...visible, pageErrors};
   report.endToVisibleWallMs = round(performance.now() - pipelineStarted);
-  report.status = visible.schema === 3 && visible.contractVersion === 2
+  report.status = visible.schema === 3 && visible.contractVersion === 3
     && visible.declarations === visible.expectedDeclarations
     && visible.katexErrors === 0 && visible.visible && visible.fonts === 'loaded'
     && pageErrors.length === 0 ? 'pass' : 'fail';

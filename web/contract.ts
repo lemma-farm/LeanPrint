@@ -25,11 +25,18 @@ export type PlannedLogical =
   | {kind: 'assumption'; label: string; bindings: PlannedBinding[]; premises: PlannedLogical[]; continuation: string; body: PlannedLogical}
   | {kind: 'let'; label: string; bindings: PlannedBinding[]; body: PlannedLogical}
   | {kind: 'group'; role: 'sequence' | 'alternatives' | 'equivalence'; label: string; children: PlannedLogical[]};
+export interface FieldPresentation {caption: string; description: string}
+export interface DeclarationIntroduction {signature: Formula | null; lead: Formula | null; label: string}
+export interface PlannedField {
+  id: string; name: string; doc: string; body: PlannedLogical; inlineCandidate: boolean;
+  presentation?: FieldPresentation; [key: string]: unknown;
+}
 export interface PlannedDeclaration {
   id: string; occurrenceKey: string; selectionKey: string; nodeKey: string;
   kind: 'theorem' | 'definition' | 'structure' | 'literal'; title: string;
   context: PlannedBinding[]; contextRows: {label: string; bindings: PlannedBinding[]}[];
   body: PlannedLogical; displayBody: PlannedLogical;
+  introduction?: DeclarationIntroduction;
   [key: string]: unknown;
 }
 export type PlannedBlock =
@@ -40,9 +47,21 @@ export type PlannedBlock =
   | {kind: 'section'; id: string; title: string; level: number; children: PlannedBlock[]}
   | {kind: 'inclusion'; id: string; children: PlannedBlock[]};
 export interface RenderPlan {
-  schema: 3; contractVersion: 1 | 2; title: string; blocks: PlannedBlock[];
+  schema: 3; contractVersion: 1 | 2 | 3; title: string; blocks: PlannedBlock[];
   assets: {texPreamble: string; htmlMacros: unknown; glyphs: unknown};
   coverage: unknown; diagnostics: unknown; declarations?: PlannedDeclaration[];
+}
+
+/** Compatibility is a projection, never a mutation of source metadata. */
+export function resolvedFieldPresentation(field: PlannedField): FieldPresentation {
+  return field.presentation ?? {caption: field.name, description: field.doc};
+}
+export function resolvedDeclarationIntroduction(declaration: PlannedDeclaration): DeclarationIntroduction {
+  return declaration.introduction ?? {
+    signature: declaration.signature as Formula | null,
+    lead: declaration.kind === 'definition' && declaration.definitionLabel ? declaration.lhs as Formula | null : null,
+    label: declaration.kind === 'definition' ? declaration.definitionLabel as string : '',
+  };
 }
 
 type Value = any;
@@ -136,23 +155,36 @@ const plannedLogical: Check = tagged('kind', {
   let: struct({kind: choice('let'), label: string, bindings: array(plannedBinding), body: lazy(() => plannedLogical)}, true),
   group: struct({kind: choice('group'), role: groupRole, label: string, children: array(lazy(() => plannedLogical))}, true),
 });
-const plannedField = struct({id: string, name: string, binderId: nullable(string), doc: string, isProp: bool,
-  body: plannedLogical, inlineCandidate: bool, sources: array(string), evidence: field});
+const plannedFieldFields = {id: string, name: string, binderId: nullable(string), doc: string, isProp: bool,
+  body: plannedLogical, inlineCandidate: bool, sources: array(string), evidence: field};
+const plannedField = struct(plannedFieldFields);
 const plannedParent = struct({name: string, type: formula, components: nullable(formula), fields: array(plannedField)});
 const sourceMetadata = struct({version: choice(1), owner: nullable(owner), availability: choice('available', 'unknown', 'unavailable'), reason: nullable(string)});
-const declaration = struct({id: string, name: string, nodeKey: string, occurrenceKey: string, selectionKey: string, title: string,
+const declarationFields = {id: string, name: string, nodeKey: string, occurrenceKey: string, selectionKey: string, title: string,
   kind: declarationKind, sourceKind: string, section: string, doc: string, leanType: string, hasSorry: bool, newPage: bool,
   htmlMacros: json, context: array(plannedBinding), body: plannedLogical,
   contextRows: array(struct({label: string, bindings: array(plannedBinding)})), displayBody: plannedLogical,
   equation: nullable(formula), definitionLabel: string, fieldsLabel: string, signature: nullable(formula), lhs: nullable(formula), isProp: bool,
   presentation: nullable(plannedLogical), fields: array(plannedField), parents: array(plannedParent), source: nullable(source),
-  writtenAs: nullable(formula), sourceMetadata, logicalEvidence: original});
-const block: Check = tagged('kind', {
-  declaration: struct({kind: choice('declaration'), value: declaration}), paragraph: struct({kind: choice('paragraph'), text: string}),
-  formula: struct({kind: choice('formula'), expr: formula}), literal: struct({kind: choice('literal'), source}),
-  section: struct({kind: choice('section'), id: string, title: string, level: nat, children: array(lazy(() => block))}),
-  inclusion: struct({kind: choice('inclusion'), id: string, children: array(lazy(() => block))}),
-});
+  writtenAs: nullable(formula), sourceMetadata, logicalEvidence: original};
+const declaration = struct(declarationFields);
+const fieldPresentation = struct({caption: string, description: string});
+const introduction = struct({signature: nullable(formula), lead: nullable(formula), label: string});
+const v3Field = struct({...plannedFieldFields, presentation: fieldPresentation});
+const v3Declaration = struct({...declarationFields, introduction,
+  fields: array(v3Field), parents: array(struct({name: string, type: formula,
+    components: nullable(formula), fields: array(v3Field)}))});
+function blockChecker(declarationCheck: Check): Check {
+  const block: Check = tagged('kind', {
+    declaration: struct({kind: choice('declaration'), value: declarationCheck}), paragraph: struct({kind: choice('paragraph'), text: string}),
+    formula: struct({kind: choice('formula'), expr: formula}), literal: struct({kind: choice('literal'), source}),
+    section: struct({kind: choice('section'), id: string, title: string, level: nat, children: array(lazy(() => block))}),
+    inclusion: struct({kind: choice('inclusion'), id: string, children: array(lazy(() => block))}),
+  });
+  return block;
+}
+const block = blockChecker(declaration);
+const v3Block = blockChecker(v3Declaration);
 const selection = struct({key: string, declarationId: nullable(string), disposition: choice('render', 'unavailable', 'omitted'), reason: nullable(string)});
 const coverageEntry = struct({selectionKey: string, declarationId: string, occurrenceKey: string});
 const coverage = struct({version: choice(1), selectionKnown: bool, selected: array(selection), rendered: array(coverageEntry),
@@ -160,7 +192,7 @@ const coverage = struct({version: choice(1), selectionKnown: bool, selected: arr
   counts: struct({selected: nullable(nat), rendered: nat, fallback: nat, unavailable: nat, omitted: nat})});
 const diagnostic = struct({severity: choice('information', 'warning', 'error'), code: string, message: string,
   selectionKey: nullable(string), occurrenceKey: nullable(string)});
-const topFields = {schema: choice(3), contractVersion: choice(1, 2), title: string,
+const topFields = {schema: choice(3), contractVersion: choice(1, 2, 3), title: string,
   assets: struct({texPreamble: string, htmlMacros: json, glyphs: json}), blocks: array(block), coverage,
   diagnostics: struct({version: choice(1), entries: array(diagnostic)})};
 
@@ -283,10 +315,13 @@ function checkDeclaration(d: Value, p: string, version: number): void {
   require(sameJson(d.sourceMetadata, {version: 1, owner: original.owner, availability, reason}), `${p}/sourceMetadata`, 'source metadata contradicts evidence');
   const scope = checkBindings(d.context, new Set(), `${p}/context`, true, d.kind !== 'literal');
   require(sameJson(d.contextRows.flatMap((r: Value) => r.bindings), d.context, true), `${p}/contextRows`, 'context rows omit, duplicate or reorder bindings');
-  if (d.signature) checkFormula(d.signature, scope, `${p}/signature`, true);
+  if (version < 3 && d.signature) checkFormula(d.signature, scope, `${p}/signature`, true);
+  if (version === 3) for (const key of ['signature', 'lead']) {
+    if (d.introduction[key]) checkFormula(d.introduction[key], scope, `${p}/introduction/${key}`, true);
+  }
   if (d.kind === 'theorem' || d.kind === 'definition') {
     checkLogical(d.displayBody, scope, `${p}/displayBody`, true, true);
-    if (d.definitionLabel && d.lhs) checkFormula(d.lhs, scope, `${p}/lhs`, true);
+    if (version < 3 && d.definitionLabel && d.lhs) checkFormula(d.lhs, scope, `${p}/lhs`, true);
   }
   if (d.kind === 'literal' && d.writtenAs) checkFormula(d.writtenAs, scope, `${p}/writtenAs`, true);
   let fields = checkFields(original.fields, scope, `${p}/logicalEvidence/fields`);
@@ -313,10 +348,20 @@ function logicalFallback(n: Value): boolean {
     default: return n.bindings.some((b: Value) => formulaFallback(b.formula)) || logicalFallback(n.body);
   }
 }
-function declarationFallback(d: Value): boolean {
-  const common = (d.signature && formulaFallback(d.signature)) || d.context.some((b: Value) => formulaFallback(b.formula));
-  if (d.kind === 'literal') return !!((d.signature && formulaFallback(d.signature)) || (d.writtenAs && formulaFallback(d.writtenAs)));
-  if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody) || (d.definitionLabel && d.lhs && formulaFallback(d.lhs)));
+function declarationFallback(d: Value, version: number): boolean {
+  if (version < 3) {
+    // Preserve the exact acceptance/accounting semantics of historical packets.
+    const common = (d.signature && formulaFallback(d.signature)) || d.context.some((b: Value) => formulaFallback(b.formula));
+    if (d.kind === 'literal') return !!((d.signature && formulaFallback(d.signature)) || (d.writtenAs && formulaFallback(d.writtenAs)));
+    if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody) || (d.definitionLabel && d.lhs && formulaFallback(d.lhs)));
+    return !!(common || d.fields.some((f: Value) => logicalFallback(f.body)) || d.parents.some((parent: Value) =>
+      formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) || parent.fields.some((f: Value) => logicalFallback(f.body))));
+  }
+  const intro = resolvedDeclarationIntroduction(d);
+  const introductionFallback = !!((intro.signature && formulaFallback(intro.signature)) || (intro.lead && formulaFallback(intro.lead)));
+  const common = introductionFallback || d.context.some((b: Value) => formulaFallback(b.formula));
+  if (d.kind === 'literal') return !!(introductionFallback || (d.writtenAs && formulaFallback(d.writtenAs)));
+  if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody));
   return !!(common || d.fields.some((f: Value) => logicalFallback(f.body)) || d.parents.some((parent: Value) =>
     formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) || parent.fields.some((f: Value) => logicalFallback(f.body))));
 }
@@ -325,7 +370,7 @@ function checkCoverage(plan: Value, declarations: Value[]): void {
   const rendered: Value[] = [], fallback: Value[] = [], occurrences = new Set();
   for (const d of declarations) {
     require(d.occurrenceKey.length && !occurrences.has(d.occurrenceKey), p, 'duplicate or empty occurrence identity'); occurrences.add(d.occurrenceKey);
-    (declarationFallback(d) ? fallback : rendered).push({selectionKey: d.selectionKey, declarationId: d.id, occurrenceKey: d.occurrenceKey});
+    (declarationFallback(d, plan.contractVersion) ? fallback : rendered).push({selectionKey: d.selectionKey, declarationId: d.id, occurrenceKey: d.occurrenceKey});
   }
   require(sameJson(c.rendered, rendered) && sameJson(c.fallback, fallback), p, 'coverage inventory does not describe emitted plan');
   const keys = new Set();
@@ -355,9 +400,10 @@ export function decodePlan(value: unknown): RenderPlan {
   const plan = value as Value;
   object(plan, '$');
   require(plan.schema === 3, '$/schema', 'Expected LeanPrint plan schema 3');
-  require(plan.contractVersion === 1 || plan.contractVersion === 2, '$/contractVersion', 'Unsupported LeanPrint plan contract version');
-  if (plan.contractVersion === 2) require(!Object.hasOwn(plan, 'declarations'), '$/declarations', 'Contract version 2 must not serialize a duplicate declaration index');
-  struct(plan.contractVersion === 1 ? {...topFields, declarations: array(declaration)} : topFields)(plan, '$');
+  require(plan.contractVersion === 1 || plan.contractVersion === 2 || plan.contractVersion === 3, '$/contractVersion', 'Unsupported LeanPrint plan contract version');
+  if (plan.contractVersion !== 1) require(!Object.hasOwn(plan, 'declarations'), '$/declarations', `Contract version ${plan.contractVersion} must not serialize a duplicate declaration index`);
+  struct(plan.contractVersion === 1 ? {...topFields, declarations: array(declaration)}
+    : plan.contractVersion === 3 ? {...topFields, blocks: array(v3Block)} : topFields)(plan, '$');
   const declarations: Value[] = [];
   const visit = (blocks: Value[], p: string): void => blocks.forEach((b, i) => {
     const path = `${p}/${i}`;

@@ -1,0 +1,266 @@
+{
+  "schema": 3,
+  "contractVersion": 3,
+  "title": "Test document",
+  "assets": {
+    "texPreamble": "",
+    "glyphs": {},
+    "htmlMacros": {}
+  },
+  "blocks": [
+    {
+      "kind": "declaration",
+      "value": {
+        "id": "Fixture.editorialFields",
+        "name": "Fixture.editorialFields",
+        "nodeKey": "document/0/Fixture.editorialFields",
+        "occurrenceKey": "document/0/Fixture.editorialFields",
+        "selectionKey": "document/0",
+        "title": "Fixture.editorialFields",
+        "kind": "structure",
+        "sourceKind": "",
+        "section": "",
+        "doc": "",
+        "leanType": "",
+        "hasSorry": false,
+        "newPage": false,
+        "htmlMacros": {},
+        "context": [],
+        "contextRows": [],
+        "body": {
+          "kind": "formula",
+          "expr": {
+            "tex": "True",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.editorialFields/body/expr"
+          },
+          "nodeKey": "document/0/Fixture.editorialFields/body"
+        },
+        "displayBody": {
+          "kind": "formula",
+          "expr": {
+            "tex": "True",
+            "leanFallback": null,
+            "equation": null,
+            "provenance": "unknown",
+            "references": [],
+            "display": false,
+            "source": null,
+            "evidence": null,
+            "fragments": [],
+            "nodeKey": "document/0/Fixture.editorialFields/displayBody/expr"
+          },
+          "nodeKey": "document/0/Fixture.editorialFields/displayBody"
+        },
+        "equation": null,
+        "definitionLabel": "",
+        "fieldsLabel": "Contains the fields",
+        "signature": null,
+        "lhs": null,
+        "isProp": false,
+        "presentation": null,
+        "fields": [
+          {
+            "id": "Fixture.editorialFields.value",
+            "name": "value",
+            "binderId": null,
+            "doc": "Retained source prose",
+            "isProp": false,
+            "sources": [],
+            "body": {
+              "kind": "formula",
+              "expr": {
+                "tex": "X",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": [],
+                "nodeKey": "document/0/Fixture.editorialFields/fields/0/body/expr"
+              },
+              "nodeKey": "document/0/Fixture.editorialFields/fields/0/body"
+            },
+            "inlineCandidate": true,
+            "evidence": {
+              "id": "Fixture.editorialFields.value",
+              "name": "value",
+              "binderId": null,
+              "doc": "Retained source prose",
+              "isProp": false,
+              "binding": {
+                "tex": "value",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "X",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  }
+                }
+              },
+              "parent": false,
+              "sources": []
+            },
+            "presentation": {
+              "caption": "Selected caption",
+              "description": ""
+            }
+          }
+        ],
+        "parents": [],
+        "source": null,
+        "writtenAs": null,
+        "sourceMetadata": {
+          "version": 1,
+          "owner": null,
+          "availability": "unknown",
+          "reason": "Synthetic fixture has no authored source"
+        },
+        "logicalEvidence": {
+          "id": "Fixture.editorialFields",
+          "selectionKey": "document/0",
+          "nodeKey": "",
+          "title": "Fixture.editorialFields",
+          "kind": "structure",
+          "sourceKind": "",
+          "section": "",
+          "doc": "",
+          "leanType": "",
+          "hasSorry": false,
+          "newPage": false,
+          "htmlMacros": {},
+          "context": [],
+          "body": {
+            "formula": {
+              "value": {
+                "tex": "True",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              }
+            }
+          },
+          "signature": null,
+          "definition": null,
+          "parents": [],
+          "fields": [
+            {
+              "id": "Fixture.editorialFields.value",
+              "name": "value",
+              "binderId": null,
+              "doc": "Retained source prose",
+              "isProp": false,
+              "binding": {
+                "tex": "value",
+                "leanFallback": null,
+                "equation": null,
+                "provenance": "unknown",
+                "references": [],
+                "display": false,
+                "source": null,
+                "evidence": null,
+                "fragments": []
+              },
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "X",
+                    "leanFallback": null,
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null,
+                    "fragments": []
+                  }
+                }
+              },
+              "parent": false,
+              "sources": []
+            }
+          ],
+          "fieldPresentation": [],
+          "source": null,
+          "owner": null,
+          "sourceAbsence": {
+            "unknown": {
+              "reason": "Synthetic fixture has no authored source"
+            }
+          },
+          "writtenAs": null,
+          "evidence": null
+        },
+        "introduction": {
+          "signature": null,
+          "lead": null,
+          "label": ""
+        }
+      }
+    }
+  ],
+  "coverage": {
+    "version": 1,
+    "selectionKnown": true,
+    "selected": [
+      {
+        "key": "document/0",
+        "declarationId": "Fixture.editorialFields",
+        "disposition": "render",
+        "reason": null
+      }
+    ],
+    "rendered": [
+      {
+        "selectionKey": "document/0",
+        "declarationId": "Fixture.editorialFields",
+        "occurrenceKey": "document/0/Fixture.editorialFields"
+      }
+    ],
+    "fallback": [],
+    "unavailable": [],
+    "omitted": [],
+    "accountingComplete": true,
+    "counts": {
+      "selected": 1,
+      "rendered": 1,
+      "fallback": 0,
+      "unavailable": 0,
+      "omitted": 0
+    }
+  },
+  "diagnostics": {
+    "version": 1,
+    "entries": []
+  }
+}

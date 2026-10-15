@@ -1,0 +1,8 @@
+{
+  "body": {"compactRows": true},
+  "article": {
+    "fontFamily": "latinModern",
+    "bodySize": 11,
+    "runningHeadings": true
+  }
+}
