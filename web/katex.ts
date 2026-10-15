@@ -33,6 +33,10 @@ export function katexRenderer(katex: KaTeXLike): MathRenderer {
             || (Object.keys(context.attributes ?? {}).length === 1
               && allowStop === true && context.attributes?.['data-lean-stop'] === '1')))
         || (context.command === '\\href' && allowedHrefs?.has(context.url) === true)),
-      strict: 'ignore', maxExpand: 1000, maxSize: 25, macros,
+      // Every call already renders in math mode. Registered glyph assets use
+      // LaTeX's ensuremath wrapper so they also work in native text contexts.
+      // Retain grouping when projecting that wrapper into KaTeX mathematics.
+      strict: 'ignore', maxExpand: 1000, maxSize: 25,
+      macros: {'\\ensuremath': '{#1}', ...macros},
     });
 }

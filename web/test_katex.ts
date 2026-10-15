@@ -69,3 +69,21 @@ test('canonical plans and formula traces keep the native alignment option', () =
   assert.equal(result.trace.find(event => event.kind === 'formula')?.tex, canonical);
   assert.doesNotMatch(result.html, /\[t\]/);
 });
+
+test('registered LaTeX glyph wrappers render in KaTeX without changing canonical evidence', () => {
+  const declaration = {id: 'Glyph.value', kind: 'definition', title: 'A glyph',
+    displayBody: {kind: 'formula', expr: {tex: 'ū+x'}}};
+  const plan = completeFixturePlan({schema: 3, contractVersion: 1, title: 'Glyph',
+    assets: {htmlMacros: {}, glyphs: {'ū': String.raw`\ensuremath{\bar{u}}`}},
+    blocks: [{kind: 'paragraph', text: 'Let $ū$ be fixed.'},
+      {kind: 'declaration', value: declaration}], declarations: [declaration]});
+  const before = JSON.stringify(plan);
+  const result = renderPlan(plan, {renderMath: render});
+  assert.match(result.html, /accent-body/);
+  assert.doesNotMatch(result.html, /katex-error/);
+  assert.equal(JSON.stringify(plan), before);
+  assert.equal(result.trace.find(event => event.kind === 'formula')?.tex, 'ū+x');
+  const mathematics = (html: string) => html.replace(/<annotation\b[^>]*>.*?<\/annotation>/g, '');
+  assert.equal(mathematics(render(String.raw`x_\ensuremath{a+b}`, false, {})),
+    mathematics(render(String.raw`x_{a+b}`, false, {})));
+});
