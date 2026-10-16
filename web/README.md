@@ -37,7 +37,7 @@ or `array` beginnings. This KaTeX version otherwise prints or rejects those
 hints. Canonical formula TeX, navigation fragments, and native PDF input keep
 the original option. KaTeX centers the resulting inner alignment vertically;
 the browser cannot exactly reproduce LaTeX's requested top or bottom baseline.
-The current schema-3 contract is version 3, with ordered declarations in
+The current schema-3 contract supports versions 1–4. Version 3 has ordered declarations in
 `blocks`, no duplicated flat index, and explicit field presentation and
 declaration introduction records. The renderer displays those selected records;
 source docs and formulas remain metadata. Versions 1 and 2 retain their historical
@@ -46,6 +46,14 @@ is supported only when its `declarations` array exactly agrees with the blocks.
 All versions normalize trace paths to `/introduction/signature` and
 `/introduction/lead`; old stored trace files therefore need regeneration for
 comparison. Update the renderer before sending newly compiled v3 packets.
+
+Version 4 adds typed projection relationships to retained declaration evidence.
+Producers use it only for documents containing those relationships; ordinary
+documents remain version 3. `projectionRelationshipOf` exposes owner/parent/map
+identities after validation, so hosts can place a relationship by occurrence or
+offer its retained source. The browser renders the shared `displayBody`; it does
+not recognize coercions or generate their mathematical notation. Update host
+version negotiation and the renderer together before sending version-4 packets.
 
 For a preinstalled compatible KaTeX tree, set `KATEX_MODULE` to the absolute
 path of its `dist/katex.js` and `KATEX_CSS` to its `dist/katex.min.css`.

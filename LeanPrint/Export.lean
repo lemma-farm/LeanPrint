@@ -1,5 +1,6 @@
 import LeanPrint.Bridge.LegacyDocument
 import LeanPrint.Core.Model
+import LeanPrint.Coercions
 import LeanPrint.Notation
 import LeanPrint.Sections
 import LeanPrint.Unpack
@@ -36,7 +37,7 @@ def sourceSpanJson (entry : SourceEntry) : Json := obj [
 
 def sourceOwnerJson (entry : SourceEntry) : Json := obj [
   ("module", str entry.module),
-  ("declaration", if entry.name.isAnonymous then Json.null else str entry.name.toString),
+  ("declaration", if entry.declarationName.isAnonymous then Json.null else str entry.declarationName.toString),
   ("file", str entry.file)]
 
 /-- Lean's declaration table knows imported module ownership even when no
@@ -479,11 +480,12 @@ def contextParameters (xs : Array Expr) : LatexPrinterM (Array Json) := do
 
 /-- Use the declaration's actual telescope to form its displayed signature. -/
 partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
-    (aliasTargets : List Name := []) : LatexPrinterM Json := do
+    (aliasTargets : List Name := [])
+    (relationship : Option ProjectionCoercionIdentity := none) : LatexPrinterM Json := do
   if let .lam n t b bi := value then
     let n ← getUnusedName n b
     withLocalDecl n bi t fun x => do
-      definitionBody (mkApp fn x) (b.instantiate1 x) (params.push x) aliasTargets
+      definitionBody (mkApp fn x) (b.instantiate1 x) (params.push x) aliasTargets relationship
   else
     withParameterNames fn.getAppFn.constName! params do
     withInitialBinderPatterns value params fun value => do
@@ -499,12 +501,12 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
           if (← lookup target).isNone then
             if let some expanded ← unfoldDefinition? value (ignoreTransparency := true) then
               if expanded != value then
-                return ← definitionBody fn (← Core.betaReduce expanded) params (target :: aliasTargets)
+                return ← definitionBody fn (← Core.betaReduce expanded) params (target :: aliasTargets) relationship
           -- An explicit notation or an opaque constant is a deliberate boundary.
           -- Qualify its identity instead of replacing it by its implementation.
           let env := presentationOverrides.modifyState (← getEnv) fun state =>
             state.insert target {kind := "symbol", tex := "\\mathrm{" ++ target.toString.toLatex ++ "}"}
-          return ← withEnv env <| definitionBody fn value params (target :: aliasTargets)
+          return ← withEnv env <| definitionBody fn value params (target :: aliasTargets) relationship
     let mut presentation := Json.null
     if let some describe ← definitionScope.get then
       if let some scope ← describe value then
@@ -519,7 +521,22 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
               ("bindingFragments", texFragmentsJson binderTex),
               ("sources", toJson (← patternSourceEntries x)),
               ("body", ← expression body false)]
-    return obj [("presentation", presentation), ("parameters", toJson (← contextParameters params)), ("lhs", str lhs),
+    let relation ← match relationship with
+      | none => pure Json.null
+      | some identity => do
+        let type ← whnfR (← inferType fn)
+        let sourceType := type.getAppArgs[0]!
+        let targetType := type.getAppArgs[1]!
+        let map ← withLocalDeclD `self sourceType fun receiver => do
+          let projected ← mkProjection receiver identity.projection.getString!.toName
+          return mkAppN projected.getAppFn projected.getAppArgs.pop
+        pure <| obj [
+          ("family", str identity.family.toString), ("owner", str identity.owner.toString),
+          ("parent", str identity.parent.toString), ("projection", str identity.projection.toString),
+          ("sourceType", ← expression sourceType), ("targetType", ← expression targetType),
+          ("map", ← expression map)]
+    return obj [("relationship", relation),
+      ("presentation", presentation), ("parameters", toJson (← contextParameters params)), ("lhs", str lhs),
       ("body", ← expression value (!(← isProp value))), ("isProp", toJson (← isProp value)),
       ("resultType", ← expression (← inferType value))]
 
@@ -721,8 +738,10 @@ def declaration (n : Name) : LatexPrinterM Json := do
             ("lhs", str (← render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
       result := result ++ [("kind", str "structure"), ("isProp", toJson (← forallTelescope ci.type fun _ t => pure t.isProp))] ++ content
     else if let .defnInfo di := ci then
+      let relationship ← withProjectionCoercion? n fun view => pure view.toProjectionCoercionIdentity
       result := result ++ [("kind", str "definition"),
-        ("definition", ← definitionBody (mkConst n (ci.levelParams.map Level.param)) di.value)]
+        ("definition", ← definitionBody (mkConst n (ci.levelParams.map Level.param)) di.value
+          (relationship := relationship))]
     else if ci matches .thmInfo _ then
       result := result ++ [("kind", str "theorem")]
     else
@@ -945,7 +964,7 @@ def prettySelectedDocument (title : String) (selection : Array Entry)
             ("id", str id), ("title", str title), ("note", str note)])
         else j
     let localSource := (authoredSpans.getState (← getEnv)).findSome? fun source =>
-      if source.name == entry.name then some source else none
+      if source.declarationName == entry.name then some source else none
     let j := if let some source := localSource then
       j.setObjVal! "sourceSpan" (sourceSpanJson source)
         |>.setObjVal! "sourceOwner" (sourceOwnerJson source)

@@ -124,6 +124,19 @@ def validateDeclaration (decl : Declaration) : Except String Unit := do
     if let some presentation := definition.presentation then validateLogical presentation scope
     if let some resultType := definition.resultType then validateFormula resultType scope
   if let some signature := decl.signature then validateFormula signature scope
+  if let some relationship := decl.relationship then
+    unless decl.kind == .definition && decl.definition.isSome && decl.sourceKind == "instance" do
+      throw "Projection relationships require the original instance definition"
+    unless ["Coe", "CoeOut"].contains relationship.family &&
+        !relationship.owner.isEmpty && !relationship.parent.isEmpty && !relationship.projection.isEmpty do
+      throw "Invalid projection relationship identity"
+    for formula in #[relationship.sourceType, relationship.targetType, relationship.map] do
+      validateFormula formula scope
+      validateFormulaPresentation formula
+      -- These are expression components spliced into a larger formula. A
+      -- standalone source-only fallback or equation layout cannot be spliced.
+      unless !formula.tex.trimAscii.toString.isEmpty && formula.equation.isNone do
+        throw "Projection relationship components require composable mathematical TeX"
   if let some source := decl.source then validateSource source
   if let some writtenAs := decl.writtenAs then validateFormula writtenAs scope
   -- Constructor fields introduce parent receivers in their original telescope.

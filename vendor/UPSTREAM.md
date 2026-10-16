@@ -44,3 +44,8 @@ new changes for this interface. Unknown expressions retain Lean's generated
 pretty source as explicit fallback evidence; clients do not infer it from a
 TeX spelling. These changes are part of LeanPrint's fork, not attributed to
 the upstream commit.
+
+The application printer also leaves a partially applied function unadorned when
+all supplied arguments are already omitted by its implicit/proof-argument policy.
+This avoids inventing `f()` for a function symbol. Actual `Unit` applications retain
+their dedicated `f()` rule. This repair is a LeanPrint change, not upstream work.

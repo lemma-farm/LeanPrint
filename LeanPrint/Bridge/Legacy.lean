@@ -327,6 +327,7 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
   let mut body : Logical := .formula inspectionType
   let mut signature : Option Formula := none
   let mut definition : Option Definition := none
+  let mut relationship : Option ProjectionRelationship := none
   let mut ps := #[]
   let mut fs := #[]
   let mut fieldPresentation := #[]
@@ -350,6 +351,16 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
       | none | some .null => pure none
       | some value => pure (some (← formula value id s!"{path}.definition.resultType"))
     definition := some { lhs, body, presentation, isProp, resultType }
+    if let some value := optional d "relationship" then
+      if value != .null then
+        relationship := some {
+          family := ← requiredString value "family" path
+          owner := ← requiredString value "owner" path
+          parent := ← requiredString value "parent" path
+          projection := ← requiredString value "projection" path
+          sourceType := ← formula (← member value "sourceType" path) id s!"{path}.relationship.sourceType"
+          targetType := ← formula (← member value "targetType" path) id s!"{path}.relationship.targetType"
+          map := ← formula (← member value "map" path) id s!"{path}.relationship.map" }
   | .structure =>
     context ← bindings (← member j "parameters" path) id s!"{path}.parameters"
     ps ← parents (← member j "parents" path) id s!"{path}.parents"
@@ -363,7 +374,8 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
   let result : Core.Declaration := {
     id, title, kind, «section» := sectionTitle,
     doc, leanType, hasSorry, newPage, context, body,
-    signature, definition,
+    signature, definition, relationship,
+    sourceKind := if relationship.isSome then "instance" else "",
     parents := ps, fields := fs, fieldPresentation, source, owner,
     sourceAbsence := .unknown "The legacy export supplied no exact sourceSpan for this declaration",
     htmlMacros := htmlMacros,

@@ -103,7 +103,9 @@ def extractDocument (snapshot : Snapshot) : TermElabM Core.Document := do
   for declaration in declarations, request in snapshot.requests do
     unless declaration.id == request.name.toString do
       throwError "Declaration extraction changed requested name {request.name}"
-    blocks := blocks.push <| .declaration { declaration with selectionKey := request.occurrenceId }
+    let title := if request.title.isNone && declaration.relationship.isSome then
+      "Underlying structure" else declaration.title
+    blocks := blocks.push <| .declaration { declaration with selectionKey := request.occurrenceId, title }
     selections := selections.push {
       key := request.occurrenceId, declarationId := some declaration.id : Core.Selection }
   return { document with blocks, selections := some selections }
@@ -139,5 +141,48 @@ def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {
   let some declaration := compilation.declaration? request.occurrenceId
     | throwError "Compiled declaration occurrence is missing: {request.occurrenceId}"
   return { compilation, declaration }
+
+/-- Compile a captured source command. Verified parent coercions get a
+mathematical presentation; unsupported instances and non-declaration commands
+retain the literal reference presentation. Hosts retain their own occurrence
+IDs and can find generated instance names through `sourceEntryAt?`.
+This entry point does not register document selections or mutate an environment. -/
+def compileSourceEntry (entry : SourceEntry) (occurrenceId : String)
+    (title : Option String := none) (policy : Core.Policy := {})
+    (context : Option PresentationContext := none) : TermElabM DeclarationCompilation := do
+  if occurrenceId.isEmpty then throwError "Empty host occurrence identity"
+  let context ← match context with
+    | some context => pure context
+    | none => capturePresentationContext
+  withEnv context.environment <| withOptions (fun _ => context.options) do
+    let name := entry.declarationName
+    let recognized ← if entry.kind == "instance" then
+        withProjectionCoercion? name (fun _ => pure ())
+      else pure none
+    let pretty := if entry.kind == "instance" then recognized.isSome else
+      !entry.name.isAnonymous && ((context.environment.find? entry.name).any
+        fun ci => isStructure context.environment entry.name || (ci matches .defnInfo _ | .thmInfo _))
+    if pretty then
+      return ← compileDeclaration { name, occurrenceId, title }
+        policy (some context)
+    let macros := (views.getState (← getEnv)).toList.filterMap fun (name, view) =>
+      if view.kind == "htmlMacro" then some (name.getString!, str view.tex) else none
+    let legacy := obj [("schema", toJson (1 : Nat)), ("mode", str "reference"),
+      ("title", str ""), ("htmlMacros", obj macros),
+      ("declarations", toJson #[← referenceEntry entry])]
+    let document : Core.Document ← ofExcept <| Bridge.Legacy.referenceDocument legacy
+    let some (Core.Block.declaration declaration) := document.blocks[0]?
+      | throwError "Missing reference declaration"
+    let declaration := { declaration with
+      id := if name.isAnonymous then occurrenceId else name.toString
+      selectionKey := occurrenceId
+      title := title.getD (if entry.kind == "instance" && entry.name.isAnonymous then
+        "Lean instance" else declaration.title) }
+    let compilation ← ofExcept <| compileDocument { document with
+      blocks := #[.declaration declaration]
+      selections := some #[{key := occurrenceId, declarationId := some declaration.id}] } policy
+    let some declaration := compilation.declaration? occurrenceId
+      | throwError "Missing source occurrence"
+    return {compilation, declaration}
 
 end LeanPrint.Compiler

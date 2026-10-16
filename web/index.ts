@@ -5,7 +5,8 @@
 export {renderPlan, referenceTex, RenderError} from './render.ts';
 export type {RenderOptions, RenderResult, MathRenderer, TraceEvent} from './render.ts';
 export {declarationsOf} from './plan.ts';
-export {decodePlan, validatePlan, PlanContractError} from './contract.ts';
+export {decodePlan, validatePlan, PlanContractError, projectionRelationshipOf} from './contract.ts';
 export type {RenderPlan, PlannedDeclaration, PlannedBlock, PlannedLogical,
-  PlannedBinding, PlannedField, FieldPresentation, DeclarationIntroduction, Formula, FormulaPart, MathFragment, SourceSpan} from './contract.ts';
+  PlannedBinding, PlannedField, FieldPresentation, DeclarationIntroduction, ProjectionRelationship,
+  Formula, FormulaPart, MathFragment, SourceSpan} from './contract.ts';
 export type {NavigationTarget, NavigationContext, NavigationBindings} from './navigation.ts';

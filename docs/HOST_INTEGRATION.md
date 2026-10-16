@@ -67,10 +67,61 @@ request. Hosts using that legacy API can supply the same
 Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
 snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
 the selected `PlannedDeclaration`. `toJson` emits the existing canonical schema
-3, contract version 3, with exactly one top-level declaration block. It does not
+3, contract version 3 (version 4 for projection relationships), with exactly one
+top-level declaration block. It does not
 require registering `#render`, compiling the whole document, writing a file, or
 starting another Lean process. Existing tagged declarations do not leak into
 this explicit selection.
+
+### Source commands and underlying structures
+
+Use the shared source capture to resolve an anonymous instance; do not reproduce
+Lean's generated-name convention in an editor:
+
+```lean
+let some source := LeanPrint.sourceEntryAt? snapshotEnv file sourceStartByte
+  | throwError "No captured source command"
+let result ← LeanPrint.Compiler.compileSourceEntry source "editor/command-42"
+  (context := some presentation)
+```
+
+`SourceEntry.declarationName` is the kernel identity, including generated
+instance names. `SourceEntry.name` keeps the historical authored-name identity.
+The lookup uses the captured `SourceEntry.offset`; doc comments are retained
+separately, so their start is not necessarily the captured source's start.
+`compileSourceEntry` recognizes registered `Coe`/`CoeOut` instances whose map is
+definitionally equal to a direct parent-structure projection. It presents
+`data : S → D`, keeps all parameters/assumptions, and retains the instance's exact
+source and original definition. Other instances keep the literal source view.
+Call at the command's captured environment so scoped instances remain available.
+An explicit `Definition.presentation` takes precedence over the automatic map
+view. Recognition does not overwrite authored mathematical presentation.
+
+The typed `Core.Declaration.relationship` records the owner, parent, projection,
+coercion family, and three mathematical parts. In the browser, after normal plan
+validation, `projectionRelationshipOf(declaration)` exposes that association.
+Navigation continues to use ordinary typed formula references: the map points
+to the actual projection, and the host supplies the destination/callback.
+
+Shared planning attaches a relationship immediately following its owner to an
+editorial group. It preserves both selection identities, sources, contexts and
+coverage entries. It never moves a declaration across prose, sections, inclusions,
+or an authored group. Set `attachProjectionRelationships := false` in `Core.Policy`
+for separate blocks. An individually compiled instance remains a complete one-block
+plan; LiveVerso can place that component inside the owner's card using `owner`,
+without recompiling the whole document. Repeated owner occurrences must be resolved
+by the host's occurrence IDs, not by choosing an arbitrary matching Lean name.
+
+LiveVerso migration: its current anonymous-command branch builds a literal plan
+directly. Route captured instance commands through `compileSourceEntry`, and update
+the browser bundle/accepted contract versions to include **4**. This repository
+does not modify LiveVerso or upstream Verso. Hosts may offer a source-only view
+using the retained source; LeanPrint never silently discards instance occurrences.
+
+This first version intentionally does not describe arbitrary computational
+coercions, ordinary record fields, coercions to functions/sorts, or composite
+inheritance paths as underlying structures. No injectivity/inclusion is inferred.
+See [the implementation review](reviews/PROJECTION_RELATIONSHIPS.md).
 
 For several explicit requests use `compileDeclarations requests title`. Repeated
 Lean names are allowed with distinct, nonempty `occurrenceId`s. The compiler

@@ -1,0 +1,2529 @@
+{
+  "title": "",
+  "schema": 3,
+  "diagnostics": {
+    "version": 1,
+    "entries": []
+  },
+  "coverage": {
+    "version": 1,
+    "unavailable": [],
+    "selectionKnown": true,
+    "selected": [
+      {
+        "reason": null,
+        "key": "host/instance",
+        "disposition": "render",
+        "declarationId": "ProjectionCoercionTest.instCoeOutSolutionData"
+      }
+    ],
+    "rendered": [
+      {
+        "selectionKey": "host/instance",
+        "occurrenceKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData",
+        "declarationId": "ProjectionCoercionTest.instCoeOutSolutionData"
+      }
+    ],
+    "omitted": [],
+    "fallback": [],
+    "counts": {
+      "unavailable": 0,
+      "selected": 1,
+      "rendered": 1,
+      "omitted": 0,
+      "fallback": 0
+    },
+    "accountingComplete": true
+  },
+  "contractVersion": 4,
+  "blocks": [
+    {
+      "value": {
+        "writtenAs": null,
+        "title": "Underlying structure",
+        "sourceMetadata": {
+          "version": 1,
+          "reason": null,
+          "owner": {
+            "moduleName": "tests.compiler.ProjectionCoercion",
+            "file": "tests/compiler/ProjectionCoercion.lean",
+            "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+          },
+          "availability": "available"
+        },
+        "sourceKind": "instance",
+        "source": {
+          "text": "instance {n : Nat} : CoeOut (Solution n) (Data n) := ⟨Solution.toData⟩",
+          "startByte": 438,
+          "file": "tests/compiler/ProjectionCoercion.lean",
+          "endByte": 512
+        },
+        "signature": {
+          "tex": "\\LeanCode{instCoeOutSolutionData}",
+          "source": null,
+          "references": [],
+          "provenance": {
+            "legacy": {
+              "description": "schema 2 string at document.declarations[0].definition.lhs"
+            }
+          },
+          "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/signature",
+          "leanFallback": null,
+          "fragments": [],
+          "evidence": null,
+          "equation": null,
+          "display": false
+        },
+        "selectionKey": "host/instance",
+        "section": "",
+        "presentation": null,
+        "parents": [],
+        "occurrenceKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData",
+        "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData",
+        "newPage": false,
+        "name": "ProjectionCoercionTest.instCoeOutSolutionData",
+        "logicalEvidence": {
+          "writtenAs": null,
+          "title": "Underlying structure",
+          "sourceKind": "instance",
+          "sourceAbsence": {
+            "unknown": {
+              "reason": "The legacy export supplied no exact sourceSpan for this declaration"
+            }
+          },
+          "source": {
+            "text": "instance {n : Nat} : CoeOut (Solution n) (Data n) := ⟨Solution.toData⟩",
+            "startByte": 438,
+            "file": "tests/compiler/ProjectionCoercion.lean",
+            "endByte": 512
+          },
+          "signature": {
+            "tex": "\\LeanCode{instCoeOutSolutionData}",
+            "source": null,
+            "references": [],
+            "provenance": {
+              "legacy": {
+                "description": "schema 2 string at document.declarations[0].definition.lhs"
+              }
+            },
+            "leanFallback": null,
+            "fragments": [],
+            "evidence": null,
+            "equation": null,
+            "display": false
+          },
+          "selectionKey": "host/instance",
+          "section": "",
+          "relationship": {
+            "targetType": {
+              "tex": "D(n)",
+              "source": null,
+              "references": [
+                "_uniq.19114"
+              ],
+              "provenance": {
+                "legacy": {
+                  "description": "schema 2 printed expression at document.declarations[0].relationship.targetType"
+                }
+              },
+              "leanFallback": null,
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 8,
+                    "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                    "declaration": "ProjectionCoercionTest.Data",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "target": {
+                        "occurrence": 6,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Data",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "D",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "(",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 7,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": ")",
+                      "kind": "text"
+                    }
+                  ]
+                }
+              ],
+              "evidence": {
+                "tex": "D(n)",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 8,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Data",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 6,
+                          "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                          "declaration": "ProjectionCoercionTest.Data",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "D",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "(",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 7,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": ")",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "ProjectionCoercionTest.Data",
+                  "kind": "const"
+                },
+                "display": false,
+                "args": []
+              },
+              "equation": null,
+              "display": false
+            },
+            "sourceType": {
+              "tex": "S(n)",
+              "source": null,
+              "references": [
+                "_uniq.19114"
+              ],
+              "provenance": {
+                "legacy": {
+                  "description": "schema 2 printed expression at document.declarations[0].relationship.sourceType"
+                }
+              },
+              "leanFallback": null,
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 5,
+                    "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                    "declaration": "ProjectionCoercionTest.Solution",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "target": {
+                        "occurrence": 3,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                        "declaration": "ProjectionCoercionTest.Solution",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "S",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "(",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 4,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": ")",
+                      "kind": "text"
+                    }
+                  ]
+                }
+              ],
+              "evidence": {
+                "tex": "S(n)",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 5,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                      "declaration": "ProjectionCoercionTest.Solution",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 3,
+                          "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                          "declaration": "ProjectionCoercionTest.Solution",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "S",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "(",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 4,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": ")",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "ProjectionCoercionTest.Solution",
+                  "kind": "const"
+                },
+                "display": false,
+                "args": []
+              },
+              "equation": null,
+              "display": false
+            },
+            "projection": "ProjectionCoercionTest.Solution.toData",
+            "parent": "ProjectionCoercionTest.Data",
+            "owner": "ProjectionCoercionTest.Solution",
+            "map": {
+              "tex": "data",
+              "source": null,
+              "references": [
+                "_uniq.19114"
+              ],
+              "provenance": {
+                "legacy": {
+                  "description": "schema 2 printed expression at document.declarations[0].relationship.map"
+                }
+              },
+              "leanFallback": null,
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 10,
+                    "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                    "declaration": "ProjectionCoercionTest.Solution.toData",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "target": {
+                        "occurrence": 9,
+                        "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Solution.toData",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "data",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "evidence": {
+                "tex": "data",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 10,
+                      "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Solution.toData",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 9,
+                          "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                          "declaration": "ProjectionCoercionTest.Solution.toData",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "data",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "ProjectionCoercionTest.Solution.toData",
+                  "kind": "const"
+                },
+                "display": false,
+                "args": []
+              },
+              "equation": null,
+              "display": false
+            },
+            "family": "CoeOut"
+          },
+          "parents": [],
+          "owner": {
+            "moduleName": "tests.compiler.ProjectionCoercion",
+            "file": "tests/compiler/ProjectionCoercion.lean",
+            "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+          },
+          "nodeKey": "",
+          "newPage": false,
+          "leanType": "{n : ℕ} → CoeOut (Solution n) (Data n)",
+          "kind": "definition",
+          "id": "ProjectionCoercionTest.instCoeOutSolutionData",
+          "htmlMacros": {
+            "\\ensuremath": "#1",
+            "\\Subset": "\\mathrel{\\subset\\!\\subset}",
+            "\\PrintAverageSum": "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}",
+            "\\LeanCode": "\\texttt{#1}"
+          },
+          "hasSorry": false,
+          "fields": [],
+          "fieldPresentation": [],
+          "evidence": {
+            "type": {
+              "tex": "\\LeanCode{\\{n : \\char8469{}\\} \\char8594{} CoeOut (Solution n) (Data n)}",
+              "leanSource": "{n : ℕ} → CoeOut (Solution n) (Data n)",
+              "kind": "signature"
+            },
+            "title": "instCoeOutSolutionData",
+            "sourceSpan": {
+              "text": "instance {n : Nat} : CoeOut (Solution n) (Data n) := ⟨Solution.toData⟩",
+              "startByte": 438,
+              "file": "tests/compiler/ProjectionCoercion.lean",
+              "endByte": 512
+            },
+            "sourceOwner": {
+              "module": "tests.compiler.ProjectionCoercion",
+              "file": "tests/compiler/ProjectionCoercion.lean",
+              "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+            },
+            "section": "",
+            "newPage": false,
+            "nameTex": "\\LeanCode{@instCoeOutSolutionData}",
+            "name": "ProjectionCoercionTest.instCoeOutSolutionData",
+            "logicalPresentation": 1,
+            "leanType": "{n : ℕ} → CoeOut (Solution n) (Data n)",
+            "kind": "definition",
+            "htmlMacros": {
+              "\\ensuremath": "#1",
+              "\\Subset": "\\mathrel{\\subset\\!\\subset}",
+              "\\PrintAverageSum": "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}",
+              "\\LeanCode": "\\texttt{#1}"
+            },
+            "hasSorry": false,
+            "hasNotation": false,
+            "doc": "A solution can be used wherever its underlying data are expected. ",
+            "definition": {
+              "resultType": {
+                "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "leanSource": "CoeOut (Solution n) (Data n)",
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 18,
+                      "id": "1_0_6_67_111_101_79_117_116",
+                      "declaration": "CoeOut",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+                        "kind": "fallback",
+                        "generatedLean": "CoeOut (Solution n) (Data n)"
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "CoeOut",
+                  "kind": "const"
+                },
+                "fallbackSources": [
+                  "CoeOut (Solution n) (Data n)"
+                ],
+                "display": false,
+                "args": []
+              },
+              "relationship": {
+                "targetType": {
+                  "tex": "D(n)",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 8,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Data",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 6,
+                            "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                            "declaration": "ProjectionCoercionTest.Data",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "D",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": "(",
+                          "kind": "text"
+                        },
+                        {
+                          "target": {
+                            "occurrence": 7,
+                            "id": "2_1_0_5_95_117_110_105_113_19114",
+                            "declaration": null,
+                            "bindingId": "_uniq.19114"
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "n",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": ")",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Data",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "sourceType": {
+                  "tex": "S(n)",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 5,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                        "declaration": "ProjectionCoercionTest.Solution",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 3,
+                            "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                            "declaration": "ProjectionCoercionTest.Solution",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "S",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": "(",
+                          "kind": "text"
+                        },
+                        {
+                          "target": {
+                            "occurrence": 4,
+                            "id": "2_1_0_5_95_117_110_105_113_19114",
+                            "declaration": null,
+                            "bindingId": "_uniq.19114"
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "n",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": ")",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Solution",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "projection": "ProjectionCoercionTest.Solution.toData",
+                "parent": "ProjectionCoercionTest.Data",
+                "owner": "ProjectionCoercionTest.Solution",
+                "map": {
+                  "tex": "data",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 10,
+                        "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Solution.toData",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 9,
+                            "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                            "declaration": "ProjectionCoercionTest.Solution.toData",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "data",
+                              "kind": "text"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Solution.toData",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "family": "CoeOut"
+              },
+              "presentation": null,
+              "parameters": [
+                {
+                  "type": {
+                    "tex": "\\mathbb{N}",
+                    "references": [],
+                    "name": "Nat",
+                    "kind": "const",
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 14,
+                          "id": "1_0_3_78_97_116",
+                          "declaration": "Nat",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\mathbb{N}",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ],
+                    "display": false
+                  },
+                  "sources": [],
+                  "nameTex": "n",
+                  "name": "n",
+                  "isProp": false,
+                  "instance": false,
+                  "id": "_uniq.19114",
+                  "bindingTex": "n\\in \\mathbb{N}",
+                  "bindingFragments": [
+                    {
+                      "target": {
+                        "occurrence": 11,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "\\in ",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 12,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "lhs": "\\LeanCode{instCoeOutSolutionData}",
+              "isProp": false,
+              "body": {
+                "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "logical": {
+                  "kind": "formula",
+                  "expr": {
+                    "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                    "references": [
+                      "_uniq.19114"
+                    ],
+                    "leanSource": "{ coe := Solution.toData }",
+                    "kind": "app",
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 16,
+                          "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                          "declaration": "CoeOut.mk",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                            "kind": "fallback",
+                            "generatedLean": "{ coe := Solution.toData }"
+                          }
+                        ]
+                      }
+                    ],
+                    "fn": {
+                      "name": "CoeOut.mk"
+                    },
+                    "fallbackSources": [
+                      "{ coe := Solution.toData }"
+                    ]
+                  }
+                },
+                "leanSource": "{ coe := Solution.toData }",
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 16,
+                      "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                      "declaration": "CoeOut.mk",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                        "kind": "fallback",
+                        "generatedLean": "{ coe := Solution.toData }"
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "CoeOut.mk",
+                  "kind": "const"
+                },
+                "fallbackSources": [
+                  "{ coe := Solution.toData }"
+                ],
+                "display": false,
+                "args": []
+              }
+            }
+          },
+          "doc": "A solution can be used wherever its underlying data are expected. ",
+          "definition": {
+            "resultType": {
+              "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+              "source": null,
+              "references": [
+                "_uniq.19114"
+              ],
+              "provenance": {
+                "elaborated": {
+                  "pretty": "CoeOut (Solution n) (Data n)",
+                  "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+                }
+              },
+              "leanFallback": "CoeOut (Solution n) (Data n)",
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 18,
+                    "id": "1_0_6_67_111_101_79_117_116",
+                    "declaration": "CoeOut",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+                      "kind": "fallback",
+                      "generatedLean": "CoeOut (Solution n) (Data n)"
+                    }
+                  ]
+                }
+              ],
+              "evidence": {
+                "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+                "references": [
+                  "_uniq.19114"
+                ],
+                "leanSource": "CoeOut (Solution n) (Data n)",
+                "layout": "",
+                "label": "",
+                "kind": "app",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 18,
+                      "id": "1_0_6_67_111_101_79_117_116",
+                      "declaration": "CoeOut",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\LeanCode{CoeOut (Solution n) (Data n)}",
+                        "kind": "fallback",
+                        "generatedLean": "CoeOut (Solution n) (Data n)"
+                      }
+                    ]
+                  }
+                ],
+                "fn": {
+                  "name": "CoeOut",
+                  "kind": "const"
+                },
+                "fallbackSources": [
+                  "CoeOut (Solution n) (Data n)"
+                ],
+                "display": false,
+                "args": []
+              },
+              "equation": null,
+              "display": false
+            },
+            "presentation": null,
+            "lhs": {
+              "tex": "\\LeanCode{instCoeOutSolutionData}",
+              "source": null,
+              "references": [],
+              "provenance": {
+                "legacy": {
+                  "description": "schema 2 string at document.declarations[0].definition.lhs"
+                }
+              },
+              "leanFallback": null,
+              "fragments": [],
+              "evidence": null,
+              "equation": null,
+              "display": false
+            },
+            "isProp": false,
+            "body": {
+              "formula": {
+                "value": {
+                  "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                  "source": null,
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "provenance": {
+                    "elaborated": {
+                      "pretty": "{ coe := Solution.toData }",
+                      "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+                    }
+                  },
+                  "leanFallback": "{ coe := Solution.toData }",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 16,
+                        "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                        "declaration": "CoeOut.mk",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                          "kind": "fallback",
+                          "generatedLean": "{ coe := Solution.toData }"
+                        }
+                      ]
+                    }
+                  ],
+                  "evidence": {
+                    "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                    "references": [
+                      "_uniq.19114"
+                    ],
+                    "leanSource": "{ coe := Solution.toData }",
+                    "kind": "app",
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 16,
+                          "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                          "declaration": "CoeOut.mk",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                            "kind": "fallback",
+                            "generatedLean": "{ coe := Solution.toData }"
+                          }
+                        ]
+                      }
+                    ],
+                    "fn": {
+                      "name": "CoeOut.mk"
+                    },
+                    "fallbackSources": [
+                      "{ coe := Solution.toData }"
+                    ]
+                  },
+                  "equation": null,
+                  "display": false
+                }
+              }
+            }
+          },
+          "context": [
+            {
+              "value": null,
+              "type": {
+                "tex": "\\mathbb{N}",
+                "source": null,
+                "references": [],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].type"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 14,
+                      "id": "1_0_3_78_97_116",
+                      "declaration": "Nat",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\mathbb{N}",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "\\mathbb{N}",
+                  "references": [],
+                  "name": "Nat",
+                  "kind": "const",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 14,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "display": false
+                },
+                "equation": null,
+                "display": false
+              },
+              "sources": [],
+              "name": "n",
+              "kind": "variable",
+              "id": "_uniq.19114",
+              "display": {
+                "tex": "n\\in \\mathbb{N}",
+                "source": null,
+                "references": [],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].bindingTex"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 11,
+                      "id": "2_1_0_5_95_117_110_105_113_19114",
+                      "declaration": null,
+                      "bindingId": "_uniq.19114"
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "n",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": "\\in ",
+                    "kind": "text"
+                  },
+                  {
+                    "target": {
+                      "occurrence": 12,
+                      "id": "1_0_3_78_97_116",
+                      "declaration": "Nat",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\mathbb{N}",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "n\\in \\mathbb{N}",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 11,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "\\in ",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 12,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "equation": null,
+                "display": false
+              }
+            }
+          ],
+          "body": {
+            "formula": {
+              "value": {
+                "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                "source": null,
+                "references": [
+                  "_uniq.19114"
+                ],
+                "provenance": {
+                  "elaborated": {
+                    "pretty": "{ coe := Solution.toData }",
+                    "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+                  }
+                },
+                "leanFallback": "{ coe := Solution.toData }",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 16,
+                      "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                      "declaration": "CoeOut.mk",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                        "kind": "fallback",
+                        "generatedLean": "{ coe := Solution.toData }"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "leanSource": "{ coe := Solution.toData }",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 16,
+                        "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                        "declaration": "CoeOut.mk",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                          "kind": "fallback",
+                          "generatedLean": "{ coe := Solution.toData }"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "CoeOut.mk"
+                  },
+                  "fallbackSources": [
+                    "{ coe := Solution.toData }"
+                  ]
+                },
+                "equation": null,
+                "display": false
+              }
+            }
+          }
+        },
+        "lhs": {
+          "tex": "\\LeanCode{instCoeOutSolutionData}",
+          "source": null,
+          "references": [],
+          "provenance": {
+            "legacy": {
+              "description": "schema 2 string at document.declarations[0].definition.lhs"
+            }
+          },
+          "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/lhs",
+          "leanFallback": null,
+          "fragments": [],
+          "evidence": null,
+          "equation": null,
+          "display": false
+        },
+        "leanType": "{n : ℕ} → CoeOut (Solution n) (Data n)",
+        "kind": "definition",
+        "isProp": false,
+        "introduction": {
+          "signature": null,
+          "lead": null,
+          "label": ""
+        },
+        "id": "ProjectionCoercionTest.instCoeOutSolutionData",
+        "htmlMacros": {
+          "\\ensuremath": "#1",
+          "\\Subset": "\\mathrel{\\subset\\!\\subset}",
+          "\\PrintAverageSum": "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}",
+          "\\LeanCode": "\\texttt{#1}"
+        },
+        "hasSorry": false,
+        "fieldsLabel": "",
+        "fields": [],
+        "equation": null,
+        "doc": "A solution can be used wherever its underlying data are expected. ",
+        "displayBody": {
+          "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/displayBody",
+          "kind": "formula",
+          "expr": {
+            "tex": "data \\colon S(n) \\longrightarrow D(n)",
+            "source": null,
+            "references": [
+              "_uniq.19114",
+              "_uniq.19114",
+              "_uniq.19114"
+            ],
+            "provenance": {
+              "derived": {
+                "sources": [
+                  "ProjectionCoercionTest.Solution.toData"
+                ],
+                "rule": "direct-parent-coercion"
+              }
+            },
+            "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/displayBody/expr",
+            "leanFallback": null,
+            "fragments": [
+              {
+                "target": {
+                  "occurrence": 10,
+                  "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                  "declaration": "ProjectionCoercionTest.Solution.toData",
+                  "bindingId": null
+                },
+                "kind": "reference",
+                "children": [
+                  {
+                    "target": {
+                      "occurrence": 9,
+                      "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Solution.toData",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "data",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "tex": " \\colon ",
+                "kind": "text"
+              },
+              {
+                "target": {
+                  "occurrence": 5,
+                  "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                  "declaration": "ProjectionCoercionTest.Solution",
+                  "bindingId": null
+                },
+                "kind": "reference",
+                "children": [
+                  {
+                    "target": {
+                      "occurrence": 3,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                      "declaration": "ProjectionCoercionTest.Solution",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "S",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": "(",
+                    "kind": "text"
+                  },
+                  {
+                    "target": {
+                      "occurrence": 4,
+                      "id": "2_1_0_5_95_117_110_105_113_19114",
+                      "declaration": null,
+                      "bindingId": "_uniq.19114"
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "n",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": ")",
+                    "kind": "text"
+                  }
+                ]
+              },
+              {
+                "tex": " \\longrightarrow ",
+                "kind": "text"
+              },
+              {
+                "target": {
+                  "occurrence": 8,
+                  "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                  "declaration": "ProjectionCoercionTest.Data",
+                  "bindingId": null
+                },
+                "kind": "reference",
+                "children": [
+                  {
+                    "target": {
+                      "occurrence": 6,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Data",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "D",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": "(",
+                    "kind": "text"
+                  },
+                  {
+                    "target": {
+                      "occurrence": 7,
+                      "id": "2_1_0_5_95_117_110_105_113_19114",
+                      "declaration": null,
+                      "bindingId": "_uniq.19114"
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "n",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": ")",
+                    "kind": "text"
+                  }
+                ]
+              }
+            ],
+            "evidence": {
+              "targetType": {
+                "tex": "D(n)",
+                "source": null,
+                "references": [
+                  "_uniq.19114"
+                ],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].relationship.targetType"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 8,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Data",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 6,
+                          "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                          "declaration": "ProjectionCoercionTest.Data",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "D",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "(",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 7,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": ")",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "D(n)",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 8,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Data",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 6,
+                            "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_4_68_97_116_97",
+                            "declaration": "ProjectionCoercionTest.Data",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "D",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": "(",
+                          "kind": "text"
+                        },
+                        {
+                          "target": {
+                            "occurrence": 7,
+                            "id": "2_1_0_5_95_117_110_105_113_19114",
+                            "declaration": null,
+                            "bindingId": "_uniq.19114"
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "n",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": ")",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Data",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "equation": null,
+                "display": false
+              },
+              "sourceType": {
+                "tex": "S(n)",
+                "source": null,
+                "references": [
+                  "_uniq.19114"
+                ],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].relationship.sourceType"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 5,
+                      "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                      "declaration": "ProjectionCoercionTest.Solution",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 3,
+                          "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                          "declaration": "ProjectionCoercionTest.Solution",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "S",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "(",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 4,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": ")",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "S(n)",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 5,
+                        "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                        "declaration": "ProjectionCoercionTest.Solution",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 3,
+                            "id": "1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110",
+                            "declaration": "ProjectionCoercionTest.Solution",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "S",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": "(",
+                          "kind": "text"
+                        },
+                        {
+                          "target": {
+                            "occurrence": 4,
+                            "id": "2_1_0_5_95_117_110_105_113_19114",
+                            "declaration": null,
+                            "bindingId": "_uniq.19114"
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "n",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": ")",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Solution",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "equation": null,
+                "display": false
+              },
+              "projection": "ProjectionCoercionTest.Solution.toData",
+              "parent": "ProjectionCoercionTest.Data",
+              "owner": "ProjectionCoercionTest.Solution",
+              "map": {
+                "tex": "data",
+                "source": null,
+                "references": [
+                  "_uniq.19114"
+                ],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].relationship.map"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 10,
+                      "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                      "declaration": "ProjectionCoercionTest.Solution.toData",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "target": {
+                          "occurrence": 9,
+                          "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                          "declaration": "ProjectionCoercionTest.Solution.toData",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "data",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "data",
+                  "references": [
+                    "_uniq.19114"
+                  ],
+                  "layout": "",
+                  "label": "",
+                  "kind": "app",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 10,
+                        "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                        "declaration": "ProjectionCoercionTest.Solution.toData",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "target": {
+                            "occurrence": 9,
+                            "id": "1_1_1_0_22_80_114_111_106_101_99_116_105_111_110_67_111_101_114_99_105_111_110_84_101_115_116_8_83_111_108_117_116_105_111_110_6_116_111_68_97_116_97",
+                            "declaration": "ProjectionCoercionTest.Solution.toData",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "data",
+                              "kind": "text"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "fn": {
+                    "name": "ProjectionCoercionTest.Solution.toData",
+                    "kind": "const"
+                  },
+                  "display": false,
+                  "args": []
+                },
+                "equation": null,
+                "display": false
+              },
+              "family": "CoeOut"
+            },
+            "equation": null,
+            "display": true
+          }
+        },
+        "definitionLabel": "",
+        "contextRows": [
+          {
+            "label": "Parameters",
+            "bindings": [
+              {
+                "typeTex": "\\mathbb{N}",
+                "tex": "n\\in \\mathbb{N}",
+                "role": "parameter",
+                "originalBinding": {
+                  "value": null,
+                  "type": {
+                    "tex": "\\mathbb{N}",
+                    "source": null,
+                    "references": [],
+                    "provenance": {
+                      "legacy": {
+                        "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].type"
+                      }
+                    },
+                    "leanFallback": null,
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 14,
+                          "id": "1_0_3_78_97_116",
+                          "declaration": "Nat",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\mathbb{N}",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidence": {
+                      "tex": "\\mathbb{N}",
+                      "references": [],
+                      "name": "Nat",
+                      "kind": "const",
+                      "fragments": [
+                        {
+                          "target": {
+                            "occurrence": 14,
+                            "id": "1_0_3_78_97_116",
+                            "declaration": "Nat",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "\\mathbb{N}",
+                              "kind": "text"
+                            }
+                          ]
+                        }
+                      ],
+                      "display": false
+                    },
+                    "equation": null,
+                    "display": false
+                  },
+                  "sources": [],
+                  "name": "n",
+                  "kind": "variable",
+                  "id": "_uniq.19114",
+                  "display": {
+                    "tex": "n\\in \\mathbb{N}",
+                    "source": null,
+                    "references": [],
+                    "provenance": {
+                      "legacy": {
+                        "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].bindingTex"
+                      }
+                    },
+                    "leanFallback": null,
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 11,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "\\in ",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 12,
+                          "id": "1_0_3_78_97_116",
+                          "declaration": "Nat",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\mathbb{N}",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ],
+                    "evidence": {
+                      "tex": "n\\in \\mathbb{N}",
+                      "fragments": [
+                        {
+                          "target": {
+                            "occurrence": 11,
+                            "id": "2_1_0_5_95_117_110_105_113_19114",
+                            "declaration": null,
+                            "bindingId": "_uniq.19114"
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "n",
+                              "kind": "text"
+                            }
+                          ]
+                        },
+                        {
+                          "tex": "\\in ",
+                          "kind": "text"
+                        },
+                        {
+                          "target": {
+                            "occurrence": 12,
+                            "id": "1_0_3_78_97_116",
+                            "declaration": "Nat",
+                            "bindingId": null
+                          },
+                          "kind": "reference",
+                          "children": [
+                            {
+                              "tex": "\\mathbb{N}",
+                              "kind": "text"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "equation": null,
+                    "display": false
+                  }
+                },
+                "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/contextRows/0/bindings/0",
+                "isProp": false,
+                "id": "_uniq.19114",
+                "formula": {
+                  "tex": "n\\in \\mathbb{N}",
+                  "source": null,
+                  "references": [],
+                  "provenance": {
+                    "legacy": {
+                      "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].bindingTex"
+                    }
+                  },
+                  "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/contextRows/0/bindings/0/formula",
+                  "leanFallback": null,
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 11,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "\\in ",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 12,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "evidence": {
+                    "tex": "n\\in \\mathbb{N}",
+                    "fragments": [
+                      {
+                        "target": {
+                          "occurrence": 11,
+                          "id": "2_1_0_5_95_117_110_105_113_19114",
+                          "declaration": null,
+                          "bindingId": "_uniq.19114"
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "n",
+                            "kind": "text"
+                          }
+                        ]
+                      },
+                      {
+                        "tex": "\\in ",
+                        "kind": "text"
+                      },
+                      {
+                        "target": {
+                          "occurrence": 12,
+                          "id": "1_0_3_78_97_116",
+                          "declaration": "Nat",
+                          "bindingId": null
+                        },
+                        "kind": "reference",
+                        "children": [
+                          {
+                            "tex": "\\mathbb{N}",
+                            "kind": "text"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "equation": null,
+                  "display": false
+                }
+              }
+            ]
+          }
+        ],
+        "context": [
+          {
+            "typeTex": "\\mathbb{N}",
+            "tex": "n\\in \\mathbb{N}",
+            "role": "parameter",
+            "originalBinding": {
+              "value": null,
+              "type": {
+                "tex": "\\mathbb{N}",
+                "source": null,
+                "references": [],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].type"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 14,
+                      "id": "1_0_3_78_97_116",
+                      "declaration": "Nat",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\mathbb{N}",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "\\mathbb{N}",
+                  "references": [],
+                  "name": "Nat",
+                  "kind": "const",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 14,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ],
+                  "display": false
+                },
+                "equation": null,
+                "display": false
+              },
+              "sources": [],
+              "name": "n",
+              "kind": "variable",
+              "id": "_uniq.19114",
+              "display": {
+                "tex": "n\\in \\mathbb{N}",
+                "source": null,
+                "references": [],
+                "provenance": {
+                  "legacy": {
+                    "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].bindingTex"
+                  }
+                },
+                "leanFallback": null,
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 11,
+                      "id": "2_1_0_5_95_117_110_105_113_19114",
+                      "declaration": null,
+                      "bindingId": "_uniq.19114"
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "n",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": "\\in ",
+                    "kind": "text"
+                  },
+                  {
+                    "target": {
+                      "occurrence": 12,
+                      "id": "1_0_3_78_97_116",
+                      "declaration": "Nat",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\mathbb{N}",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ],
+                "evidence": {
+                  "tex": "n\\in \\mathbb{N}",
+                  "fragments": [
+                    {
+                      "target": {
+                        "occurrence": 11,
+                        "id": "2_1_0_5_95_117_110_105_113_19114",
+                        "declaration": null,
+                        "bindingId": "_uniq.19114"
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "n",
+                          "kind": "text"
+                        }
+                      ]
+                    },
+                    {
+                      "tex": "\\in ",
+                      "kind": "text"
+                    },
+                    {
+                      "target": {
+                        "occurrence": 12,
+                        "id": "1_0_3_78_97_116",
+                        "declaration": "Nat",
+                        "bindingId": null
+                      },
+                      "kind": "reference",
+                      "children": [
+                        {
+                          "tex": "\\mathbb{N}",
+                          "kind": "text"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                "equation": null,
+                "display": false
+              }
+            },
+            "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/context/0",
+            "isProp": false,
+            "id": "_uniq.19114",
+            "formula": {
+              "tex": "n\\in \\mathbb{N}",
+              "source": null,
+              "references": [],
+              "provenance": {
+                "legacy": {
+                  "description": "schema 2 printed expression at document.declarations[0].definition.parameters[0].bindingTex"
+                }
+              },
+              "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/context/0/formula",
+              "leanFallback": null,
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 11,
+                    "id": "2_1_0_5_95_117_110_105_113_19114",
+                    "declaration": null,
+                    "bindingId": "_uniq.19114"
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "tex": "n",
+                      "kind": "text"
+                    }
+                  ]
+                },
+                {
+                  "tex": "\\in ",
+                  "kind": "text"
+                },
+                {
+                  "target": {
+                    "occurrence": 12,
+                    "id": "1_0_3_78_97_116",
+                    "declaration": "Nat",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "tex": "\\mathbb{N}",
+                      "kind": "text"
+                    }
+                  ]
+                }
+              ],
+              "evidence": {
+                "tex": "n\\in \\mathbb{N}",
+                "fragments": [
+                  {
+                    "target": {
+                      "occurrence": 11,
+                      "id": "2_1_0_5_95_117_110_105_113_19114",
+                      "declaration": null,
+                      "bindingId": "_uniq.19114"
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "n",
+                        "kind": "text"
+                      }
+                    ]
+                  },
+                  {
+                    "tex": "\\in ",
+                    "kind": "text"
+                  },
+                  {
+                    "target": {
+                      "occurrence": 12,
+                      "id": "1_0_3_78_97_116",
+                      "declaration": "Nat",
+                      "bindingId": null
+                    },
+                    "kind": "reference",
+                    "children": [
+                      {
+                        "tex": "\\mathbb{N}",
+                        "kind": "text"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "equation": null,
+              "display": false
+            }
+          }
+        ],
+        "body": {
+          "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/body",
+          "kind": "formula",
+          "expr": {
+            "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+            "source": null,
+            "references": [
+              "_uniq.19114"
+            ],
+            "provenance": {
+              "elaborated": {
+                "pretty": "{ coe := Solution.toData }",
+                "declaration": "ProjectionCoercionTest.instCoeOutSolutionData"
+              }
+            },
+            "nodeKey": "document/0/ProjectionCoercionTest.instCoeOutSolutionData/body/expr",
+            "leanFallback": "{ coe := Solution.toData }",
+            "fragments": [
+              {
+                "target": {
+                  "occurrence": 16,
+                  "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                  "declaration": "CoeOut.mk",
+                  "bindingId": null
+                },
+                "kind": "reference",
+                "children": [
+                  {
+                    "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                    "kind": "fallback",
+                    "generatedLean": "{ coe := Solution.toData }"
+                  }
+                ]
+              }
+            ],
+            "evidence": {
+              "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+              "references": [
+                "_uniq.19114"
+              ],
+              "leanSource": "{ coe := Solution.toData }",
+              "kind": "app",
+              "fragments": [
+                {
+                  "target": {
+                    "occurrence": 16,
+                    "id": "1_1_0_6_67_111_101_79_117_116_2_109_107",
+                    "declaration": "CoeOut.mk",
+                    "bindingId": null
+                  },
+                  "kind": "reference",
+                  "children": [
+                    {
+                      "tex": "\\LeanCode{\\{ coe := Solution.toData \\}}",
+                      "kind": "fallback",
+                      "generatedLean": "{ coe := Solution.toData }"
+                    }
+                  ]
+                }
+              ],
+              "fn": {
+                "name": "CoeOut.mk"
+              },
+              "fallbackSources": [
+                "{ coe := Solution.toData }"
+              ]
+            },
+            "equation": null,
+            "display": false
+          }
+        }
+      },
+      "kind": "declaration"
+    }
+  ],
+  "assets": {
+    "texPreamble": "\\providecommand{\\LeanCode}[1]{\\texttt{#1}}\n\\usepackage{amsmath,amssymb}\n\\renewcommand{\\Subset}{\\mathrel{\\subset\\!\\subset}}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}",
+    "htmlMacros": {},
+    "glyphs": {
+      "𝒯": "\\ensuremath{\\mathcal T}",
+      "ⱼ": "\\ensuremath{_j}",
+      "⨍": "\\ensuremath{\\operatorname{avg}}",
+      "△": "\\ensuremath{\\triangle}",
+      "□": "\\ensuremath{\\square}",
+      "⋐": "\\ensuremath{\\Subset}",
+      "≥": "\\ensuremath{\\geq}",
+      "≤": "\\ensuremath{\\leq}",
+      "≠": "\\ensuremath{\\ne}",
+      "∫": "\\ensuremath{\\int}",
+      "∞": "\\ensuremath{\\infty}",
+      "√": "\\ensuremath{\\surd}",
+      "−": "\\ensuremath{-}",
+      "∑": "\\ensuremath{\\sum}",
+      "∈": "\\ensuremath{\\in}",
+      "∇": "\\ensuremath{\\nabla}",
+      "∆": "\\ensuremath{\\Delta}",
+      "∂": "\\ensuremath{\\partial}",
+      "↦": "\\ensuremath{\\mapsto}",
+      "→": "\\ensuremath{\\to}",
+      "ℵ": "\\ensuremath{\\aleph}",
+      "ℝ": "\\ensuremath{\\mathbb R}",
+      "ℓ": "\\ensuremath{\\ell}",
+      "ₜ": "\\ensuremath{{}_t}",
+      "ₙ": "\\ensuremath{_n}",
+      "ₘ": "\\ensuremath{_m}",
+      "ₓ": "\\ensuremath{{}_x}",
+      "ₐ": "\\ensuremath{_a}",
+      "₋": "\\ensuremath{_{-}}",
+      "₊": "\\ensuremath{_{+}}",
+      "₉": "\\ensuremath{_9}",
+      "₈": "\\ensuremath{_8}",
+      "₇": "\\ensuremath{_7}",
+      "₆": "\\ensuremath{_6}",
+      "₅": "\\ensuremath{_5}",
+      "₄": "\\ensuremath{_4}",
+      "₃": "\\ensuremath{_3}",
+      "₂": "\\ensuremath{_2}",
+      "₁": "\\ensuremath{_1}",
+      "₀": "\\ensuremath{_0}",
+      "ⁿ": "\\ensuremath{{}^{n}}",
+      "⁻": "\\ensuremath{{}^-}",
+      "⁺": "\\ensuremath{{}^{+}}",
+      "⁹": "\\ensuremath{{}^{9}}",
+      "⁸": "\\ensuremath{{}^{8}}",
+      "⁷": "\\ensuremath{{}^{7}}",
+      "⁶": "\\ensuremath{{}^{6}}",
+      "⁵": "\\ensuremath{{}^{5}}",
+      "⁴": "\\ensuremath{{}^{4}}",
+      "ⁱ": "\\ensuremath{{}^{i}}",
+      "⁰": "\\ensuremath{{}^{0}}",
+      "•": "\\ensuremath{\\cdot}",
+      "‖": "\\ensuremath{\\Vert}",
+      "ᶻ": "\\ensuremath{{}^{z}}",
+      "ᶠ": "\\ensuremath{{}^{f}}",
+      "ᶜ": "\\ensuremath{{}^{c}}",
+      "ᵣ": "\\ensuremath{{}_r}",
+      "ᵢ": "\\ensuremath{_i}",
+      "ᵛ": "\\ensuremath{{}^{v}}",
+      "ᵘ": "\\ensuremath{{}^{u}}",
+      "ᵗ": "\\ensuremath{{}^{t}}",
+      "ᵖ": "\\ensuremath{{}^{p}}",
+      "ᵒ": "\\ensuremath{{}^{o}}",
+      "ᵐ": "\\ensuremath{{}^{m}}",
+      "ᵏ": "\\ensuremath{{}^{k}}",
+      "ᵍ": "\\ensuremath{{}^{g}}",
+      "ᵉ": "\\ensuremath{{}^{e}}",
+      "ᵈ": "\\ensuremath{{}^{d}}",
+      "ᵇ": "\\ensuremath{{}^{b}}",
+      "ᵃ": "\\ensuremath{{}^{a}}",
+      "ϖ": "\\ensuremath{\\varpi}",
+      "ω": "\\ensuremath{\\omega}",
+      "ψ": "\\ensuremath{\\psi}",
+      "χ": "\\ensuremath{\\chi}",
+      "φ": "\\ensuremath{\\varphi}",
+      "υ": "\\ensuremath{\\upsilon}",
+      "τ": "\\ensuremath{\\tau}",
+      "σ": "\\ensuremath{\\sigma}",
+      "ρ": "\\ensuremath{\\rho}",
+      "π": "\\ensuremath{\\pi}",
+      "ξ": "\\ensuremath{\\xi}",
+      "ν": "\\ensuremath{\\nu}",
+      "μ": "\\ensuremath{\\mu}",
+      "λ": "\\ensuremath{\\lambda}",
+      "κ": "\\ensuremath{\\kappa}",
+      "ι": "\\ensuremath{\\iota}",
+      "θ": "\\ensuremath{\\theta}",
+      "η": "\\ensuremath{\\eta}",
+      "ζ": "\\ensuremath{\\zeta}",
+      "ε": "\\ensuremath{\\varepsilon}",
+      "δ": "\\ensuremath{\\delta}",
+      "γ": "\\ensuremath{\\gamma}",
+      "β": "\\ensuremath{\\beta}",
+      "α": "\\ensuremath{\\alpha}",
+      "Ω": "\\ensuremath{\\Omega}",
+      "Ψ": "\\ensuremath{\\Psi}",
+      "Φ": "\\ensuremath{\\Phi}",
+      "Σ": "\\ensuremath{\\Sigma}",
+      "Π": "\\ensuremath{\\Pi}",
+      "Ξ": "\\ensuremath{\\Xi}",
+      "Λ": "\\ensuremath{\\Lambda}",
+      "Θ": "\\ensuremath{\\Theta}",
+      "Δ": "\\ensuremath{\\Delta}",
+      "Γ": "\\ensuremath{\\Gamma}",
+      "̊": "\\ensuremath{{}^{\\circ}}",
+      "ˣ": "\\ensuremath{{}^x}",
+      "ˢ": "\\ensuremath{{}^{s}}",
+      "ˡ": "\\ensuremath{{}^{l}}",
+      "ʸ": "\\ensuremath{{}^{y}}",
+      "ʷ": "\\ensuremath{{}^{w}}",
+      "ʳ": "\\ensuremath{{}^{r}}",
+      "ʲ": "\\ensuremath{{}^{j}}",
+      "ʰ": "\\ensuremath{{}^{h}}",
+      "ū": "\\ensuremath{\\bar{u}}",
+      "×": "\\ensuremath{\\times}",
+      "¹": "\\ensuremath{{}^1}",
+      "³": "\\ensuremath{{}^3}",
+      "²": "\\ensuremath{{}^2}"
+    }
+  }
+}

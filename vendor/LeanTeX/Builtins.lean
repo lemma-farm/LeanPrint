@@ -203,6 +203,9 @@ where
     for arg in args, pkind in pkinds do
       if pkind.bInfo.isExplicit && !(← Meta.isProof arg) then
         pargs := pargs.push (← withExtraSmallness (if is_fam then 2 else 0) <| latexPP arg)
+    -- A partial application with only implicit/proof arguments still denotes
+    -- the function itself. Empty parentheses would suggest a Unit application.
+    if pargs.isEmpty then return f'
     if is_fam then
       return f'.toAtom.sub <| LatexData.intercalate ", " pargs
     else

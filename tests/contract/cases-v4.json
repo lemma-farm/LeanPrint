@@ -1,0 +1,283 @@
+[
+  {
+    "name": "valid-v4-projection-relationship",
+    "base": "valid-v4-relationship.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "v4-missing-relationship",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/logicalEvidence/relationship"
+      }
+    ]
+  },
+  {
+    "name": "v4-unknown-relationship-field",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/invented",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "v4-unsupported-coercion-family",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/family",
+        "value": "CoeFun"
+      }
+    ]
+  },
+  {
+    "name": "v4-empty-owner",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/owner",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v4-empty-parent",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/parent",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v4-empty-projection",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/projection",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v4-missing-map",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/logicalEvidence/relationship/map"
+      }
+    ]
+  },
+  {
+    "name": "v4-free-map-reference",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/references",
+        "value": [
+          "unbound"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "v4-null-source-type",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/sourceType",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v4-empty-target-type",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/targetType/tex",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v4-missing-original-definition",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/definition",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v3-rejects-relationship",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "name": "v4-ordinary-declaration",
+    "base": "valid-v3.json",
+    "valid": true,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 4
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v4-relationship-on-non-instance",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/sourceKind",
+        "value": "definition"
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/sourceKind",
+        "value": "definition"
+      }
+    ]
+  },
+  {
+    "name": "v4-blank-component-sourceType",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/sourceType/tex",
+        "value": ""
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/sourceType/fragments",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "v4-blank-component-targetType",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/targetType/tex",
+        "value": ""
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/targetType/fragments",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "v4-blank-component-map",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/tex",
+        "value": ""
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/fragments",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "v4-source-only-component",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/tex",
+        "value": ""
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/fragments",
+        "value": []
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/leanFallback",
+        "value": "unprinted"
+      }
+    ]
+  },
+  {
+    "name": "v4-composable-fallback-component",
+    "base": "valid-v4-relationship.json",
+    "valid": true,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/tex",
+        "value": "\\text{unprinted}"
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/fragments",
+        "value": []
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/leanFallback",
+        "value": "unprinted"
+      }
+    ]
+  },
+  {
+    "name": "v4-equation-component",
+    "base": "valid-v4-relationship.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/tex",
+        "value": "f := g"
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/fragments",
+        "value": []
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship/map/equation",
+        "value": {
+          "lhs": {
+            "tex": "f",
+            "leanFallback": null,
+            "fragments": []
+          },
+          "rhs": {
+            "tex": "g",
+            "leanFallback": null,
+            "fragments": []
+          }
+        }
+      }
+    ]
+  }
+]

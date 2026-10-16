@@ -170,6 +170,19 @@ structure Definition where
   resultType : Option Formula := none
   deriving Inhabited, ToJson, FromJson
 
+/-- Compiler-verified direct parent projection installed as a Lean coercion.
+The declaration's original definition and literal source remain separate evidence.
+This records a map, without asserting injectivity or a set inclusion. -/
+structure ProjectionRelationship where
+  family : String
+  owner : String
+  parent : String
+  projection : String
+  sourceType : Formula
+  targetType : Formula
+  map : Formula
+  deriving Inhabited, ToJson, FromJson
+
 structure SourceOwner where
   moduleName : String
   declaration : Option String := none
@@ -204,6 +217,7 @@ structure Declaration where
   `Definition.lhs`; this separate signature remains available as evidence. -/
   signature : Option Formula := none
   definition : Option Definition := none
+  relationship : Option ProjectionRelationship := none
   parents : Array Parent := #[]
   fields : Array Field := #[]
   /-- Grouped fields are display alternatives; original fields stay above. -/

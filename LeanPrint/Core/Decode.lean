@@ -172,7 +172,7 @@ counts and node keys must agree with the canonical typed value. -/
 def decodePlan (json : Json) : Except String PlannedDocument := do
   unless (← required (α := Nat) json "schema") == 3 do throw "Expected LeanPrint schema 3"
   let version ← required (α := Nat) json "contractVersion"
-  unless version == 1 || version == 2 || version == 3 do throw "Unsupported schema-3 contract version"
+  unless [1, 2, 3, 4].contains version do throw "Unsupported schema-3 contract version"
   let diagnostics ← required (α := Json) json "diagnostics"
   unless (← required (α := Nat) diagnostics "version") == 1 do throw "Unsupported diagnostic contract version"
   let result : PlannedDocument := {
@@ -185,7 +185,8 @@ def decodePlan (json : Json) : Except String PlannedDocument := do
   result.blocks.forM checkBlock
   -- Reconstructing v1 verifies its duplicate declaration index and historical
   -- fragment keys against the same authoritative block tree.
-  let canonical := if version == 1 then result.toJsonV1 else if version == 2 then result.toJsonV2 else result.toJson
+  let canonical := if version == 1 then result.toJsonV1 else if version == 2 then result.toJsonV2
+    else if version == 3 then result.toJsonV3 else result.toJsonV4
   unless equivalentJson canonical json do
     throw "Schema-3 plan has missing, conflicting or noncanonical contract fields"
   return result

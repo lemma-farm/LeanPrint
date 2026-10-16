@@ -23,6 +23,9 @@ structure Policy where
   parameterLabel : String := "Parameters"
   hypothesisLabel : String := "Hypotheses"
   fieldDescriptions : FieldDescriptionPolicy := .sourceOnly
+  /-- Attach immediately following projection coercions to their owning
+  structure. Standalone compilation always retains a complete presentation. -/
+  attachProjectionRelationships : Bool := true
   deriving Inhabited, ToJson, FromJson
 
 /-- Decode host editorial settings against the shared typed defaults. Unknown
@@ -248,29 +251,52 @@ private partial def equationBody (lhs : Formula) : PlannedLogical → PlannedLog
       evidence := some (Json.mkObj [("lhs", Lean.toJson lhs), ("rhs", Lean.toJson rhs)]) }
   | body => body
 
+/-- Construct the map presentation from typed parts, preserving their navigation
+and fallback fragments. Its ordinary arrow asserts no injectivity. -/
+def ProjectionRelationship.formula (relationship : ProjectionRelationship) : Formula := Id.run do
+  let parts := #[relationship.map, relationship.sourceType, relationship.targetType]
+  let fragments := parts.map fun part => if part.fragments.isEmpty then
+      match part.leanFallback with
+      | some source => #[MathFragment.fallback part.tex source]
+      | none => #[MathFragment.text part.tex]
+    else part.fragments
+  let tex := relationship.map.tex ++ " \\colon " ++ relationship.sourceType.tex ++
+    " \\longrightarrow " ++ relationship.targetType.tex
+  return {
+    tex
+    display := true
+    fragments := fragments[0]! ++ #[.text " \\colon "] ++ fragments[1]! ++
+      #[.text " \\longrightarrow "] ++ fragments[2]!
+    references := parts.flatMap (·.references)
+    provenance := .derived "direct-parent-coercion" #[relationship.projection]
+    evidence := some (Lean.toJson relationship) }
+
 def planDeclaration (decl : Declaration) (policy : Policy := {})
     (occurrencePath : String := "") : PlannedDeclaration :=
   let fields := if decl.fieldPresentation.isEmpty then decl.fields else decl.fieldPresentation
   let fields := if decl.parents.isEmpty then fields else fields.filter (!·.parent)
   let body := planLogical (decl.definition.map (·.body) |>.getD decl.body) policy
   let presentation := decl.definition.bind (·.presentation) |>.map (planLogical · policy)
-  let displayBody := match presentation, decl.definition with
-    | some selected, _ => selected
-    | none, some definition => if definition.isProp then body else equationBody definition.lhs body
-    | none, none => body
+  let displayBody := match presentation, decl.relationship, decl.definition with
+    | some selected, _, _ => selected
+    | none, some relation, _ => .formula relation.formula
+    | none, none, some definition => if definition.isProp then body else equationBody definition.lhs body
+    | none, none, none => body
   let context := decl.context.map bindingPlan
   let key := if decl.nodeKey.isEmpty then decl.id else decl.nodeKey
   { original := decl, occurrenceKey := if occurrencePath.isEmpty then key else occurrencePath ++ "/" ++ key
     context, contextRows := contextRows context policy
     body, displayBody, presentation
-    equation := if presentation.isNone && decl.definition.any (!·.isProp) then
+    equation := if decl.relationship.isNone && presentation.isNone && decl.definition.any (!·.isProp) then
       match displayBody with | .formula f => some f | _ => none
       else none
     definitionLabel := if decl.definition.any (·.isProp) then "means:" else ""
     introduction := {
-      signature := match decl.definition with | some definition => some definition.lhs | none => decl.signature
+      signature := if decl.relationship.isSome then none else
+        match decl.definition with | some definition => some definition.lhs | none => decl.signature
       lead := none
-      label := if presentation.isNone && decl.definition.any (·.isProp) then "means:" else "" }
+      label := if decl.relationship.isNone && presentation.isNone && decl.definition.any (·.isProp)
+        then "means:" else "" }
     fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
       else if fields.all (·.isProp) then "Additional conditions" else "Additional fields"
     fields := fields.map (planField · policy)
@@ -310,6 +336,13 @@ private def sourceMetadata (decl : Declaration) : Json :=
   Json.mkObj [("version", Lean.toJson (1 : Nat)), ("owner", Lean.toJson decl.owner),
     ("availability", Lean.toJson availability), ("reason", Lean.toJson reason)]
 
+private def originalJson (d : Declaration) (version : Nat) : Json :=
+  let json := Lean.toJson d
+  if version >= 4 then json else
+    match json with
+    | .obj fields => Json.mkObj (fields.toList.filter (·.1 != "relationship"))
+    | other => other
+
 private def declarationJson (d : PlannedDeclaration) (version : Nat) : Json :=
   let fragmentKeys := version == 1
   let key := d.occurrenceKey
@@ -337,10 +370,11 @@ private def declarationJson (d : PlannedDeclaration) (version : Nat) : Json :=
     ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map (fieldJson · version)))])),
   ("source", Lean.toJson d.original.source), ("writtenAs", Lean.toJson d.original.writtenAs),
   ("sourceMetadata", sourceMetadata d.original),
-  ("logicalEvidence", Lean.toJson d.original)] ++
+  ("logicalEvidence", originalJson d.original version)] ++
     if version >= 3 then [("introduction", Lean.toJson d.introduction)] else [])) key fragmentKeys
 
-def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json := declarationJson d 3
+def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
+  declarationJson d (if d.original.relationship.isSome then 4 else 3)
 
 instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
 
@@ -496,8 +530,14 @@ private def documentJson (doc : PlannedDocument) (version : Nat) : Json :=
   if version == 1 then [("declarations", Json.arr ((doc.blocks.flatMap PlannedBlock.declarations).map
     (fun declaration => declarationJson declaration 1)))] else [])
 
-/-- Version 3 stores resolved editorial choices and one ordered block tree. -/
-def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc 3
+/-- Version 4 adds typed projection relationships. Documents without them keep
+the existing version-3 shape; old browser components reject v4 explicitly. -/
+def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc
+  (if (doc.blocks.flatMap PlannedBlock.declarations).any (·.original.relationship.isSome) then 4 else 3)
+
+def PlannedDocument.toJsonV3 (doc : PlannedDocument) : Json := documentJson doc 3
+
+def PlannedDocument.toJsonV4 (doc : PlannedDocument) : Json := documentJson doc 4
 
 /-- Version-1 canonical reconstruction for strict backwards-compatible reading.
 New producers should use `toJson`; this retains the historical duplicate index. -/
@@ -521,8 +561,40 @@ partial def planBlock (input : Block) (policy : Policy) (path : String := "block
   | .inclusion id children => .inclusion id
       (children.mapIdx fun i child => planBlock child policy s!"{path}/inclusion/{i}")
 
+/-- Local, identity-based composition. Never move a declaration across prose,
+sections or an authored group, and never drop its occurrence or literal source. -/
+partial def attachProjectionRelationships (blocks : Array Block) : Array Block := Id.run do
+  let mut output := #[]
+  let mut i := 0
+  while i < blocks.size do
+    let block := blocks[i]!
+    match block with
+    | .declaration owner =>
+      let mut members := #[block]
+      if owner.kind == .structure then
+        while i + members.size < blocks.size do
+          let .declaration next := blocks[i + members.size]! | break
+          unless next.relationship.any (·.owner == owner.id) do break
+          members := members.push (.declaration next)
+      if members.size > 1 then
+        let identity := if owner.selectionKey.isEmpty then owner.id else owner.selectionKey
+        output := output.push (.editorialGroup ("underlying/" ++ identity) owner.title "" members)
+      else output := output.push block
+      i := i + members.size
+    | .section id title level children =>
+      output := output.push (.section id title level (attachProjectionRelationships children))
+      i := i + 1
+    | .inclusion id children =>
+      output := output.push (.inclusion id (attachProjectionRelationships children))
+      i := i + 1
+    | _ =>
+      output := output.push block
+      i := i + 1
+  return output
+
 def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
-  let blocks := doc.blocks.mapIdx fun i block => planBlock block policy s!"document/{i}"
+  let input := if policy.attachProjectionRelationships then attachProjectionRelationships doc.blocks else doc.blocks
+  let blocks := input.mapIdx fun i block => planBlock block policy s!"document/{i}"
   let report := coverage doc.selections (blocks.flatMap PlannedBlock.declarations)
   let fallbackDiagnostics := report.fallback.map fun entry => {
     severity := .warning, code := "presentation.fallback",

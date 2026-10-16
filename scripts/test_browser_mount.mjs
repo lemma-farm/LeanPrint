@@ -23,6 +23,8 @@ try {
   if (build.status !== 0) throw new Error(build.stderr || build.stdout);
   // The independently specified fixture is shared with contract tests.
   const {fixturePlan} = await import('../web/test_fixtures.ts');
+  const relationship = JSON.parse(fs.readFileSync(path.join(root,
+    'tests/contract/valid-v4-relationship.json'), 'utf8'));
   const plan = fixturePlan([{id: 'Example.sameLemma', leanType: 'x = x', displayBody: {
     kind: 'formula', expr: {tex: 'x', fragments: [{kind: 'reference', target: {
       id: '7', declaration: 'Example.target', bindingId: null, occurrence: 3},
@@ -47,7 +49,7 @@ try {
   page.on('pageerror', error => pageErrors.push(String(error)));
   await page.setContent('<div id="a"></div><div id="b"></div><div id="old"></div>');
   await page.addScriptTag({path: bundle});
-  const report = await page.evaluate(({plan, structure, conditions}) => {
+  const report = await page.evaluate(({plan, structure, conditions, relationship}) => {
     let checks = 0;
     const check = (value, message) => { if (!value) throw new Error(message); checks++; };
     const runtime = window.LeanPrintRuntime;
@@ -183,6 +185,28 @@ try {
       conditionsMount.dispose();
     }
     conditionsContainer.style.removeProperty('width');
+    const relationshipBefore = JSON.stringify(relationship);
+    const relationEvents = [];
+    const relationMount = runtime.mountDeclaration(conditionsContainer,
+      {occurrenceId: 'editor/relationship', revision: 1, plan: relationship}, {
+        onActivate: (target, context) => relationEvents.push({target, context}),
+      });
+    const map = relationMount.root.querySelector('.formula');
+    check(map && !map.querySelector('.katex-error,.lean-fallback'), 'relationship renders real KaTeX');
+    check(!map.textContent.includes('CoeOut') && !map.textContent.includes('data()'),
+      'relationship displays a map without class syntax or an invented argument');
+    check(relationMount.root.querySelector('details').textContent.includes(
+      'instance {n : Nat} : CoeOut (Solution n) (Data n) := ⟨Solution.toData⟩'),
+      'relationship retains the complete source disclosure');
+    const mapMarker = map.querySelector('[data-lean-ref]');
+    mapMarker.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    mapMarker.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    check(relationEvents.length === 2 && relationEvents.every(event =>
+      event.target.declaration === 'ProjectionCoercionTest.Solution.toData'
+      && event.context.hostOccurrenceId === 'editor/relationship'),
+      'projection identity survives mouse and keyboard activation');
+    check(JSON.stringify(relationship) === relationshipBefore, 'relationship mounting preserves canonical evidence');
+    relationMount.dispose();
     const iframe = document.createElement('iframe');
     document.body.append(iframe);
     const frameDocument = iframe.contentDocument;
@@ -209,7 +233,7 @@ try {
     iframe.remove();
     a.dispose();
     return {checks, activationContexts: clicks.map(event => event.context)};
-  }, {plan, structure, conditions});
+  }, {plan, structure, conditions, relationship});
   assert.deepEqual(pageErrors, []);
   process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
 } finally {
