@@ -144,7 +144,11 @@ partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogic
         if children.size > 1 && !label.isEmpty && continuation == repeated then
           child := .group .sequence "" children
     let compact := match child with | .formula _ => true | _ => false
-    let join := match child with | .scope _ false .. => !assumption | _ => false
+    -- Joining adjacent universal blocks is harmless typography. An alternation
+    -- ∃ x, ∀ y or ∀ x, ∃ y is a dependency boundary and must remain visible.
+    let join := match body with
+      | .scope next _ _ => !assumption && header.kind == .universal && next.kind == .universal
+      | _ => false
     return .scope (scopeLabel policy header bindings.size) assumption
       (bindings.map (fun b => bindingPlan b (if assumption then .assumption else .introduction)))
       continuation child compact join

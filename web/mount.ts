@@ -39,6 +39,47 @@ export interface MountedDeclaration extends MountedPlan {
 const active = new WeakMap<HTMLElement, () => void>();
 const sharedSheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();
 
+/** Reference spans are transparent to mathematics, but KaTeX's ordinary
+ * top-level line breaker stops at them. Restore the same break opportunities
+ * through these wrappers, without entering a fraction, script, array, or fence.
+ * No symbol, reference owner, mathematical text, or source data is changed. */
+function wrapReferencedMath(root: Element): void {
+  for (const base of root.querySelectorAll('.formula .katex-html > .katex-base')) {
+    let depth = 0;
+    let breaks = 0;
+    const atoms: Element[] = [];
+    const visit = (parent: Element): void => {
+      for (const node of [...parent.children]) {
+        if (node.classList.contains('enclosing') || node.tagName === 'A') {
+          visit(node);
+          continue;
+        }
+        atoms.push(node);
+      }
+    };
+    visit(base);
+    for (let i = 0; i < atoms.length; i++) {
+      const node = atoms[i];
+      if (node.classList.contains('mopen')) depth++;
+      else if (node.classList.contains('mclose')) depth = Math.max(0, depth - 1);
+      if (depth !== 0 || !(node.classList.contains('mrel') ||
+          node.classList.contains('mbin') || node.classList.contains('allowbreak'))) continue;
+      let end = node, prohibited = false;
+      // Keep post-operator glue on its line, respecting explicit TeX nobreak.
+      while (i + 1 < atoms.length && atoms[i + 1].classList.contains('mspace') &&
+          !atoms[i + 1].classList.contains('katex-newline')) {
+        end = atoms[++i];
+        prohibited ||= end.classList.contains('nobreak');
+      }
+      if (!prohibited) {
+        end.after(root.ownerDocument.createElement('wbr'));
+        breaks++;
+      }
+    }
+    if (breaks) base.classList.add('leanprint-wrap');
+  }
+}
+
 function sharedSheet(document: Document, css: string): CSSStyleSheet | null {
   // Constructed stylesheets belong to one document and cannot be adopted by
   // another document, even when both frames use the same runtime instance.
@@ -66,6 +107,7 @@ function prepare(container: HTMLElement, checked: CheckedPlan, options: MountOpt
   if (!main) throw new Error('LeanPrint renderer did not return a document root');
   if (!options.showDocumentTitle && main.firstElementChild?.tagName === 'H1')
     main.firstElementChild.remove();
+  wrapReferencedMath(main);
   const cssText = [...parsed.querySelectorAll('head style')].map(node => node.textContent ?? '').join('\n');
   return {root: container.ownerDocument.importNode(main, true) as HTMLElement,
     trace: result.trace, cssText};

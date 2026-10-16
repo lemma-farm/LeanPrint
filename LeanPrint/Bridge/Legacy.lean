@@ -92,6 +92,11 @@ private def optionalOwner (j : Json) (path : String) : Except String (Option Sou
     let file ← optionalString value "file" s!"{path}.sourceOwner"
     return some { moduleName, declaration, file }
 
+private partial def onlyFallback : MathFragment → Bool
+  | .fallback .. => true
+  | .text tex => tex.trimAscii.isEmpty
+  | .reference _ children | .group children => children.all onlyFallback
+
 /-- A leaf with `leanSource` is generated pretty Lean, not literal author text.
 The schema-2 TeX itself does not state which printer rule made it, so its
 provenance is marked legacy and its raw expression is kept as evidence. -/
@@ -121,7 +126,10 @@ private def formula (j : Json) (declaration path : String) : Except String Formu
       | none => Origin.legacy s!"schema 2 printed expression at {path}"
     let result : Formula := {
       tex := tex
-      leanFallback := fallback
+      -- Preserve already-rendered mathematics when only a subexpression is
+      -- unsupported. Its fallback fragment and the complete elaborated source
+      -- remain evidence; only a wholly unsupported expression becomes a code block.
+      leanFallback := if fragments.isEmpty || fragments.all onlyFallback then fallback else none
       provenance := provenance
       references := refs
       fragments := fragments

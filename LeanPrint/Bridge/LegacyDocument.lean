@@ -31,8 +31,9 @@ private def assumptions (j : Json) := flag j "isProp" || flag j "instance"
 private def relation (j : Json) := text (field j "fn") "name"
 private def restricted (b p : Json) : Bool :=
   !(text b "id").isEmpty && !assumptions b &&
-    (["Membership.mem", "LT.lt", "LE.le", "GT.gt", "GE.ge", "Eq"].contains (relation p)) &&
-    (args p).any (fun a => kind a == "var" && text a "id" == text b "id")
+    (text p "restrictsBinder" == text b "id" ||
+      ((["Membership.mem", "LT.lt", "LE.le", "GT.gt", "GE.ge", "Eq", "Ne"].contains (relation p)) &&
+        (args p).any (fun a => kind a == "var" && text a "id" == text b "id")))
 /-- Retain free-variable identities in compact logical leaves. -/
 private partial def referencedIds (e : Json) : Array String := Id.run do
   if let .arr direct := field e "references" then
@@ -76,16 +77,21 @@ private def binderData (e : Json) : Json := obj <| ["name", "id", "nameTex", "bi
     (key, if key == "type" || key == "value" then formulaData value else value)
 private def restrictedBinding (b p : Json) : Json := Id.run do
   let operands := args p
-  let typed := operands.any fun a => !(text a "typedTex").isEmpty
-  let tex := if relation p == "Membership.mem" || typed then text p "tex"
+  -- Only membership of the witness itself supplies its domain. In particular,
+  -- a type-ascribed operand in a comparison is not a replacement for the
+  -- witness's type, and membership in a witness set does not introduce that set.
+  let membership := !flag b "bindingRestricted" && relation p == "Membership.mem" &&
+    operands.back?.any (fun a => kind a == "var" && text a "id" == text b "id")
+  let tex := if membership then text p "tex"
     else binding b ++ "\\text{ with }" ++ text p "tex"
-  let fragments := if relation p == "Membership.mem" || typed then
+  let fragments := if membership then
     fragmentsOrText p "fragments" "tex"
   else (if (fragmentsOrText b "bindingFragments" "bindingTex").isEmpty then
       #[fragmentText (binding b)] else fragmentsOrText b "bindingFragments" "bindingTex") ++
     #[fragmentText "\\text{ with }"] ++ fragmentsOrText p "fragments" "tex"
   return (binderData b).setObjVal! "bindingTex" (toJson tex)
     |>.setObjVal! "bindingFragments" (toJson fragments)
+    |>.setObjVal! "bindingRestricted" (toJson true)
 
 private partial def flatten (e : Json) (role : String) : Array Json :=
   if text e "layout" == role && role != "equivalence" then
@@ -176,6 +182,23 @@ partial def logicalTree (input : Json) : Json := Id.run do
         bindings := bindings.push (binderData binder)
         e := field binder "body"
     if !bindings.isEmpty then
+      -- Restrictions can follow several adjacent witnesses: ∃ C κ, 0 < C ∧
+      -- 0 < κ ∧ P C κ. Move only the leading restrictions into the binder
+      -- display; do not cross a universal, let, disjunction, or other claim.
+      -- Attach each restriction to its last mentioned witness, so every
+      -- referenced witness has already been introduced when it is displayed.
+      if relation input == "Exists" then
+        while relation e == "And" do
+          let parts := args e
+          if parts.size != 2 then break
+          unless bindings.any (restricted · parts[0]!) do break
+          let references := referencedIds parts[0]!
+          let mut target := none
+          for i in [:bindings.size] do
+            if references.contains (text bindings[i]! "id") then target := some i
+          let some i := target | break
+          bindings := bindings.set! i (restrictedBinding bindings[i]! parts[0]!)
+          e := parts[1]!
       let body := logicalTree e
       let label := if label == "There exist" && bindings.size == 1 then "There exists" else label
       -- A direct property (or quantified property) reads naturally after

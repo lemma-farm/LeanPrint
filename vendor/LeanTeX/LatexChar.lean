@@ -2,6 +2,8 @@
 
 Some of this is drawn from https://github.com/leanprover-community/lean/blob/master/extras/latex/lstlean.tex -/
 def Char.toLatex : Char → String
+  | 'ā' => "\\bar{a}"
+  | 'Ā' => "\\bar{A}"
   | 'ℓ' => "\\ell"
   | 'α' => "\\alpha"
   | 'β' => "\\beta"

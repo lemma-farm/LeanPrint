@@ -5,6 +5,10 @@ import LeanPrint.LocalNames
 import LeanPrint.Notation
 import LeanPrint.Records
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import Mathlib.Algebra.Group.Even
+import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.Set.Pairwise.Basic
+import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Order.Interval.Finset.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -26,6 +30,7 @@ import Mathlib.Topology.MetricSpace.HolderNorm
 import Mathlib.Topology.MetricSpace.Snowflaking
 import Mathlib.Analysis.Calculus.Deriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
@@ -274,52 +279,15 @@ latex_pp_rules (kind := const)
     if let some name ← recordTypeName? n then return atom name
     return ← defaultLatexPP (.const n levels)
 
-/-- Substitute a declaration template one occurrence at a time. A complete script
-slot supplies its own grouping and renders compactly; unprotected slots retain
-precedence parentheses. Repeated operands may occur in different contexts. -/
-private partial def renderDeclarationTemplate (template : String) (args : Array Expr) :
-    LatexPrinterM Tex := do
-  go (template.splitOn "@")
-where
-  go : List String → LatexPrinterM Tex
-    | before :: index :: after :: rest => do
-      let some i := index.toNat? | failure
-      let some arg := args[i]? | failure
-      let script := (before.endsWith "_{" || before.endsWith "^{") && after.startsWith "}"
-      let enclosed := script ||
-        (before.endsWith "(" && after.startsWith ")") ||
-        (before.endsWith "[" && after.startsWith "]") ||
-        (before.endsWith "\\sqrt{" && after.startsWith "}")
-      let rendered ← withExtraSmallness (if script then 2 else 0) <| latexPP arg
-      return before ++ (if enclosed then rendered.render.1 else rendered.toAtom.render.1) ++
-        (← go (after :: rest))
-    | [last] => pure last
-    | [] => pure ""
-    | _ => failure
-
 @[latex_pp_app any] def registeredApp : LatexAppPrinter := fun f raw ks => do
   if let some tex := (inheritedNames.getState (← getEnv))[mkAppN f raw]? then
     return atom tex
   let .const n _ := f | failure
-  let visible ← explicitArgs raw ks
   if let some value ← unnamedTypeAbbreviation? (mkAppN f raw) then
     return ← latexPP value
   if let some v ← lookup n then
     if v.kind == "template" then
-      if let some positions := v.templateArguments then
-        if positions.any (· ≥ raw.size) then
-          return ← latexPP (← etaExpand (mkAppN f raw))
-        -- A template may select an implicit data operand, but it must still
-        -- account for every visible argument of an overapplication.
-        guard ((positions.filter fun i => (ks[i]?).any (·.bInfo.isExplicit)).size == visible.size)
-      let a := v.templateArguments.map (fun positions => positions.map (raw[·]!)) |>.getD visible
-      -- A partially applied definition is still a function. Show its remaining
-      -- binders instead of reverting to an unrelated literal declaration name.
-      if a.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
-      guard (a.size == v.arity)
-      let tex ← renderDeclarationTemplate v.tex a
-      if v.precedence == 1024 then return atomTex tex
-      return (rowTex tex).resetBP (.NonAssoc v.precedence) (.NonAssoc v.precedence)
+      return ← renderTemplateApplication v f raw ks
   if (← lookup n).isNone then
     if let some info ← getCoeFnInfo? n then
       if raw.size == info.numArgs then return ← latexPP raw[info.coercee]!
@@ -706,6 +674,13 @@ def_latex_binop And " \\wedge " 35 .right
   | ``Real.exp =>
     let #[x] ← explicitArgs raw ks | failure
     return (atom "e").sup (← latexPP x)
+  | ``Real.logb =>
+    let #[base, x] ← explicitArgs raw ks | failure
+    return applied ((atom "\\log").sub (← latexPP base)) (← latexPP x)
+  | ``Int.ceil =>
+    let #[x] ← explicitArgs raw ks | failure
+    guard (← nonAmbientPresentationInstances raw ks).isEmpty
+    return enclosed "\\lceil " "\\rceil" (← latexPP x)
   | ``Real.cosh =>
     let #[x] ← explicitArgs raw ks | failure
     return applied (atom "\\cosh") (← latexPP x)
@@ -716,6 +691,35 @@ def_latex_binop And " \\wedge " 35 .right
   | ``Finset.sum =>
     let #[s, g] ← explicitArgs raw ks | failure
     finiteSumPresentation "\\sum" s g
+  | ``Finset.card =>
+    let #[s] ← explicitArgs raw ks | failure
+    return enclosed "\\lvert " "\\rvert" (← latexPP s)
+  | ``Finset.Nonempty =>
+    let #[s] ← explicitArgs raw ks | failure
+    return rowTex tex!"{← textOf s}\\ne\\varnothing"
+  | ``Even =>
+    let #[x] ← explicitArgs raw ks | failure
+    -- Parity in an arbitrary additive monoid keeps its actual ambient operation.
+    guard (← nonAmbientPresentationInstances raw ks).isEmpty
+    return rowTex tex!"{← textOf x}\\text\{ is even}"
+  | ``Set.Finite.toFinset =>
+    -- The finiteness witness changes the representation, not the members.
+    -- Preserve it in source evidence; the displayed finite set is the source set.
+    guard (raw.size == 3)
+    latexPP raw[1]!
+  | ``Set.PairwiseDisjoint =>
+    let #[s, g] ← explicitArgs raw ks | failure
+    guard (← nonAmbientPresentationInstances raw ks).isEmpty
+    withBindingBodyUnusedName' g `i fun name body => do
+      return rowTex tex!"({← textOf body})_\{{← renderBinderName name}\\in {← textOf s}}\\text\{ are pairwise disjoint}"
+  | ``SDiff.sdiff =>
+    let #[u, v] ← explicitArgs raw ks | failure
+    let type ← whnf (← inferType u)
+    -- Set difference is not the notation for arbitrary user-defined SDiff.
+    guard ((← inferType u).getAppFn.isConstOf ``Set || type.getAppFn.isConstOf ``Finset)
+    guard (← nonAmbientPresentationInstances raw ks).isEmpty
+    return (← latexPP u).protectRight 65 ++ LatexData.nonAssocOp " \\setminus " 65 ++
+      (← latexPP v).protectLeft 65
   | ``Set.OrdConnected =>
     let #[u] ← explicitArgs raw ks | failure
     return rowTex tex!"{← textOf u}\\text\{ is order-convex}"
@@ -1104,6 +1108,15 @@ def nonnegativeConversion (x : Expr) : MetaM Bool := withoutModifyingState do
   let a ← explicitArgs raw ks
   let .const n _ := f | failure
   match n, a with
+  | ``MeasureTheory.IsProbabilityMeasure, #[mu] =>
+    return rowTex tex!"{← textOf mu}\\text\{ is a probability measure}"
+  | ``MeasureTheory.IsFiniteMeasure, #[mu] =>
+    return rowTex tex!"{← textOf mu}\\text\{ is a finite measure}"
+  | ``MeasureTheory.Measure.real, #[_, _] =>
+    -- Delegate the exact defining expression to the ENNReal conversion policy.
+    -- In particular, infinite measures must retain the genuine toReal operation.
+    let some value ← unfoldDefinition? (mkAppN f raw) (ignoreTransparency := true) | failure
+    latexPP (← Core.betaReduce value)
   | ``MeasureTheory.AEStronglyMeasurable, #[g, mu] =>
     let suffix ← if ← isLebesgue mu then pure ("" : Tex) else pure tex!"\\text\{ with respect to }{← textOf mu}"
     return rowTex tex!"{← textOf g}\\text\{ is a.e. strongly measurable}{suffix}"
@@ -1408,7 +1421,32 @@ def membershipBinder? (e : Expr) : MetaM (Option FVarId) := do
   let some operand := e.getAppArgs.back? | return none
   return operand.fvarId?
 
-@[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := membershipBinder?
+/-- Recognize positivity on the entire domain of a function witness. The
+arguments must be precisely the newly quantified data, in order: a bound on
+some arguments or a guarded domain is not an unconditional positive codomain.
+We retain the exact quantified formula, including strict/non-strict order. -/
+private def positiveFunctionBinder? (e : Expr) : MetaM (Option FVarId) := do
+  unless e.consumeMData.isForall do return none
+  forallTelescope e fun xs body => do
+    if xs.isEmpty then return none
+    for x in xs do
+      if ← isProp (← inferType x) then return none
+    let body := body.consumeMData
+    let name := body.getAppFn.constName?.getD .anonymous
+    unless name == ``LT.lt || name == ``LE.le do return none
+    let aa := body.getAppArgs
+    unless aa.size == 4 do return none
+    let zero := aa[2]!.consumeMData
+    unless zero.getAppFn.isConstOf ``OfNat.ofNat &&
+        zero.getAppArgs[1]?.any (fun n => n.rawNatLit? == some 0) do return none
+    let value := aa[3]!.consumeMData
+    let some id := value.getAppFn.fvarId? | return none
+    unless value.getAppArgs == xs && !(xs.any fun x => x.fvarId! == id) do return none
+    return some id
+
+@[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := fun e => do
+  if let some id ← membershipBinder? e then return some id
+  positiveFunctionBinder? e
 end MathPresentation
 
 namespace MathPresentation
@@ -1544,7 +1582,7 @@ private def nonnegativeFunction? (p : Expr) : Option (Expr × Expr) := do
 private def isBinderRestriction (p : Expr) (xs : Array Expr) : Bool :=
   let p := p.consumeMData
   let n := p.getAppFn.constName?.getD .anonymous
-  ([``LE.le, ``LT.lt, ``GE.ge, ``GT.gt, ``Membership.mem, ``IsCompact, ``Set.Subset].contains n || (nonnegativeFunction? p).isSome) &&
+  ([``LE.le, ``LT.lt, ``GE.ge, ``GT.gt, ``Ne, ``Membership.mem, ``IsCompact, ``Set.Subset].contains n || (nonnegativeFunction? p).isSome) &&
     xs.any (fun x => p.containsFVar x.fvarId!)
 
 /-- Read a whole variable block and its adjacent, proof-independent restrictions.
@@ -1603,15 +1641,15 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
             ((comparisonParts? ps[0]!).any fun (_, aa) => aa[0]!.getAppFn.isConstOf ``Set)) then
           binderText := "\\text{compact }" ++ (← textOf ps[0]!)
           ps := ps.extract 1 ps.size
-      -- A single scalar bound reads “n ≥ N, n ∈ ℕ”; keep the ambient
-      -- type explicit, and consume only the corresponding proof binder.
+      -- Introduce the domain before its bound: “n ∈ ℕ with n ≥ N”.
+      -- Keep the ambient type and consume only the corresponding proof binder.
       if xs.size == 1 && ps.size == 1 then
         if let some (op, aa) := comparisonParts? ps[0]! then
           let x := xs[0]!
           if !aa[0]!.getAppFn.isConstOf ``Set && (aa[2]! == x || aa[3]! == x) then
             let bound ← if aa[2]! == x then pure (← comparisonFormula op aa).render.1 else
               pure ((← textOf x) ++ (if op == ``LE.le then " \\geq " else " > ") ++ (← textOf aa[2]!))
-            binderText := bound ++ ",\\;" ++ (← printBinding x)
+            binderText := (← printBinding x) ++ "\\text{ with }" ++ bound
             ps := #[]
       let suffix ← if ps.isEmpty then pure ("" : Tex) else
         if ps.size == 1 then

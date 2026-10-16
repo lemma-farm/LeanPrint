@@ -236,6 +236,48 @@ def lookup (n : Name) : CoreM (Option View) := do
     if let some v := texName.getParam? env n then return some v
   return (views.getState env).find? n
 
+/-- Substitute a declaration template one occurrence at a time. A complete script
+slot supplies its own grouping and renders compactly; unprotected slots retain
+precedence parentheses. Repeated operands may occur in different contexts. -/
+partial def renderDeclarationTemplate (template : String) (args : Array Expr) :
+    LatexPrinterM Tex := do
+  go (template.splitOn "@")
+where
+  go : List String → LatexPrinterM Tex
+    | before :: index :: after :: rest => do
+      let some i := index.toNat? | failure
+      let some arg := args[i]? | failure
+      let script := (before.endsWith "_{" || before.endsWith "^{") && after.startsWith "}"
+      let enclosed := script ||
+        (before.endsWith "(" && after.startsWith ")") ||
+        (before.endsWith "[" && after.startsWith "]") ||
+        (before.endsWith "\\sqrt{" && after.startsWith "}")
+      let rendered ← withExtraSmallness (if script then 2 else 0) <| latexPP arg
+      return before ++ (if enclosed then rendered.render.1 else rendered.toAtom.render.1) ++
+        (← go (after :: rest))
+    | [last] => pure last
+    | [] => pure ""
+    | _ => failure
+
+/-- Apply a captured declaration-owned template. Core hosts and optional
+mathematical profiles share exactly the same operand and precedence checks. -/
+def renderTemplateApplication (v : View) (f : Expr) (raw : Array Expr)
+    (ks : Array ParamKind) : LatexPrinterM LatexData := do
+  guard (v.kind == "template")
+  let visible ← explicitArgs raw ks
+  if let some positions := v.templateArguments then
+    if positions.any (· ≥ raw.size) then
+      return ← latexPP (← etaExpand (mkAppN f raw))
+    -- Implicit data may be explicitly requested, but visible overapplication
+    -- arguments must never disappear from the rendered expression.
+    guard ((positions.filter fun i => (ks[i]?).any (·.bInfo.isExplicit)).size == visible.size)
+  let args := v.templateArguments.map (fun positions => positions.map (raw[·]!)) |>.getD visible
+  if args.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
+  guard (args.size == v.arity)
+  let tex ← renderDeclarationTemplate v.tex args
+  if v.precedence == 1024 then return atomTex tex
+  return (rowTex tex).resetBP (.NonAssoc v.precedence) (.NonAssoc v.precedence)
+
 end LeanPrint
 
 register_option LeanPrint.exposeLocalDeclarations : Bool := {
@@ -494,7 +536,12 @@ def renderBinding (x : Expr) : LatexPrinterM Tex := do
   profilePrinterM "LeanPrint.binding" (← getOptions) do
     match ← bindingPrinter.get with
     | some printer => printer x
-    | none => return (← textOf x) ++ " : " ++ (← textOf (← inferType x))
+    | none =>
+      let type ← inferType x
+      -- These ordinary element domains are in Lean core. Other types keep
+      -- their type-annotation syntax unless a domain profile says otherwise.
+      let separator := if type.isConstOf ``Nat || type.isConstOf ``Int then " \\in " else " : "
+      return (← textOf x) ++ separator ++ (← textOf type)
 
 /-- A presentation layer may certify that a proposition can serve as a
 restricted binding for one local variable. The exporter retains the full tree. -/

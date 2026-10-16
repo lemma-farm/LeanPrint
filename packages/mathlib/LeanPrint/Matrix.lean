@@ -60,9 +60,20 @@ latex_pp_rules (kind := lam)
   | .lam _ domain body _ =>
     unarySection domain body [``Matrix.trace, ``Norm.norm, ``Inv.inv, ``Neg.neg]
 
+/-- Follow reducible type aliases without reducing Matrix to its function
+implementation. Opaque definitions and arbitrary functions are not matrices. -/
+private def matrixTypeArgs? (type : Expr) (fuel : Nat := 16) : MetaM (Option (Array Expr)) := do
+  let type := type.consumeMData
+  if let some args := cargs? type ``Matrix then return some args
+  match fuel with
+  | 0 => return none
+  | fuel + 1 =>
+    let some expanded ← withTransparency .reducible <| unfoldDefinition? type | return none
+    matrixTypeArgs? (← Core.betaReduce expanded) fuel
+
 /-- The identity matrix keeps its index set; finite standard indices use I_n. -/
 private def matrixIdentity (type : Expr) (explicitScalar : Bool := false) : LatexPrinterM LatexData := do
-  let some args := cargs? type ``Matrix | failure
+  let some args ← matrixTypeArgs? type | failure
   guard (args.size == 3 && (← isDefEq args[0]! args[1]!))
   let index := args[0]!
   let label ← if let some fs := cargs? index ``Fin then latexPP fs[0]!

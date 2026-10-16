@@ -50,6 +50,14 @@ def Lean.FVarId.toLatex (fvarid : FVarId) : MetaM String :=
 
 namespace LeanTeX
 
+/-- Detailed type annotations are useful for debugging overloaded notation.
+Publications can suppress redundant annotations on the standard scalar towers;
+the expression, source and reference evidence remain unchanged. -/
+register_option LeanPrint.showScalarTypes : Bool := {
+  defValue := true
+  descr := "Show authored type annotations on natural, integer, rational and real scalar expressions"
+}
+
 /-- Common notation for a value whose target type needs to be visible.
 Used for coercions and for type-explicit presentations of overloaded literals. -/
 def typedValue (value type : LatexData) : LatexData :=
@@ -64,6 +72,9 @@ latex_pp_rules (kind := mdata)
   | Expr.mdata md e => do
     let value ← latexPP e
     if md.getBool `LeanPrint.explicitType false then
+      if !LeanPrint.showScalarTypes.get (← getOptions) then
+        let ty ← Meta.whnf (← Meta.inferType e)
+        if [``Nat, ``Int, `Rat, `Real].any ty.isConstOf then return value
       -- Nested `(↑n : T)` is one annotation, not two copies of T.
       if let .mdata inner _ := e then
         if inner.getBool `LeanPrint.explicitType false then return value
@@ -147,7 +158,9 @@ latex_pp_rules (kind := forallE) | e => do
       -- function
       let pdom ← latexPP e.bindingDomain!
       let pbody ← latexPP e.bindingBody!
-      return pdom.protectRight 30 ++ LatexData.nonAssocOp " \\to " 30 ++ pbody.protectLeft 30
+      -- Arrows associate to the right. Parenthesize function-valued arguments,
+      -- but do not make a curried signature look like nested function objects.
+      return pdom.protectRight 30 ++ LatexData.rightAssocOp " \\to " 30 ++ pbody.protectLeft 30
     else
       -- pi
       let pdom ← withExtraSmallness 2 <| latexPP e.bindingDomain!

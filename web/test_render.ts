@@ -98,6 +98,7 @@ test('per-declaration macros and planned compact layout never leak', () => {
 test('joined logical scopes retain a visible clause separator', () => {
   const d = declaration('Joined', {});
   d.displayBody.joinNextScope = true;
+  d.displayBody.continuation = '';
   d.displayBody.body = {
     kind: 'scope', label: 'For every', continuation: '', assumptions: false,
     compactBody: false, joinNextScope: false,
@@ -106,7 +107,7 @@ test('joined logical scopes retain a visible clause separator', () => {
   const {html} = renderPlan({schema: 3, contractVersion: 1, title: 'Joined',
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}],
     declarations: [d]}, {renderMath: tex => `<span>${tex}</span>`});
-  assert.match(html, /satisfying<\/span><span class="scope-separator">;<\/span>/);
+  assert.match(html, /<span class="scope-separator">;<\/span>/);
   assert.equal((html.match(/class="scope-separator"/g) ?? []).length, 1);
 });
 
@@ -370,4 +371,16 @@ test('fallback fragment stays inside its surrounding math expression', () => {
   assert.ok(seen[0].startsWith('\\frac{'));
   assert.ok(seen[0].includes('\\htmlData{lean-stop=1}{\\texttt{mystery x}}'));
   assert.ok(seen[0].endsWith('}{2}'));
+});
+
+
+test('compact quantified sentences punctuate the binder but not an explicit connective', () => {
+  const d = declaration('Compact', {});
+  const render = () => renderPlan({schema: 3, contractVersion: 1, title: 'Grammar',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+    {renderMath: (tex: string) => `<span>${tex}</span>`}).html;
+  d.displayBody.continuation = '';
+  assert.match(render(), /class="scope-separator">,</);
+  d.displayBody.continuation = 'such that';
+  assert.doesNotMatch(render(), /class="scope-separator"/);
 });

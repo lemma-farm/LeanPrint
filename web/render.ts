@@ -239,7 +239,11 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
           binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
         const continuation = node.continuation ? ` <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
-        const separator = node.joinNextScope ? '<span class="scope-separator">;</span>' : '';
+        // A compact quantified sentence still needs a grammatical boundary.
+        // Explicit continuations ("such that", "satisfying", …) own that boundary.
+        const separator = node.continuation ? '' : node.joinNextScope
+          ? '<span class="scope-separator">;</span>' : node.compactBody
+          ? '<span class="scope-separator">,</span>' : '';
         return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
       }
       case 'group': {
@@ -339,7 +343,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
   if (declarationCount !== declarations.length)
     throw new RenderError('Declaration traversal does not match ordered blocks');
   const css = options.css ?? '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}${CONTAINMENT_CSS}${LOGICAL_PROSE_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(plan.title)}</title><style>${css}</style><style>${BASE_CSS}${CONTAINMENT_CSS}${LOGICAL_PROSE_CSS}${FORMULA_REFLOW_CSS}</style></head><body><main class="leanprint-document"><h1>${escapeHtml(plan.title)}</h1>${contents}</main></body></html>`;
   return {html, trace};
 }
 
@@ -354,3 +358,8 @@ const CONTAINMENT_CSS = `.attached-declarations>.declaration-attachments{margin-
 // Logic belongs to the mathematical statement; editorial context labels retain
 // the host's muted sans-serif treatment.
 const LOGICAL_PROSE_CSS = `.logic-word,.logic-continuation,.logic-group>.logic-label{font-family:serif;font-size:1em;font-weight:400;color:inherit}.logic-assumption>.logic-continuation{color:inherit}`;
+
+// KaTeX supplies unbreakable atoms with legal breaks between top-level
+// relations and binary operators. Permit those breaks in display formulas too;
+// never split a fraction, script or fenced subexpression by CSS guessing.
+const FORMULA_REFLOW_CSS = `.formula .katex-base.leanprint-wrap{display:inline;white-space:normal}.formula .katex-display>.katex{white-space:normal}.formula .katex-display>.katex>.katex-html{white-space:normal;text-wrap:pretty}.formula .katex-display .katex-base{margin-block:.18em}.logic-binders>.katex-display{display:inline-block;vertical-align:baseline;margin:.1em 0}.logic-binders>.math-with-fragments{vertical-align:baseline}.logic-binders .katex-display{margin:.1em 0}.scope-separator{margin-left:.05em}`;

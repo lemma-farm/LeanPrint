@@ -27,6 +27,25 @@ private def fallbackPreamble : String :=
 
 namespace LeanPrint
 
+/-- Declaration annotations work in the lightweight compiler, independently of
+any optional mathematical profile. Domain profiles may supply richer printers. -/
+latex_pp_rules (kind := const)
+  | .const name levels => do
+    let some view ← lookup name | failure
+    if view.kind == "symbol" then return atom view.tex
+    guard (view.kind == "template")
+    if view.arity == 0 then
+      if view.precedence == 1024 then return atom view.tex
+      return (row view.tex).resetBP (.NonAssoc view.precedence) (.NonAssoc view.precedence)
+    let expanded ← etaExpand (.const name levels)
+    guard expanded.isLambda
+    latexPP expanded
+
+@[latex_pp_app any] def annotatedApplication : LatexAppPrinter := fun f raw kinds => do
+  let .const name _ := f | failure
+  let some view ← lookup name | failure
+  renderTemplateApplication view f raw kinds
+
 def obj (xs : List (String × Json)) : Json := Json.mkObj xs
 def str (s : String) : Json := toJson s
 
@@ -253,7 +272,8 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
     -- even when a parent requested compact expression evidence.
     let structural := ["forall", "scope", "let", "destructure"].contains ((j.getObjValAs? String "kind").toOption.getD "") ||
       ["binder", "sequence", "alternatives", "equivalence"].contains ((j.getObjValAs? String "layout").toOption.getD "")
-    if LeanPrint.compact.get (← getOptions) && !needsTex && structural then
+    if LeanPrint.compact.get (← getOptions) && !needsTex && structural &&
+        !(j.getObjVal? "restrictsBinder").isOk then
       return j.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
     let printed ← latexPP e
     let (printedTex, printedSize) := printed.render
@@ -315,7 +335,7 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
       let args := e.getAppArgs
       let view ← lookup (`layout ++ (f.constName?.getD .anonymous))
       let compact := LeanPrint.compact.get (← getOptions)
-      let relation := [``Membership.mem, ``LT.lt, ``LE.le, ``GT.gt, ``GE.ge, ``Eq].contains (f.constName?.getD .anonymous)
+      let relation := [``Membership.mem, ``LT.lt, ``LE.le, ``GT.gt, ``GE.ge, ``Eq, ``Ne].contains (f.constName?.getD .anonymous)
       if compact && view.isNone && !relation then
         let info ← getFunInfoNArgs f args.size
         let mut instanceArgs := #[]
