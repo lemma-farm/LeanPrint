@@ -31,13 +31,23 @@ try {
   const structure = fixturePlan([{id: 'Example.Struct', kind: 'structure', fields: [
     {id: 'Example.Struct.value', name: 'value', body: {kind: 'formula', expr: {tex: 'x : X'}}, inlineCandidate: true},
   ]}]);
+  // The two conditions of CKN.singularSet exercise short-display alignment
+  // and access to both ends of a wide formula in a narrow host.
+  const conditionTex = [String.raw`z \in \Omega\times I`,
+    String.raw`\mathop{\neg} \exists U : \operatorname{Open}(\mathbb R^{3}\times\mathbb R),\ z \in U \wedge \exists \gamma : \mathbb R_{\geq0},\ 0 < \gamma \wedge \gamma \leq 1 \wedge \|u\|_{C^{\gamma}_{\mathrm{ae}}(U)} < \infty`];
+  const conditions = [false, true].map(references => fixturePlan([{id: 'Example.Conditions', displayBody: {
+    kind: 'group', role: 'sequence', label: 'The following hold',
+    children: conditionTex.map((tex, i) => ({kind: 'formula', expr: {tex,
+      fragments: references ? [{kind: 'reference', target: {id: String(7 + i), declaration: 'Example.target'},
+        children: [{kind: 'text', tex}]}] : []}})),
+  }}]));
   browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
   const page = await browser.newPage({viewport: {width: 900, height: 700}});
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(String(error)));
   await page.setContent('<div id="a"></div><div id="b"></div><div id="old"></div>');
   await page.addScriptTag({path: bundle});
-  const report = await page.evaluate(({plan, structure}) => {
+  const report = await page.evaluate(({plan, structure, conditions}) => {
     let checks = 0;
     const check = (value, message) => { if (!value) throw new Error(message); checks++; };
     const runtime = window.LeanPrintRuntime;
@@ -146,6 +156,33 @@ try {
       && formula.getBoundingClientRect().left > name.getBoundingClientRect().right,
       'short formula sits beside field label');
     fieldsMount.dispose();
+    const conditionsContainer = document.querySelector('#old');
+    for (const conditionPlan of conditions) {
+      const original = JSON.stringify(conditionPlan);
+      const conditionsMount = runtime.mountDeclaration(conditionsContainer,
+        {occurrenceId: 'conditions', revision: 1, plan: conditionPlan});
+      for (const width of [800, 320]) {
+        conditionsContainer.style.width = `${width}px`;
+        const formulas = [...conditionsMount.root.querySelectorAll('.logic-branch > .formula')];
+        for (const formula of formulas) {
+          const firstToken = formula.querySelector('.katex-html').firstElementChild;
+          check(Math.abs(firstToken.getBoundingClientRect().left - formula.getBoundingClientRect().left) < 2,
+            `display formulas start at their content edge in a ${width}px host`);
+        }
+        if (width === 320) {
+          const long = formulas[1].querySelector('.math-with-fragments') ?? formulas[1];
+          check(long.scrollWidth > long.clientWidth, 'wide mathematics remains horizontally scrollable');
+          long.scrollLeft = long.scrollWidth;
+          const math = long.querySelector('.katex-html');
+          const last = math.lastElementChild;
+          check(last.getBoundingClientRect().right <= long.getBoundingClientRect().right + 2,
+            'the end of a wide formula is reachable by scrolling');
+        }
+      }
+      check(JSON.stringify(conditionPlan) === original, 'layout preserves the canonical mathematical packet');
+      conditionsMount.dispose();
+    }
+    conditionsContainer.style.removeProperty('width');
     const iframe = document.createElement('iframe');
     document.body.append(iframe);
     const frameDocument = iframe.contentDocument;
@@ -172,7 +209,7 @@ try {
     iframe.remove();
     a.dispose();
     return {checks, activationContexts: clicks.map(event => event.context)};
-  }, {plan, structure});
+  }, {plan, structure, conditions});
   assert.deepEqual(pageErrors, []);
   process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
 } finally {
