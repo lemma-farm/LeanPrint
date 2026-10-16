@@ -12,5 +12,7 @@ precompileLibrary = true
 
 [[lean_lib]]
 name = "LeanPrint"
-globs = ["LeanPrint", "LeanPrint.+"]
+# Own only modules provided by this package; optional profiles share the namespace.
+roots = []
+globs = ["LeanPrint", "LeanPrint.Bridge.Legacy", "LeanPrint.Bridge.LegacyDocument", "LeanPrint.Bridge.Navigation", "LeanPrint.Compile", "LeanPrint.Compiler", "LeanPrint.Compiler.Document", "LeanPrint.Core.Decode", "LeanPrint.Core.Model", "LeanPrint.Core.Plan", "LeanPrint.Core.Validate", "LeanPrint.Export", "LeanPrint.Hooks", "LeanPrint.LocalNames", "LeanPrint.Notation", "LeanPrint.Records", "LeanPrint.Registry", "LeanPrint.Sections", "LeanPrint.Source", "LeanPrint.Unpack"]
 precompileLibrary = true
