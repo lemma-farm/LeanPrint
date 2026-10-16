@@ -130,4 +130,21 @@ run_elab do
   unless (allTex membership.declaration.body).contains "\\in" do
     throwError "Interval membership was lost"
 
+/-- Standard unary restrictions belong beside their bound variables. -/
+theorem evenIndices (N : ℕ) (_hN : 2 ≤ N) (h : Even N) : Even N := h
+theorem finiteIndexSet (Z : Finset ℕ) (h : Z.Nonempty) : Z.Nonempty := h
+theorem probabilityLaw (P : MeasureTheory.Measure ℝ)
+    (h : MeasureTheory.IsProbabilityMeasure P) : MeasureTheory.IsProbabilityMeasure P := h
+
+run_elab do
+  for (name, expected) in [(``evenIndices, "is even"), (``finiteIndexSet, "\\ne\\varnothing"),
+      (``probabilityLaw, "is a probability measure")] do
+    let rendered ← compileDeclaration { name, occurrenceId := name.toString }
+    let .scope _ false binders _ body _ _ := rendered.declaration.body
+      | throwError "Missing restricted scope for {name}"
+    unless binders.any (fun b => b.tex.contains expected) do
+      throwError "Restriction was detached from its binder: {name}"
+    if let .scope _ true .. := body then
+      throwError "Restriction remained a separate premise: {name}"
+
 end TheoremQuantifiers

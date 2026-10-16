@@ -1582,7 +1582,8 @@ private def nonnegativeFunction? (p : Expr) : Option (Expr × Expr) := do
 private def isBinderRestriction (p : Expr) (xs : Array Expr) : Bool :=
   let p := p.consumeMData
   let n := p.getAppFn.constName?.getD .anonymous
-  ([``LE.le, ``LT.lt, ``GE.ge, ``GT.gt, ``Ne, ``Membership.mem, ``IsCompact, ``Set.Subset].contains n || (nonnegativeFunction? p).isSome) &&
+  ([``LE.le, ``LT.lt, ``GE.ge, ``GT.gt, ``Ne, ``Membership.mem, ``IsCompact, ``Set.Subset, ``Even, ``Finset.Nonempty,
+      ``MeasureTheory.IsProbabilityMeasure, ``MeasureTheory.IsFiniteMeasure].contains n || (nonnegativeFunction? p).isSome) &&
     xs.any (fun x => p.containsFVar x.fvarId!)
 
 /-- Read a whole variable block and its adjacent, proof-independent restrictions.
