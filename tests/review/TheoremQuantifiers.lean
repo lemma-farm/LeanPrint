@@ -137,8 +137,8 @@ theorem probabilityLaw (P : MeasureTheory.Measure ℝ)
     (h : MeasureTheory.IsProbabilityMeasure P) : MeasureTheory.IsProbabilityMeasure P := h
 
 run_elab do
-  for (name, expected) in [(``evenIndices, "is even"), (``finiteIndexSet, "\\ne\\varnothing"),
-      (``probabilityLaw, "is a probability measure")] do
+  for (name, expected) in [(``evenIndices, "even"), (``finiteIndexSet, "nonempty"),
+      (``probabilityLaw, "probability measure")] do
     let rendered ← compileDeclaration { name, occurrenceId := name.toString }
     let .scope _ false binders _ body _ _ := rendered.declaration.body
       | throwError "Missing restricted scope for {name}"

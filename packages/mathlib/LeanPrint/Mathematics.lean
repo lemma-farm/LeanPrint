@@ -1642,6 +1642,29 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
             ((comparisonParts? ps[0]!).any fun (_, aa) => aa[0]!.getAppFn.isConstOf ``Set)) then
           binderText := "\\text{compact }" ++ (← textOf ps[0]!)
           ps := ps.extract 1 ps.size
+      -- Unary mathematical classes qualify the introduced object as nouns.
+      -- Their proof binders were already checked for dependency above.
+      let mut descriptor : Tex := ""
+      if xs.size == 1 then
+        let x := xs[0]!
+        let mut remaining := #[]
+        for p in ps do
+          let p := p.consumeMData
+          let name := p.getAppFn.constName?.getD .anonymous
+          let applies := p.getAppArgs.back? == some x
+          if applies && name == ``Even then
+            descriptor := descriptor ++ "\\text{even }"
+          else if applies && name == ``Finset.Nonempty then
+            descriptor := descriptor ++ "\\text{nonempty }"
+          else if applies && (name == ``MeasureTheory.IsProbabilityMeasure ||
+              name == ``MeasureTheory.IsFiniteMeasure) then
+            if let some measureArgs := cargs? (← inferType x) ``MeasureTheory.Measure then
+              descriptor := descriptor ++ (if name == ``MeasureTheory.IsProbabilityMeasure then
+                "\\text{probability measure }" else "\\text{finite measure }")
+              binderText := (← textOf x) ++ "\\text{ on }" ++ (← textOf measureArgs[0]!)
+            else remaining := remaining.push p
+          else remaining := remaining.push p
+        ps := remaining
       -- Introduce the domain before its bound: “n ∈ ℕ with n ≥ N”.
       -- Keep the ambient type and consume only the corresponding proof binder.
       if xs.size == 1 && ps.size == 1 then
@@ -1659,7 +1682,7 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
               "\\geq0\\text{ on }" ++ (← textOf domain))
           | none => pure ("\\text{ with }" ++ (← restrictionText ps))
         else pure ("\\text{ with }" ++ (← restrictionText ps))
-      groups := groups.push {start, count := i - start, tex := binderText ++ suffix}
+      groups := groups.push {start, count := i - start, tex := descriptor ++ binderText ++ suffix}
   return groups
 
 @[print_binder_group] def mathematicalBinderGroupPresentation : BinderGroupPresentationCallback := boundedGroups
