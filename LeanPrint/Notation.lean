@@ -7,6 +7,27 @@ operands from expressions, including implicit arguments. No expression is rewrit
 open Lean Meta Elab Command Term LeanTeX
 namespace LeanPrint
 
+/-- Preserve explicit source annotations without changing their elaboration or
+kernel meaning. Inferred types and inserted coercions carry no marker. -/
+@[term_elab Lean.Parser.Term.typeAscription]
+def elabPresentedType : Term.TermElab := fun stx expected => do
+  let e ← Term.elabTypeAscription stx expected
+  -- Mathlib macros also insert type-ascription syntax to guide elaboration.
+  -- Only a canonical source range proves that the author wrote this one.
+  if (stx.getRange? (canonicalOnly := true)).isNone then return e
+  match stx with
+  | `(($_term : $_type)) =>
+    return mkMData (KVMap.empty.setBool `LeanPrint.explicitType true) e
+  | _ => return e
+
+@[term_elab coeNotation]
+def elabPresentedCoe : Term.TermElab := fun stx expected => do
+  let e ← Term.elabCoe stx expected
+  if (stx.getRange? (canonicalOnly := true)).isSome then
+    return mkMData (KVMap.empty.setBool `LeanPrint.explicitType true) e
+  return e
+
+
 inductive TemplatePart where
   | literal (text : String)
   | argument (index : Nat)
