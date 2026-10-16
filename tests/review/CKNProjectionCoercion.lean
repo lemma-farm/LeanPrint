@@ -7,6 +7,7 @@ authored source verbatim. No change to its mathematical definitions is needed. -
 open Lean LeanPrint LeanPrint.Compiler
 
 attribute [local tex_name "\\mathsf{Data}"] AnalysisDefs.Fluids.NavierStokes.NSEData
+attribute [local tex_name "D_xu"] AnalysisDefs.Fluids.NavierStokes.NSEData.Dxu
 
 run_elab do
   let env ← getEnv
@@ -29,3 +30,17 @@ run_elab do
     throwError "Real CKN plan did not round-trip"
   IO.FS.createDirAll "output/projection-coercion"
   IO.FS.writeFile "output/projection-coercion/ckn.json" result.toJson.pretty
+  let object ← compileDeclarations #[
+    {name := ``Targets.CKN.SuitableWeakSolution, occurrenceId := "ckn/suitable-solution",
+      title := some "Suitable weak solutions"},
+    {name := source.declarationName, occurrenceId := "ckn/underlying-data"}]
+    (policy := {fieldDescriptions := .preferDescription})
+  let #[.attachedDeclarations owner attachments] := object.planned.blocks
+    | throwError "The real structure and its coercion were not composed together"
+  unless owner.original.id == relationship.owner && attachments.size == 1 &&
+      object.declarations.size == 2 &&
+      object.planned.coverage.accountingComplete do
+    throwError "The composed object lost a source occurrence"
+  unless (← ofExcept <| Core.decodePlan object.toJson).toJson == object.toJson do
+    throwError "Composed CKN object did not round-trip"
+  IO.FS.writeFile "output/projection-coercion/ckn-object.json" object.toJson.pretty

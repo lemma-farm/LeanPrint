@@ -15,7 +15,7 @@ const base = read('valid-v2.json');
 const cases = [1, 2].map(v => ({name: `valid-v${v}`, value: read(`valid-v${v}.json`), valid: true}));
 for (const fixture of read('malformed.json')) cases.push({name: fixture.name,
   value: mutateContractFixture(base, fixture.operations), valid: false});
-for (const file of ['cases-v3.json', 'cases-v4.json'])
+for (const file of ['cases-v3.json', 'cases-v4.json', 'cases-v5.json'])
   for (const fixture of read(file)) cases.push({name: fixture.name,
     value: mutateContractFixture(read(fixture.base), fixture.operations), valid: fixture.valid});
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'leanprint-contract-parity-'));

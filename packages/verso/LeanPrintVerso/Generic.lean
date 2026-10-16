@@ -104,13 +104,10 @@ partial def logicalBlocksWith {g : _root_.Verso.Doc.Genre}
         (if i == 0 then #[] else #[textBlock "⇔"]) ++
         logicalBlocksWith mkInline mkBlock child).foldl (· ++ ·) #[])
 
-/-- Render a complete planned declaration, including its context, signature,
-body, and fields. Embedding hosts may wrap these blocks in their own panel. -/
-def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
+private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
     (mkInline : Formula → VInline g) (mkBlock : Formula → VBlock g)
     (d : PlannedDeclaration) : Array (VBlock g) := Id.run do
-  let mut out : Array (VBlock g) :=
-    #[.para #[.bold #[.text d.original.title]]]
+  let mut out : Array (VBlock g) := #[]
   if !d.original.doc.isEmpty then out := out.push (textBlock d.original.doc)
   if let some signature := d.introduction.signature then
     out := out.push (mkBlock signature)
@@ -138,6 +135,21 @@ def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
       out := out.push (textBlock field.presentation.description)
     out := out ++ logicalBlocksWith mkInline mkBlock field.body
   return out
+
+/-- Render a complete planned declaration, including its context, signature,
+body, and fields. Embedding hosts may wrap these blocks in their own panel. -/
+def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
+    (mkInline : Formula → VInline g) (mkBlock : Formula → VBlock g)
+    (d : PlannedDeclaration) : Array (VBlock g) :=
+  #[.para #[.bold #[.text d.original.title]]] ++ declarationContentsWith mkInline mkBlock d
+
+/-- Built-in Verso nesting preserves the subordinate layout for every genre;
+the accompanying plan retains each source, occurrence and semantic reference. -/
+def attachedDeclarationBlocksWith {g : _root_.Verso.Doc.Genre}
+    (mkInline : Formula → VInline g) (mkBlock : Formula → VBlock g)
+    (owner : PlannedDeclaration) (attachments : Array PlannedAttachment) : Array (VBlock g) :=
+  declarationBlocksWith mkInline mkBlock owner ++ #[.blockquote <| attachments.flatMap fun item =>
+    #[.para #[.bold #[.text item.caption]]] ++ declarationContentsWith mkInline mkBlock item.declaration]
 
 /-- A declaration and its host-facing identity travel together, so repeated
 placements can be distinguished without imposing a destination or action. -/
@@ -184,6 +196,9 @@ private partial def partWith {g : _root_.Verso.Doc.Genre}
     | .declaration d =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
       content := content ++ declarationBlocksWith mkInline mkBlock d
+    | .attachedDeclarations owner attachments =>
+      if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
+      content := content ++ attachedDeclarationBlocksWith mkInline mkBlock owner attachments
     | .paragraph s =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
       content := content.push (textBlock s)
@@ -225,6 +240,7 @@ private partial def flatBlocksWith {g : _root_.Verso.Doc.Genre}
           (if note.isEmpty then #[] else #[textBlock note]) ++
           flatBlocksWith mkInline mkBlock children
     | .declaration d => declarationBlocksWith mkInline mkBlock d
+    | .attachedDeclarations owner attachments => attachedDeclarationBlocksWith mkInline mkBlock owner attachments
     | .paragraph s => #[textBlock s]
     | .formula f => #[mkBlock f]
     | .literal source => #[.para #[.code source.text]]

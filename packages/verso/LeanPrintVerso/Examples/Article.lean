@@ -73,6 +73,12 @@ private partial def pageHeadings (blocks : Array PlannedBlock) (glyphs : Lean.Js
       .raw (TeXBody.declarationLabel value options),
       .raw (TeXBody.declarationEndLabel value options),
       TeXBody.escapedText glyphs value.original.title], .raw "\n"]
+  | .attachedDeclarations owner attachments =>
+    .seq #[pageHeadings #[.declaration owner] glyphs options,
+      .seq <| attachments.map fun item => .seq #[.command "PrintRegisterDeclaration" #[] #[
+        .raw (TeXBody.declarationLabel item.declaration options),
+        .raw (TeXBody.declarationEndLabel item.declaration options),
+        TeXBody.escapedText glyphs (owner.original.title ++ " — " ++ item.caption)], .raw "\n"]]
   | .section _ _ _ children => pageHeadings children glyphs options
   | .editorialGroup _ _ _ children => pageHeadings children glyphs options
   | .inclusion _ children => pageHeadings children glyphs options

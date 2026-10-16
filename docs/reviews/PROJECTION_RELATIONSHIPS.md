@@ -5,6 +5,11 @@ useful structural relationships while keeping general instance machinery in its
 source view. This is shared Lean compilation/composition, with ordinary formula
 projection through the existing browser and native Verso renderers.
 
+This records the initial contract-4 milestone. The subsequent
+[declaration attachments change](DECLARATION_ATTACHMENTS.md) replaces its peer
+group composition with a true owner/subsection layout and contract 5 for those
+composed packets. Singleton relationships still use contract 4.
+
 ## Result and boundary
 
 The real frozen CKN source contains:
@@ -92,7 +97,7 @@ historical renderer would duplicate shared composition logic.
 
 ## Verification
 
-Final checks passed: **115 Node tests, 64 shared native/browser contract cases,
+Initial milestone checks passed: **115 Node tests, 64 shared native/browser contract cases,
 48 Chromium checks, and 37 architecture/fixture checks**, plus the Lean fixtures
 below. Node and Chromium were rerun from the exact staged source, excluding
 unrelated worktree edits and reusing the installed browser dependencies.

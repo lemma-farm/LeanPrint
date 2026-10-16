@@ -103,18 +103,30 @@ validation, `projectionRelationshipOf(declaration)` exposes that association.
 Navigation continues to use ordinary typed formula references: the map points
 to the actual projection, and the host supplies the destination/callback.
 
-Shared planning attaches a relationship immediately following its owner to an
-editorial group. It preserves both selection identities, sources, contexts and
-coverage entries. It never moves a declaration across prose, sections, inclusions,
-or an authored group. Set `attachProjectionRelationships := false` in `Core.Policy`
-for separate blocks. An individually compiled instance remains a complete one-block
-plan; LiveVerso can place that component inside the owner's card using `owner`,
-without recompiling the whole document. Repeated owner occurrences must be resolved
-by the host's occurrence IDs, not by choosing an arbitrary matching Lean name.
+Shared planning attaches a relationship immediately following its owner using
+`PlannedBlock.attachedDeclarations`: one complete owner and an array of
+`PlannedAttachment` values, each with a caption and complete declaration.
+This is distinct from an editorial group of peers. Renderers give the owner one
+main heading and number, with a subordinate “Underlying structure” subsection
+(or its authored title). Both selection identities, sources, contexts and coverage
+entries remain intact. Occurrence keys are assigned before attachment, so changing
+the composition policy does not change those identities. Parameters are not hidden
+by matching printed names: owner and instance can have distinct binding identities
+or additional hypotheses.
+
+Planning never moves a declaration across prose, sections, inclusions, or an
+authored group. Set `attachProjectionRelationships := false` in `Core.Policy` for
+separate blocks. Composed objects use contract **5**; an individually compiled
+instance remains a complete contract-4 one-block plan. Use `mountLeanPrint` for a
+composed object packet; `mountDeclaration` continues to accept exactly one
+declaration. LiveVerso may instead mount an independently compiled instance in a
+host-owned subsection using `relationship.owner`, without recompiling the whole
+document. Repeated owner occurrences must be resolved by the host's occurrence
+IDs, not by choosing an arbitrary matching Lean name.
 
 LiveVerso migration: its current anonymous-command branch builds a literal plan
 directly. Route captured instance commands through `compileSourceEntry`, and update
-the browser bundle/accepted contract versions to include **4**. This repository
+the browser bundle/accepted contract versions to include **4 and 5**. This repository
 does not modify LiveVerso or upstream Verso. Hosts may offer a source-only view
 using the retained source; LeanPrint never silently discards instance occurrences.
 
@@ -274,7 +286,7 @@ invalidation policy.
 ## Compose independent TeX fragments
 
 Use `LeanPrintVerso.TeXBody.renderWithTrace planned options`. The host supplies
-`options.anchorNamespace`, `declarationOffset` and `sectionOffset`; all have
+`options.anchorNamespace`, `declarationOffset`, `headingOffset` and `sectionOffset`; all have
 legacy-compatible defaults. For independent fragments, use a nonempty namespace
 and unique host occurrence IDs. The namespace and identity are encoded safely
 as separate components. A selection identity is preferred; structural occurrence
@@ -286,6 +298,7 @@ let left ← TeXBody.renderWithTrace leftPlan { anchorNamespace := "article" }
 let right ← TeXBody.renderWithTrace rightPlan {
   anchorNamespace := "article"
   declarationOffset := left.nextDeclarationOffset
+  headingOffset := some left.nextHeadingOffset
   sectionOffset := left.nextSectionOffset }
 ```
 
@@ -293,8 +306,11 @@ Here `leftPlan` and `rightPlan` use distinct selection IDs such as `article/left
 and `article/right`. Alternatively, assign each inclusion its own namespace.
 The host must ensure the resolved anchors are unique across the composed
 document; the renderer rejects duplicate resolved anchors within one operation.
-Offsets count previously emitted declarations/sections and the result supplies
-the continuation offsets. A positive declaration offset also means a first
+Declaration offsets count all emitted declarations, including attachments;
+heading offsets count primary numbered items. Pass both continuation offsets
+when composing fragments containing attachments. Omitted `headingOffset`
+defaults to `declarationOffset`, preserving behavior for older hosts without
+attachments. Section offsets count sections. A positive declaration offset also means a first
 declaration marked `newPage` honors that page break.
 
 `declarationLabel` and `declarationEndLabel` resolve the exact labels for a

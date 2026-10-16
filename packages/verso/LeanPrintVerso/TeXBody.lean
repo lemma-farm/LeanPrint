@@ -19,6 +19,8 @@ structure Result where
   trace : Array Json
   /-- Offsets to pass when the host renders the next fragment. -/
   nextDeclarationOffset : Nat := 0
+  /-- Primary numbering excludes subordinate attachments. -/
+  nextHeadingOffset : Nat := 0
   nextSectionOffset : Nat := 0
 
 def Result.asString (result : Result) : String := result.body.asString
@@ -30,6 +32,8 @@ emitted by the host. Defaults preserve the complete-document rendering. -/
 structure Options where
   anchorNamespace : String := ""
   declarationOffset : Nat := 0
+  /-- Defaults to declarationOffset for hosts that do not use attachments. -/
+  headingOffset : Option Nat := none
   sectionOffset : Nat := 0
   /-- Permit measured one-row alternatives for compact logical and field rows. -/
   compactRows : Bool := true
@@ -37,6 +41,7 @@ structure Options where
 
 private structure RenderState where
   declarations : Nat := 0
+  headings : Nat := 0
   sections : Nat := 0
   trace : Array Json := #[]
   declarationAnchors : Std.HashSet String := {}
@@ -365,7 +370,8 @@ private def shortName (name : String) : String :=
   (name.splitOn ".").getLast!
 
 private def declaration (options : Options) (glyphs : Json) (value : PlannedDeclaration)
-    (number : Nat) (path : String) (grouped : Bool := false) : RenderM TeX := do
+    (number : Nat) (path : String) (grouped : Bool := false)
+    (attachmentCaption : Option String := none) : RenderM TeX := do
   let key := value.occurrenceKey
   let anchor := declarationAnchor value options
   if (← get).declarationAnchors.contains anchor then
@@ -375,15 +381,18 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     ("id", toJson value.original.id), ("occurrenceKey", toJson key)]
   let numberText := if number < 10 then "0" ++ toString number else toString number
   let mut output : Array TeX := #[]
-  unless grouped do
+  if let some caption := attachmentCaption then
+    output := output.push <| line <| cmd "PrintAttachmentHeading" #[escapedText glyphs caption]
+  else unless grouped do
     output := output.push <| line <| cmd "PrintHeading"
       #[.raw numberText, escapedText glyphs value.original.title]
   output := output.push <| line <| anchorLabel (declarationLabel value options) options
   if !value.original.doc.isEmpty then
     output := output.push <| line <| cmd "PrintComment" #[prose glyphs value.original.doc]
-  output := output.push <| line <| cmd "PrintIdentity"
-    #[.raw "Lean", cmd "textcolor" #[.raw "leanname",
-      cmd "textsf" #[Prose.identifier (shortName value.original.id)]]]
+  if attachmentCaption.isNone then
+    output := output.push <| line <| cmd "PrintIdentity"
+      #[.raw "Lean", cmd "textcolor" #[.raw "leanname",
+        cmd "textsf" #[Prose.identifier (shortName value.original.id)]]]
   if let some signature := value.introduction.signature then
     output := output.push <| line <| cmd "PrintIdentity"
       #[.raw "Notation", ← formulaInline glyphs signature
@@ -452,10 +461,10 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
     match items[i]! with
     | .declaration value =>
       let state ← get
-      let number := state.declarations + 1
-      modify fun state => {state with declarations := number}
+      let number := state.headings + 1
+      modify fun state => {state with declarations := state.declarations + 1, headings := number}
       -- A requested page break belongs before the section title too.
-      if value.original.newPage && number > 1 then
+      if value.original.newPage && state.declarations > 0 then
         output := output.push (.raw "\\clearpage\n")
       let rendered ← declaration options glyphs value number (path ++ "/declaration") grouped
       if pending.isEmpty then
@@ -463,6 +472,22 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
       else
         output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
         pending := #[]
+    | .attachedDeclarations owner attachments =>
+      let state ← get
+      let number := state.headings + 1
+      modify fun state => {state with declarations := state.declarations + 1, headings := number}
+      if owner.original.newPage && state.declarations > 0 then output := output.push (.raw "\\clearpage\n")
+      let principal ← declaration options glyphs owner number (path ++ "/owner/declaration")
+      if pending.isEmpty then output := output.push principal else
+        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, principal]
+        pending := #[]
+      for j in [:attachments.size] do
+        let item := attachments[j]!
+        modify fun state => {state with declarations := state.declarations + 1}
+        if item.declaration.original.newPage then output := output.push (.raw "\\clearpage\n")
+        let rendered ← declaration options glyphs item.declaration number
+          s!"{path}/attachment/{j}/declaration" (attachmentCaption := some item.caption)
+        output := output.push <| .environment "PrintAttachment" #[] #[] #[rendered]
     | .paragraph text =>
       let rendered := line <| cmd "PrintComment" #[prose glyphs text]
       if pending.isEmpty then
@@ -496,7 +521,7 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
       output := output.push (← blocks options glyphs children (path ++ "/child") (pending.push heading))
       pending := #[]
     | .editorialGroup _ title note children =>
-      let first := (← get).declarations + 1
+      let first := (← get).headings + 1
       let last := first + children.size - 1
       let heading := line <| cmd "PrintHeading" #[.raw s!"{first}--{last}", escapedText glyphs title]
       let headings := if note.isEmpty then pending.push heading else
@@ -559,6 +584,8 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \providecommand{\PrintSectionMark}[1]{}
 \newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\PrintSectionMark{#2}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
+\newcommand{\PrintAttachmentHeading}[1]{\par\Needspace{5\baselineskip}\addvspace{5pt}\noindent\textbf{#1}\par\nobreak\vspace{3pt}}
+\newenvironment{PrintAttachment}{\begin{list}{}{\setlength{\leftmargin}{14pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{4pt}\setlength{\parsep}{0pt}}\item\relax}{\end{list}}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
 % Context labels may occupy the gutter; logical labels are body text. Both row
 % kinds share the handling of pending introduction captions and list markers.
@@ -627,10 +654,12 @@ preamble, and inserts `body` inside its own document environment. -/
 def renderWithTrace (document : PlannedDocument) (options : Options := {}) : Except String Result := do
   validatePlannedDocument document
   let (body, state) ← (blocks options document.assets.glyphs document.blocks "block").run {
-    declarations := options.declarationOffset, sections := options.sectionOffset }
+    declarations := options.declarationOffset, headings := options.headingOffset.getD options.declarationOffset,
+    sections := options.sectionOffset }
   return {
     body, trace := state.trace
     nextDeclarationOffset := state.declarations
+    nextHeadingOffset := state.headings
     nextSectionOffset := state.sections }
 
 def render (document : PlannedDocument) (options : Options := {}) : Except String Verso.Output.TeX :=

@@ -45,6 +45,7 @@ export interface PlannedDeclaration {
 }
 export type PlannedBlock =
   | {kind: 'declaration'; value: PlannedDeclaration}
+  | {kind: 'attachedDeclarations'; owner: PlannedDeclaration; attachments: {caption: string; declaration: PlannedDeclaration}[]}
   | {kind: 'paragraph'; text: string}
   | {kind: 'formula'; expr: Formula}
   | {kind: 'literal'; source: SourceSpan}
@@ -52,7 +53,7 @@ export type PlannedBlock =
   | {kind: 'editorialGroup'; id: string; title: string; note: string; children: PlannedBlock[]}
   | {kind: 'inclusion'; id: string; children: PlannedBlock[]};
 export interface RenderPlan {
-  schema: 3; contractVersion: 1 | 2 | 3 | 4; title: string; blocks: PlannedBlock[];
+  schema: 3; contractVersion: 1 | 2 | 3 | 4 | 5; title: string; blocks: PlannedBlock[];
   assets: {texPreamble: string; htmlMacros: unknown; glyphs: unknown};
   coverage: unknown; diagnostics: unknown; declarations?: PlannedDeclaration[];
 }
@@ -191,8 +192,10 @@ const v3DeclarationFields = {...declarationFields, introduction,
     components: nullable(formula), fields: array(v3Field)}))};
 const v3Declaration = struct(v3DeclarationFields);
 const v4Declaration = struct({...v3DeclarationFields, logicalEvidence: v4Original});
-function blockChecker(declarationCheck: Check): Check {
+function blockChecker(declarationCheck: Check, attachments = false): Check {
   const block: Check = tagged('kind', {
+    ...(attachments ? {attachedDeclarations: struct({kind: choice('attachedDeclarations'), owner: declarationCheck,
+      attachments: array(struct({caption: string, declaration: declarationCheck}))})} : {}),
     declaration: struct({kind: choice('declaration'), value: declarationCheck}), paragraph: struct({kind: choice('paragraph'), text: string}),
     formula: struct({kind: choice('formula'), expr: formula}), literal: struct({kind: choice('literal'), source}),
     section: struct({kind: choice('section'), id: string, title: string, level: nat, children: array(lazy(() => block))}),
@@ -204,6 +207,7 @@ function blockChecker(declarationCheck: Check): Check {
 const block = blockChecker(declaration);
 const v3Block = blockChecker(v3Declaration);
 const v4Block = blockChecker(v4Declaration);
+const v5Block = blockChecker(v4Declaration, true);
 const selection = struct({key: string, declarationId: nullable(string), disposition: choice('render', 'unavailable', 'omitted'), reason: nullable(string)});
 const coverageEntry = struct({selectionKey: string, declarationId: string, occurrenceKey: string});
 const coverage = struct({version: choice(1), selectionKnown: bool, selected: array(selection), rendered: array(coverageEntry),
@@ -211,7 +215,7 @@ const coverage = struct({version: choice(1), selectionKnown: bool, selected: arr
   counts: struct({selected: nullable(nat), rendered: nat, fallback: nat, unavailable: nat, omitted: nat})});
 const diagnostic = struct({severity: choice('information', 'warning', 'error'), code: string, message: string,
   selectionKey: nullable(string), occurrenceKey: nullable(string)});
-const topFields = {schema: choice(3), contractVersion: choice(1, 2, 3, 4), title: string,
+const topFields = {schema: choice(3), contractVersion: choice(1, 2, 3, 4, 5), title: string,
   assets: struct({texPreamble: string, htmlMacros: json, glyphs: json}), blocks: array(block), coverage,
   diagnostics: struct({version: choice(1), entries: array(diagnostic)})};
 
@@ -431,9 +435,10 @@ export function decodePlan(value: unknown): RenderPlan {
   const plan = value as Value;
   object(plan, '$');
   require(plan.schema === 3, '$/schema', 'Expected LeanPrint plan schema 3');
-  require([1, 2, 3, 4].includes(plan.contractVersion), '$/contractVersion', 'Unsupported LeanPrint plan contract version');
+  require([1, 2, 3, 4, 5].includes(plan.contractVersion), '$/contractVersion', 'Unsupported LeanPrint plan contract version');
   if (plan.contractVersion !== 1) require(!Object.hasOwn(plan, 'declarations'), '$/declarations', `Contract version ${plan.contractVersion} must not serialize a duplicate declaration index`);
   struct(plan.contractVersion === 1 ? {...topFields, declarations: array(declaration)}
+    : plan.contractVersion === 5 ? {...topFields, blocks: array(v5Block)}
     : plan.contractVersion === 4 ? {...topFields, blocks: array(v4Block)}
     : plan.contractVersion === 3 ? {...topFields, blocks: array(v3Block)} : topFields)(plan, '$');
   object(plan.assets.glyphs, '$/assets/glyphs');
@@ -444,6 +449,17 @@ export function decodePlan(value: unknown): RenderPlan {
   const visit = (blocks: Value[], p: string): void => blocks.forEach((b, i) => {
     const path = `${p}/${i}`;
     if (b.kind === 'declaration') {checkDeclaration(b.value, `${path}/value`, plan.contractVersion); declarations.push(b.value);}
+    else if (b.kind === 'attachedDeclarations') {
+      require(b.attachments.length > 0, path, 'Attached declarations need at least one attachment');
+      checkDeclaration(b.owner, `${path}/owner`, plan.contractVersion);
+      declarations.push(b.owner);
+      b.attachments.forEach((attachment: Value, j: number) => {
+        // Match Lean's trimAscii whitespace exactly.
+        require(/[^ \t\r\n]/.test(attachment.caption), `${path}/attachments/${j}/caption`, 'Attachment caption must not be blank');
+        checkDeclaration(attachment.declaration, `${path}/attachments/${j}/declaration`, plan.contractVersion);
+        declarations.push(attachment.declaration);
+      });
+    }
     else if (b.kind === 'editorialGroup') {
       require(b.id.length > 0 && b.title.length > 0 && b.children.length >= 2,
         path, 'Editorial groups need an ID, title, and at least two declarations');

@@ -18,6 +18,9 @@ export function checkPlan(value: unknown): CheckedPlan {
   const visit = (blocks: typeof plan.blocks): void => {
     for (const block of blocks) {
       if (block.kind === 'declaration') declarations.push(block.value);
+      else if (block.kind === 'attachedDeclarations') {
+        declarations.push(block.owner, ...block.attachments.map(attachment => attachment.declaration));
+      }
       else if (block.kind === 'section' || block.kind === 'editorialGroup' || block.kind === 'inclusion') visit(block.children);
     }
   };

@@ -99,9 +99,11 @@ run_elab do
   let batch ← compileDeclarations #[
     {name := ``Solution, occurrenceId := "host/owner"},
     {name := source.declarationName, occurrenceId := "host/instance"}] (context := some context)
-  let some (Core.PlannedBlock.editorialGroup _ _ _ children) := batch.planned.blocks[0]?
+  let some (Core.PlannedBlock.attachedDeclarations owner attachments) := batch.planned.blocks[0]?
     | throwError "Adjacent relationship was not attached to its structure"
-  unless children.size == 2 && batch.declarations.size == 2 && batch.planned.coverage.accountingComplete do
+  unless owner.original.id == (``Solution).toString && attachments.size == 1 &&
+      attachments[0]!.caption == "Underlying structure" && batch.declarations.size == 2 &&
+      batch.planned.coverage.accountingComplete do
     throwError "Attachment dropped an occurrence"
   let some attached := batch.declaration? "host/instance" | throwError "Attached instance lost"
   let .formula attachedFormula := attached.displayBody | throwError "Attached map lost"
@@ -112,6 +114,12 @@ run_elab do
     throwError "Singleton/batch relationship presentation differs"
   let separate ← compileDocument batch.document {attachProjectionRelationships := false} |> ofExcept
   unless separate.planned.blocks.size == 2 do throwError "Host placement policy ignored"
+  for before in separate.declarations, after in batch.declarations do
+    unless before.occurrenceKey == after.occurrenceKey do
+      throwError "Attachment changed a declaration's navigation identity"
+  unless (Core.decodePlan batch.toJson).isOk &&
+      !(Core.decodePlan batch.planned.toJsonV4).isOk do
+    throwError "Attachment contract version is not enforced"
   let withProse := { batch.document with blocks := #[batch.document.blocks[0]!,
     .paragraph "Do not move this note", batch.document.blocks[1]!] }
   let withProse ← ofExcept <| compileDocument withProse
@@ -129,6 +137,13 @@ run_elab do
   let guardedResult ← compileDeclaration {name := ``guarded, occurrenceId := "guarded"}
   unless guardedResult.declaration.context.any (·.isProp) do
     throwError "Conditional instance lost its hypothesis"
+  let guardedObject ← compileDeclarations #[
+    {name := ``Guarded, occurrenceId := "guarded-owner"},
+    {name := ``guarded, occurrenceId := "guarded-map"}]
+  let #[.attachedDeclarations _ guardedAttachments] := guardedObject.planned.blocks
+    | throwError "Guarded instance was not attached"
+  unless guardedAttachments[0]!.declaration.context.any (·.isProp) do
+    throwError "Attaching a coercion hid its additional hypothesis"
   let some computedSource := sources.find? (·.declarationName == ``computed)
     | throwError "Named instance source was not captured"
   let literal ← compileSourceEntry computedSource "computed"

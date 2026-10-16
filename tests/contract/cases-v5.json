@@ -1,0 +1,172 @@
+[
+  {
+    "name": "valid-v5-attached-declarations",
+    "valid": true,
+    "operations": [],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-nbsp-caption-matches-native-blankness",
+    "valid": true,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/caption",
+        "value": " "
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-empty-attachments",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments",
+        "value": []
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-blank-caption",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/caption",
+        "value": " \t\n"
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-wrong-caption-type",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/caption",
+        "value": 17
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-missing-owner",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/owner"
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-missing-attachment-declaration",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/attachments/0/declaration"
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-unknown-attachment-key",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/invented",
+        "value": true
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-lost-attachment-context",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/declaration/contextRows",
+        "value": []
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-free-attachment-reference",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/attachments/0/declaration/displayBody/expr/references",
+        "value": [
+          "not-in-scope"
+        ]
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-incorrect-attachment-coverage",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/coverage/counts/rendered",
+        "value": 999
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v5-missing-owner-node-key",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/owner/displayBody/nodeKey"
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v1-rejects-attached-declarations",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 1
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v2-rejects-attached-declarations",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 2
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v3-rejects-attached-declarations",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 3
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  },
+  {
+    "name": "v4-rejects-attached-declarations",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 4
+      }
+    ],
+    "base": "valid-v5-attached.json"
+  }
+]

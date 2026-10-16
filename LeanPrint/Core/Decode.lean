@@ -93,6 +93,12 @@ private def declaration (version : Nat) (json : Json) : Except String PlannedDec
 private partial def block (version : Nat) (json : Json) : Except String PlannedBlock := do
   match ← required (α := String) json "kind" with
   | "declaration" => return .declaration (← declaration version (← required json "value"))
+  | "attachedDeclarations" => do
+    unless version >= 5 do throw "Attached declarations require contract version 5"
+    let attachments ← (← array json "attachments").mapM fun item => do
+      return PlannedAttachment.mk (← required item "caption")
+        (← declaration version (← required item "declaration"))
+    return .attachedDeclarations (← declaration version (← required json "owner")) attachments
   | "paragraph" => return .paragraph (← required json "text")
   | "formula" => return .formula (← required json "expr")
   | "literal" => return .literal (← required json "source")
@@ -155,6 +161,9 @@ private def checkDeclaration (decl : PlannedDeclaration) : Except String Unit :=
 
 private partial def checkBlock : PlannedBlock → Except String Unit
   | .declaration decl => checkDeclaration decl
+  | .attachedDeclarations owner attachments => do
+    checkDeclaration owner
+    attachments.forM (fun item => checkDeclaration item.declaration)
   | .paragraph _ => pure ()
   | .formula f => validateFormula f
   | .literal source => validateSource source
@@ -172,7 +181,7 @@ counts and node keys must agree with the canonical typed value. -/
 def decodePlan (json : Json) : Except String PlannedDocument := do
   unless (← required (α := Nat) json "schema") == 3 do throw "Expected LeanPrint schema 3"
   let version ← required (α := Nat) json "contractVersion"
-  unless [1, 2, 3, 4].contains version do throw "Unsupported schema-3 contract version"
+  unless [1, 2, 3, 4, 5].contains version do throw "Unsupported schema-3 contract version"
   let diagnostics ← required (α := Json) json "diagnostics"
   unless (← required (α := Nat) diagnostics "version") == 1 do throw "Unsupported diagnostic contract version"
   let result : PlannedDocument := {
@@ -186,7 +195,7 @@ def decodePlan (json : Json) : Except String PlannedDocument := do
   -- Reconstructing v1 verifies its duplicate declaration index and historical
   -- fragment keys against the same authoritative block tree.
   let canonical := if version == 1 then result.toJsonV1 else if version == 2 then result.toJsonV2
-    else if version == 3 then result.toJsonV3 else result.toJsonV4
+    else if version == 3 then result.toJsonV3 else if version == 4 then result.toJsonV4 else result.toJsonV5
   unless equivalentJson canonical json do
     throw "Schema-3 plan has missing, conflicting or noncanonical contract fields"
   return result

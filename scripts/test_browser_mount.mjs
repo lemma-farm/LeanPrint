@@ -23,6 +23,8 @@ try {
   if (build.status !== 0) throw new Error(build.stderr || build.stdout);
   // The independently specified fixture is shared with contract tests.
   const {fixturePlan} = await import('../web/test_fixtures.ts');
+  const attachedPlan = JSON.parse(fs.readFileSync(path.join(root,
+    'tests/contract/valid-v5-attached.json'), 'utf8'));
   const relationship = JSON.parse(fs.readFileSync(path.join(root,
     'tests/contract/valid-v4-relationship.json'), 'utf8'));
   const plan = fixturePlan([{id: 'Example.sameLemma', leanType: 'x = x', displayBody: {
@@ -49,7 +51,7 @@ try {
   page.on('pageerror', error => pageErrors.push(String(error)));
   await page.setContent('<div id="a"></div><div id="b"></div><div id="old"></div>');
   await page.addScriptTag({path: bundle});
-  const report = await page.evaluate(({plan, structure, conditions, relationship}) => {
+  const report = await page.evaluate(({plan, structure, conditions, relationship, attachedPlan}) => {
     let checks = 0;
     const check = (value, message) => { if (!value) throw new Error(message); checks++; };
     const runtime = window.LeanPrintRuntime;
@@ -207,6 +209,45 @@ try {
       'projection identity survives mouse and keyboard activation');
     check(JSON.stringify(relationship) === relationshipBefore, 'relationship mounting preserves canonical evidence');
     relationMount.dispose();
+    const attachmentEvents = [];
+    const objectMount = runtime.mountLeanPrint(conditionsContainer, attachedPlan, {
+      onActivate: (target, context) => attachmentEvents.push({target, context}),
+    });
+    const primary = objectMount.root.querySelector('.attached-declarations');
+    const subordinate = primary.querySelector(':scope > .declaration-attachments > .declaration-attachment');
+    const objectBlock = attachedPlan.blocks[0];
+    const attachmentDeclaration = objectBlock.attachments[0].declaration;
+    check(primary && subordinate && primary.contains(subordinate), 'attachment is nested within its main object');
+    check(primary.querySelectorAll('h2').length === 1, 'attached object has one primary declaration heading');
+    check(subordinate.querySelector('.attachment-heading h3').textContent === objectBlock.attachments[0].caption
+      && !subordinate.querySelector('.declaration-kind,h2'), 'subordinate caption replaces generated instance heading and kind');
+    const disclosures = [...primary.querySelectorAll('details.lean-source')];
+    check(disclosures.length === 2, 'owner and attachment retain separate source disclosures');
+    disclosures.forEach(disclosure => {disclosure.open = true;});
+    check(disclosures[0].textContent.includes(objectBlock.owner.source.text)
+      && disclosures[1].textContent.includes(attachmentDeclaration.source.text), 'both complete literal sources remain available');
+    for (const [node, declaration] of [[primary, objectBlock.owner], [subordinate, attachmentDeclaration]]) {
+      check(node.querySelectorAll(':scope > .declaration-context').length === declaration.contextRows.length,
+        'each attached declaration retains every context row');
+    }
+    check(!primary.querySelector('.katex-error') && !subordinate.querySelector('.lean-fallback')
+      && subordinate.querySelector('.formula .katex'),
+      'subordinate map is rendered by real KaTeX');
+    const attachmentMarker = subordinate.querySelector('.formula [data-lean-ref]');
+    attachmentMarker.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+    attachmentMarker.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}));
+    check(attachmentEvents.length === 2 && attachmentEvents.every(event =>
+      event.context.declarationId === attachmentDeclaration.id
+      && event.context.occurrenceKey === attachmentDeclaration.occurrenceKey),
+      'subordinate navigation retains its own semantic declaration and occurrence');
+    const preservedRoot = objectMount.root;
+    const malformedAttached = structuredClone(attachedPlan);
+    malformedAttached.blocks[0].attachments[0].caption = ' ';
+    let rejectedAttached = false;
+    try {runtime.mountLeanPrint(conditionsContainer, malformedAttached);} catch {rejectedAttached = true;}
+    check(rejectedAttached && preservedRoot.isConnected && disclosures.every(disclosure => disclosure.open),
+      'malformed attachment packet preserves the mounted object and open sources');
+    objectMount.dispose();
     const iframe = document.createElement('iframe');
     document.body.append(iframe);
     const frameDocument = iframe.contentDocument;
@@ -233,7 +274,7 @@ try {
     iframe.remove();
     a.dispose();
     return {checks, activationContexts: clicks.map(event => event.context)};
-  }, {plan, structure, conditions, relationship});
+  }, {plan, structure, conditions, relationship, attachedPlan});
   assert.deepEqual(pageErrors, []);
   process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
 } finally {

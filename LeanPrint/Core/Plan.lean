@@ -378,8 +378,16 @@ def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
 
 instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
 
+/-- A complete declaration displayed as a subordinate part of another object.
+Its context, occurrence and evidence remain independent. -/
+structure PlannedAttachment where
+  caption : String
+  declaration : PlannedDeclaration
+  deriving Inhabited
+
 inductive PlannedBlock where
   | declaration (value : PlannedDeclaration)
+  | attachedDeclarations (owner : PlannedDeclaration) (attachments : Array PlannedAttachment)
   | paragraph (text : String)
   | formula (value : Formula)
   | literal (source : SourceSpan)
@@ -390,6 +398,10 @@ inductive PlannedBlock where
 
 private partial def blockJson (version : Nat) : PlannedBlock → Json
   | .declaration value => Json.mkObj [("kind", Lean.toJson "declaration"), ("value", declarationJson value version)]
+  | .attachedDeclarations owner attachments => Json.mkObj [
+      ("kind", Lean.toJson "attachedDeclarations"), ("owner", declarationJson owner version),
+      ("attachments", Json.arr (attachments.map fun item => Json.mkObj [
+        ("caption", Lean.toJson item.caption), ("declaration", declarationJson item.declaration version)]))]
   | .paragraph text => Json.mkObj [("kind", Lean.toJson "paragraph"), ("text", Lean.toJson text)]
   | .formula value => Json.mkObj [("kind", Lean.toJson "formula"), ("expr", Lean.toJson value)]
   | .literal source => Json.mkObj [("kind", Lean.toJson "literal"), ("source", Lean.toJson source)]
@@ -403,10 +415,20 @@ private partial def blockJson (version : Nat) : PlannedBlock → Json
   | .inclusion id children => Json.mkObj [("kind", Lean.toJson "inclusion"), ("id", Lean.toJson id),
       ("children", Json.arr (children.map (blockJson version)))]
 
-def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson 3 block
+/-- New composition shapes require a new contract; standalone relationships
+keep version 4 and ordinary declarations keep version 3. -/
+partial def PlannedBlock.contractVersion : PlannedBlock → Nat
+  | .attachedDeclarations .. => 5
+  | .declaration value => if value.original.relationship.isSome then 4 else 3
+  | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
+    children.foldl (fun version child => max version child.contractVersion) 3
+  | _ => 3
+
+def PlannedBlock.toJson (block : PlannedBlock) : Json := blockJson block.contractVersion block
 
 partial def PlannedBlock.declarations : PlannedBlock → Array PlannedDeclaration
   | .declaration value => #[value]
+  | .attachedDeclarations owner attachments => #[owner] ++ attachments.map (·.declaration)
   | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
     children.flatMap PlannedBlock.declarations
   | _ => #[]
@@ -530,14 +552,15 @@ private def documentJson (doc : PlannedDocument) (version : Nat) : Json :=
   if version == 1 then [("declarations", Json.arr ((doc.blocks.flatMap PlannedBlock.declarations).map
     (fun declaration => declarationJson declaration 1)))] else [])
 
-/-- Version 4 adds typed projection relationships. Documents without them keep
-the existing version-3 shape; old browser components reject v4 explicitly. -/
+/-- Emit the smallest contract that represents the selected composition. -/
 def PlannedDocument.toJson (doc : PlannedDocument) : Json := documentJson doc
-  (if (doc.blocks.flatMap PlannedBlock.declarations).any (·.original.relationship.isSome) then 4 else 3)
+  (doc.blocks.foldl (fun version block => max version block.contractVersion) 3)
 
 def PlannedDocument.toJsonV3 (doc : PlannedDocument) : Json := documentJson doc 3
 
 def PlannedDocument.toJsonV4 (doc : PlannedDocument) : Json := documentJson doc 4
+
+def PlannedDocument.toJsonV5 (doc : PlannedDocument) : Json := documentJson doc 5
 
 /-- Version-1 canonical reconstruction for strict backwards-compatible reading.
 New producers should use `toJson`; this retains the historical duplicate index. -/
@@ -561,26 +584,25 @@ partial def planBlock (input : Block) (policy : Policy) (path : String := "block
   | .inclusion id children => .inclusion id
       (children.mapIdx fun i child => planBlock child policy s!"{path}/inclusion/{i}")
 
-/-- Local, identity-based composition. Never move a declaration across prose,
-sections or an authored group, and never drop its occurrence or literal source. -/
-partial def attachProjectionRelationships (blocks : Array Block) : Array Block := Id.run do
+/-- Local, identity-based composition of complete planned declarations. Never
+move source content or alter already allocated occurrence identities. -/
+partial def attachProjectionRelationships (blocks : Array PlannedBlock) : Array PlannedBlock := Id.run do
   let mut output := #[]
   let mut i := 0
   while i < blocks.size do
     let block := blocks[i]!
     match block with
     | .declaration owner =>
-      let mut members := #[block]
-      if owner.kind == .structure then
-        while i + members.size < blocks.size do
-          let .declaration next := blocks[i + members.size]! | break
-          unless next.relationship.any (·.owner == owner.id) do break
-          members := members.push (.declaration next)
-      if members.size > 1 then
-        let identity := if owner.selectionKey.isEmpty then owner.id else owner.selectionKey
-        output := output.push (.editorialGroup ("underlying/" ++ identity) owner.title "" members)
+      let mut attachments : Array PlannedAttachment := #[]
+      if owner.original.kind == .structure then
+        while i + attachments.size + 1 < blocks.size do
+          let .declaration next := blocks[i + attachments.size + 1]! | break
+          unless next.original.relationship.any (·.owner == owner.original.id) do break
+          attachments := attachments.push {caption := next.original.title, declaration := next}
+      if !attachments.isEmpty then
+        output := output.push (.attachedDeclarations owner attachments)
       else output := output.push block
-      i := i + members.size
+      i := i + attachments.size + 1
     | .section id title level children =>
       output := output.push (.section id title level (attachProjectionRelationships children))
       i := i + 1
@@ -593,8 +615,8 @@ partial def attachProjectionRelationships (blocks : Array Block) : Array Block :
   return output
 
 def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
-  let input := if policy.attachProjectionRelationships then attachProjectionRelationships doc.blocks else doc.blocks
-  let blocks := input.mapIdx fun i block => planBlock block policy s!"document/{i}"
+  let blocks := doc.blocks.mapIdx fun i block => planBlock block policy s!"document/{i}"
+  let blocks := if policy.attachProjectionRelationships then attachProjectionRelationships blocks else blocks
   let report := coverage doc.selections (blocks.flatMap PlannedBlock.declarations)
   let fallbackDiagnostics := report.fallback.map fun entry => {
     severity := .warning, code := "presentation.fallback",
@@ -647,6 +669,12 @@ private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except
 private partial def validateBlockPresentation : PlannedBlock → Except String Unit
   | .declaration decl => (validateDeclarationPresentation decl).mapError
       (fun message => s!"{decl.original.id}: {message}")
+  | .attachedDeclarations owner attachments => do
+    unless !attachments.isEmpty do throw "Attached declarations require at least one attachment"
+    validateDeclarationPresentation owner
+    for item in attachments do
+      unless !item.caption.trimAscii.toString.isEmpty do throw "Attachment captions must not be blank"
+      validateDeclarationPresentation item.declaration
   | .formula formula => validateFormulaPresentation formula
   | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
     children.forM validateBlockPresentation

@@ -261,7 +261,8 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     const doc = selected.description ? `<p class="field-doc">${prose(selected.description)}</p>` : '';
     return `<section class="structure-field${value.inlineCandidate ? ' field-inline' : ''}" data-field-id="${escapeHtml(value.id)}">${heading}${doc}<div class="field-body">${logical(value.body, `${path}/body`, value.inlineCandidate === true)}</div></section>`;
   };
-  const declaration = (d: any, path: string, grouped = false): string => {
+  const declaration = (d: any, path: string, grouped = false, caption?: string,
+    attachments?: () => string): string => {
     declarationCount++;
     const occurrenceKey = d.occurrenceKey ?? d.id;
     currentDeclaration = {id: d.id, occurrenceKey};
@@ -308,14 +309,20 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       : d.leanType ? `<details class="lean-source"><summary>Lean type</summary><pre>${escapeHtml(d.leanType)}</pre></details>` : '';
     currentMacros = validMacros;
     currentDeclaration = null;
-    const heading = grouped
+    const heading = caption !== undefined
+      ? `<div class="declaration-heading attachment-heading"><h3>${escapeHtml(caption)}</h3></div>`
+      : grouped
       ? `<div class="declaration-heading grouped"><span class="declaration-kind">Lean ${escapeHtml(d.id.split('.').at(-1) ?? d.id)}</span></div>`
       : `<div class="declaration-heading"><div class="declaration-kind">${escapeHtml(d.kind)}${d.hasSorry ? ' · contains a proof placeholder' : ''}</div><h2>${escapeHtml(d.title)}</h2></div>`;
-    return `<section class="leanprint-declaration${grouped ? ' grouped' : ''}" id="decl-${escapeHtml(occurrenceKey)}" data-declaration-id="${escapeHtml(d.id)}" data-occurrence-key="${escapeHtml(occurrenceKey)}">${heading}${doc}${signature}${body}${source}</section>`;
+    const attached = attachments ? `<div class="declaration-attachments">${attachments()}</div>` : '';
+    return `<section class="leanprint-declaration${grouped ? ' grouped' : ''}${caption !== undefined ? ' declaration-attachment' : ''}${attachments ? ' attached-declarations' : ''}" id="decl-${escapeHtml(occurrenceKey)}" data-declaration-id="${escapeHtml(d.id)}" data-occurrence-key="${escapeHtml(occurrenceKey)}">${heading}${doc}${signature}${body}${source}${attached}</section>`;
   };
   const block = (value: any, path: string, grouped = false): string => {
     switch (value?.kind) {
       case 'declaration': return declaration(value.value, `${path}/declaration`, grouped);
+      case 'attachedDeclarations': return declaration(value.owner, `${path}/owner/declaration`, false, undefined,
+        () => value.attachments.map((attachment: any, i: number) => declaration(attachment.declaration,
+          `${path}/attachment/${i}/declaration`, false, attachment.caption)).join(''));
       case 'section': {
         const level = Math.min(6, Math.max(1, value.level + 1));
         return `<section class="document-section" id="${escapeHtml(value.id)}"><h${level}>${escapeHtml(value.title)}</h${level}>${value.children.map((c: any, i: number) => block(c, `${path}/child/${i}`)).join('')}</section>`;
@@ -342,7 +349,7 @@ const BASE_CSS = `body{font:16px/1.5 system-ui,sans-serif;color:#34343a;margin:0
 
 // A flex row's min-content width can otherwise pull deeply nested mathematics
 // beyond the page. Keep that content inside a horizontally scrollable owner.
-const CONTAINMENT_CSS = `.logic-binders,.declaration-context,.declaration-signature,.structure-parent{min-width:0;max-width:100%;overflow-x:auto}.logic-scope,.logic-assumption,.logic-body,.logic-group,.logic-branches,.logic-branch,.structure-field{min-width:0;max-width:100%;box-sizing:border-box}.equation-parts,.math-with-fragments{min-width:0;max-width:100%;overflow-x:auto;box-sizing:border-box}.logic-body{overflow-x:auto}.declaration-doc code{overflow-wrap:anywhere}`;
+const CONTAINMENT_CSS = `.attached-declarations>.declaration-attachments{margin-top:1rem;padding-left:1rem;border-left:1px solid #d6d6dc}.declaration-attachments>.declaration-attachment{margin:.5rem 0;border-top:0}.attachment-heading h3{font-size:1em;margin:.3rem 0;overflow-wrap:anywhere}.declaration-attachments{min-width:0;max-width:100%;box-sizing:border-box}.logic-binders,.declaration-context,.declaration-signature,.structure-parent{min-width:0;max-width:100%;overflow-x:auto}.logic-scope,.logic-assumption,.logic-body,.logic-group,.logic-branches,.logic-branch,.structure-field{min-width:0;max-width:100%;box-sizing:border-box}.equation-parts,.math-with-fragments{min-width:0;max-width:100%;overflow-x:auto;box-sizing:border-box}.logic-body{overflow-x:auto}.declaration-doc code{overflow-wrap:anywhere}`;
 
 // Logic belongs to the mathematical statement; editorial context labels retain
 // the host's muted sans-serif treatment.

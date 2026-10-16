@@ -37,7 +37,7 @@ or `array` beginnings. This KaTeX version otherwise prints or rejects those
 hints. Canonical formula TeX, navigation fragments, and native PDF input keep
 the original option. KaTeX centers the resulting inner alignment vertically;
 the browser cannot exactly reproduce LaTeX's requested top or bottom baseline.
-The current schema-3 contract supports versions 1–4. Version 3 has ordered declarations in
+The current schema-3 contract supports versions 1–5. Version 3 has ordered declarations in
 `blocks`, no duplicated flat index, and explicit field presentation and
 declaration introduction records. The renderer displays those selected records;
 source docs and formulas remain metadata. Versions 1 and 2 retain their historical
@@ -54,6 +54,14 @@ identities after validation, so hosts can place a relationship by occurrence or
 offer its retained source. The browser renders the shared `displayBody`; it does
 not recognize coercions or generate their mathematical notation. Update host
 version negotiation and the renderer together before sending version-4 packets.
+
+Version 5 adds `attachedDeclarations`: a complete owner followed by captioned,
+complete subordinate declarations. The browser nests these inside the owner's
+section and retains each attachment's context, source, occurrence and navigation.
+Use `mountLeanPrint` for such an object packet; `mountDeclaration` still accepts
+exactly one declaration. A host that compiles each occurrence independently can
+instead place its singleton relationship mount in an owner subsection using the
+typed association. Update accepted contract versions and the renderer together.
 
 For a preinstalled compatible KaTeX tree, set `KATEX_MODULE` to the absolute
 path of its `dist/katex.js` and `KATEX_CSS` to its `dist/katex.min.css`.
