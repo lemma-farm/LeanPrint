@@ -1,5 +1,7 @@
 name = "leanprint-mathlib"
 version = "0.1.0"
+# Standalone importers resolve a shared namespace in one artifact directory.
+buildDir = "../../.lake/build"
 defaultTargets = ["LeanPrintMathlib"]
 
 [[require]]
