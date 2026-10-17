@@ -118,16 +118,18 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
   if !d.introduction.label.isEmpty then out := out.push (textBlock d.introduction.label)
   if d.original.kind != .structure then
     out := out ++ logicalBlocksWith mkInline mkBlock d.displayBody
-  if !d.fieldsLabel.isEmpty then out := out.push (textBlock d.fieldsLabel)
   for parent in d.parents do
-    out := out.push (textBlock parent.original.name)
-    out := out.push (mkBlock parent.original.type)
+    out := out.push (.para (#[.text "Extends ", mkInline parent.original.type] ++
+      match parent.original.components with
+      | some components => #[.text " with fields ", mkInline components]
+      | none => #[]))
     for field in parent.fields do
       if !field.presentation.caption.isEmpty then
         out := out.push (textBlock field.presentation.caption)
       if !field.presentation.description.isEmpty then
         out := out.push (textBlock field.presentation.description)
       out := out ++ logicalBlocksWith mkInline mkBlock field.body
+  if !d.fieldsLabel.isEmpty then out := out.push (textBlock d.fieldsLabel)
   for field in d.fields do
     if !field.presentation.caption.isEmpty then
       out := out.push (textBlock field.presentation.caption)

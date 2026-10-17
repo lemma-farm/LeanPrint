@@ -39,41 +39,41 @@ REVIEWED_CKN_BODIES = {
         "old": "9464ba45d98937c4426b07d33115a4cd0cc5dbf123185bfcfb5adf4c9edf571b",
         "new": "85ad06c5ec27e9480eab03cab7f3cb6d0c85340af5dcbfbf0e38e15c27586bb8",
         "source": ("ContDiff ℝ (⊤ : ℕ∞) φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω",),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 62–67",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 62–67",
     },
     "CKNChallenge.parabolicHausdorffMeasure": {
         "old": "dec0c47cbda2c6043a00da68bd1c2286e728816e44fa4b91b5a5da1da7b1410e",
         "new": "6b05c2ab476f0302ee7e596453fb7ef88b6daf89cf79ecc5e9366275d4e83909",
         "source": ("(Metric.Snowflaking.homeomorph : Rpar ≃ₜ ℝ)",
                    "(Measure.hausdorffMeasure d : Measure (ℝ³ × Rpar))"),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 235–239",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 235–239",
     },
     "CKNChallenge.aeHolderNormOn": {
         "old": "5526549d23d4758b2dfebb0941b9da2d087af56710212fb52d961e83b8d52696",
         "new": "4abf033dbfdd710bff4b41d51276e10959e3098feb75a4c2c34a20e3b3bfa18b",
         "source": ("w =ᵐ[volume.restrict U] g",
                    "(⨆ x : U, ‖w x‖ₑ) + eHolderNorm γ (U.domRestrict w)"),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 250–255",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 250–255",
     },
     "CKNChallenge.SatisfiesLocalEnergyInequality": {
         "old": "44dd91c02aa5bc78e2d23e206b4f674baffe52e489211d33a42f47e66d691c62",
         "new": "50a81d70bc5b363990f84f7e9d17abbacb3df5aba86a56d98027b0a57a307f2c",
         "source": ("2 * ∫ z in Ω ×ˢ I, ⟪data.Dxu z, data.Dxu z⟫ₕₛ * ψ z",
                    "‖data.u z‖ ^ 2"),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 195–202",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 195–202",
     },
     "CKNChallenge.singularSet": {
         "old": "eb4f5df7bda7813512c2d9a936026e4c920c41a0ca7058fb7543789fbab8f2b8",
         "new": "74dc03631d829f7dc271e2ff875e3d452f961d0ce8550daaaec896d6ab421561",
         "source": ("{z ∈ Ω ×ˢ I | ¬IsHolderRegularPoint u z}",),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 269–271",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 269–271",
     },
     "CKNChallenge.betaSq": {
         "old": "5ee3816f366eed81ebfa8867d2a3896146b3c3138cac55deef6180dfe46e36f4",
         "new": "5f36c9f95238a19e878c5bad93025cacc0d2e5df167f8c1ce07d2acbfd01b891",
         "source": ("(ENNReal.ofReal r)⁻¹ *",
                    "∫⁻ z in Q r z₀, ENNReal.ofReal ⟪Dₓu z, Dₓu z⟫ₕₛ"),
-        "review": "docs/reviews/CKN_DELTA_LEDGER.md; lines 293–297",
+        "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 293–297",
     },
 }
 
@@ -2858,7 +2858,10 @@ def _compare_parent_alias(plan: dict, target: str) -> dict:
         return issue(gate, "fail", "Expected one inherited parent", target)
     parent = parents[0]
     actual_components = parent.get("components", {}).get("tex")
-    names = tuple(field.get("name") for field in parent.get("fields", []))
+    evidence_parents = declaration.get("logicalEvidence", {}).get("parents", [])
+    if len(evidence_parents) != 1 or parent.get("fields") != []:
+        return issue(gate, "fail", "Expected reference-only parent with retained source evidence", target)
+    names = tuple(field.get("name") for field in evidence_parents[0].get("fields", []))
     if parent.get("name") != parent_name or actual_components != components or names != parent_names:
         return issue(gate, "fail", "Inherited component tuple or field identities changed", target)
     if field_name is not None:

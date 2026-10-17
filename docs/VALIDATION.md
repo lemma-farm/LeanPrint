@@ -2,11 +2,11 @@
 
 ## PDF presentation restoration
 
-The [comparison and architecture review](reviews/PDF_PRESENTATION.md) separates
+The [comparison and architecture review](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/PDF_PRESENTATION.md) separates
 shared editorial selection from native physical layout and the example article
 host. Coarse De Giorgi Mathlib returns from 32 to 21 pages (the frozen old PDF
 has 21); KdV returns from four to three (the old PDF has three).
-The [portable evidence](reviews/PDF_PRESENTATION_EVIDENCE.json) records exact
+The [portable evidence](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/PDF_PRESENTATION_EVIDENCE.json) records exact
 inputs, renderer and output hashes, visual-review scope and validation results.
 
 - Ten preserved inputs replan successfully: 1,054 declarations and 26 supplied
@@ -35,7 +35,7 @@ work does not establish incremental editing latency.
 
 The review of `de3bbd8` exposed selection-dependent vocabulary and colliding
 TeX fragment anchors. Both are corrected; see the updated
-[host contract](HOST_INTEGRATION.md) and [review record](reviews/HOST_INTEGRATION.md).
+[host contract](HOST_INTEGRATION.md) and [review record](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/HOST_INTEGRATION.md).
 
 - Presentation-context regressions cover singleton, batch, reordered and
   repeated selections; default/explicit vocabulary; fallback evidence; captured
@@ -66,7 +66,7 @@ or upstream Verso/LiveVerso source changes were added.
 The follow-up adds a declaration compiler, strict browser contract boundary,
 per-occurrence mounts, importable browser package, and a reusable TeX body apart
 from the article example. See [the handoff](HOST_INTEGRATION.md) and
-[review/verification record](reviews/HOST_INTEGRATION.md). This closes the
+[review/verification record](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/HOST_INTEGRATION.md). This closes the
 previously missed malformed-plan parameter-loss and field-styling cases.
 
 Verified on the pinned toolchain:
@@ -101,15 +101,15 @@ explicit build-only dependency for portable package declarations.
 
 **All 22 acceptance gates passed at the original checkpoint.** The aggregate validator reported **161 required checks passed, zero failed and zero blocked** for implementation [`1c03cb5`](https://github.com/jaumededios/LeanPrint/commit/1c03cb5), the pinned Lean/Verso dependencies and captured corpus. Later evidence/documentation changes were recorded by file hashes. These historical results establish the tested scope below; they are not a fresh aggregate run of the host integration follow-up.
 
-The checked-in [portable evidence record](reviews/FINAL_VALIDATION.json) contains commands, per-gate results, source/artifact hashes, raw performance samples and review limits. Detailed `output/acceptance/` reports and generated PDFs/HTML are gitignored; their paths identify locally regenerable artifacts, not downloadable repository files.
+The archived [portable evidence record](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/FINAL_VALIDATION.json) contains commands, per-gate results, source/artifact hashes, raw performance samples and review limits. Detailed `output/acceptance/` reports and generated PDFs/HTML are gitignored; their paths identify locally regenerable artifacts, not downloadable repository files.
 
 ## Verified scope
 
 - **Ten complete documents, twice:** all eight baseline targets plus Coordinates and RenderGuide regenerate through native strict TeX/PDF and HTML. All 70 controlled JSON, plan, TeX, PDF, HTML and trace artifacts match byte-for-byte across both runs. Source-module fingerprints, migration provenance, coverage and diagnostics also agree. Compiled imports and OS caches may be reused.
 - **Migration and mathematics:** 130 generated-artifact checks pass, including all 180 Navier nested theorem chains. Navier retains 873 declaration occurrences and 937 fields: 757 rendered, 116 explicit fallbacks, zero omitted/unavailable. Kernel checks establish three pinned CKN theorem-type equalities, 40 target type and 18 body equalities, plus the exact historical/current Navier type pair. Only named source-reviewed presentation differences are accepted. Four historical KdV API changes remain explicitly excluded; existing source proof placeholders are not certified proofs.
-- **Corpus:** all 35 frozen Lean files execute: 23 pass unchanged; 12 exact reviewed diagnostic changes have passing SHA-pinned companions. All 53 Python behavior ports, 25 native layout ports and two additional pagination tests pass. The atomic report is 50 pass/zero fail/block/12 superseded, with identical source fingerprint `41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4`. The expanded 17-Lean/three-verifier suite also passes. Historical TypeScript claims are mapped to current-host tests or explicit exclusions; the original VS Code suite is preserved, not claimed executed. [Corpus](reviews/CORPUS_RESULTS.md), [web migration](reviews/WEB_CORPUS.md).
+- **Corpus:** all 35 frozen Lean files execute: 23 pass unchanged; 12 exact reviewed diagnostic changes have passing SHA-pinned companions. All 53 Python behavior ports, 25 native layout ports and two additional pagination tests pass. The atomic report is 50 pass/zero fail/block/12 superseded, with identical source fingerprint `41c8f87341442eef7f2ce24a9bb8a597c4a211be3e5689d0c84ced653f6363c4`. The expanded 17-Lean/three-verifier suite also passes. Historical TypeScript claims are mapped to current-host tests or explicit exclusions; the original VS Code suite is preserved, not claimed executed. [Corpus](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CORPUS_RESULTS.md), [web migration](reviews/WEB_CORPUS.md).
 - **Actual output:** 469 PDF pages reviewed, 20 browser views inspected at 360px/1200px, zero overfull/missing-glyph or browser/KaTeX errors, and 16,247 equal TeX/HTML trace events. Nine PDFs reused inspection only after exact hash equality; changed Navier output was rerastered across 376 pages and reviewed through 32 contact sheets plus 14 enlarged pages. Long browser formulas scroll within rows. Contact sheets do not establish every small glyph at full resolution.
-- **Composition and review:** native Manual/Slides and documented Blog/literate/reference fallback probes pass. Host-specific navigation, actual unsaved Lean compilation and stale-result handling pass. Root Lean-only build, optional native CLI/direct-binary checks, isolated reference-wheel installation and independent Astra/Sol finding dispositions pass. [Verso](experiments/VERSO.md), [review dispositions](reviews/SOL_REVIEW.md).
+- **Composition and review:** native Manual/Slides and documented Blog/literate/reference fallback probes pass. Host-specific navigation, actual unsaved Lean compilation and stale-result handling pass. Root Lean-only build, optional native CLI/direct-binary checks, isolated reference-wheel installation and independent Astra/Sol finding dispositions pass. [Verso](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/VERSO.md), [review dispositions](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/SOL_REVIEW.md).
 
 Seven old whole-wire hash diagnostics remain separately marked blocked because the transport schema changed; the independent visible/source/logical migration gates pass. They are not missing release checks.
 
@@ -124,7 +124,7 @@ Each browser case has three fresh-context observations and five reused-plan moun
 
 The full Navier plan is **293.5 MB**. One actual wrapper export → Lean plan → browser-visible run took **126.16 s**. This imports an already compiled 1.69 MB owner through a 333-byte wrapper; it does not re-elaborate the owner or rebuild dependencies. Fresh browser contexts reuse a browser process and potentially warm OS caches; repeated browser timings exclude Lean compilation. These are measured baselines, not latency guarantees.
 
-The live host fixture displayed new host prose and explicitly stale prior math at the first frame (14.5 ms); new math appeared after 2.38 s including a deliberate 1.2 s Lean delay, without saving the source. [Runtime methods and limits](experiments/RUNTIME.md).
+The live host fixture displayed new host prose and explicitly stale prior math at the first frame (14.5 ms); new math appeared after 2.38 s including a deliberate 1.2 s Lean delay, without saving the source. [Runtime methods and limits](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/RUNTIME.md).
 
 ## Capability limits
 

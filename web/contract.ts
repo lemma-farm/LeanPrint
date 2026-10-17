@@ -363,9 +363,22 @@ function checkDeclaration(d: Value, p: string, version: number): void {
   const checkFieldMetadata = (f: Value) => {
     for (const key of ['id','name','binderId','doc','isProp','sources']) require(sameJson(f[key], f.evidence[key]), `${p}/fields/${f.id}/${key}`, 'field contradicts evidence');
   };
-  for (const parent of d.parents) {
+  require(d.parents.length === original.parents.length, `${p}/parents`, 'parent inventory contradicts source evidence');
+  for (const [i, parent] of d.parents.entries()) {
+    const evidence = original.parents[i];
+    for (const key of ['name', 'type', 'components'])
+      require(sameJson(parent[key], evidence[key], true), `${p}/parents/${i}/${key}`, 'parent contradicts source evidence');
+    require(parent.fields.length === 0 || sameJson(parent.fields.map((f: Value) => f.evidence), evidence.fields),
+      `${p}/parents/${i}/fields`, 'inherited fields must be omitted or expanded completely in source order');
     checkFormula(parent.type, fields, `${p}/parents/type`, d.kind === 'structure');
-    for (const f of parent.fields) {checkFieldMetadata(f); fields = checkFields([f.evidence], fields, `${p}/parents/fields`); checkLogical(f.body, fields, `${p}/parents/fields/body`, true, d.kind === 'structure');}
+    for (const [j, sourceField] of evidence.fields.entries()) {
+      fields = checkFields([sourceField], fields, `${p}/logicalEvidence/parents/${i}/fields/${j}`);
+      if (parent.fields.length) {
+        const f = parent.fields[j];
+        checkFieldMetadata(f);
+        checkLogical(f.body, fields, `${p}/parents/${i}/fields/${j}/body`, true, d.kind === 'structure');
+      }
+    }
     if (parent.components) checkFormula(parent.components, fields, `${p}/parents/components`, d.kind === 'structure');
   }
   for (const f of d.fields) {checkFieldMetadata(f); checkLogical(f.body, fields, `${p}/fields/body`, true, d.kind === 'structure');}

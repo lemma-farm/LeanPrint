@@ -13,6 +13,9 @@ extraction time by **85–87%** on the three large declarations. The
 [portable record](EXTRACTION_PERFORMANCE.json) contains every sample, packet
 hash, source hash, profiler result and the native commands. All numbers below
 are medians of three observations, in milliseconds; names omit `NavierStokes`.
+The record retains its original `experiments/performance/` paths and hashes as
+historical evidence. The maintained benchmark sources now live under
+`benchmarks/performance/`; the commands below use those current paths.
 
 | Stage | FiniteResidual.Decomposition | FiniteCorrection.IsState | SignedMeanGain.NativeData |
 | --- | ---: | ---: | ---: |
@@ -138,10 +141,10 @@ their artifacts without changing upstream projects:
 
 ```sh
 LEANPRINT_BENCH_OUTPUT=output/performance-final \
-  python3 scripts/build.py experiments/performance/DeclarationPhases.lean
+  python3 scripts/build.py benchmarks/performance/DeclarationPhases.lean
 LEANPRINT_BENCH_OUTPUT=output/extraction-profile-final \
-  python3 scripts/build.py experiments/performance/ExtractionProfile.lean
-python3 experiments/performance/report_extraction_profile.py \
+  python3 scripts/build.py benchmarks/performance/ExtractionProfile.lean
+python3 benchmarks/performance/report_extraction_profile.py \
   output/extraction-profile-final/extraction-profile.json
 ```
 
@@ -150,7 +153,7 @@ the standard-module-setup experiment runner:
 
 ```sh
 lake build LeanTeX:shared LeanPrint:shared
-python3 experiments/performance/native_core.py \
+python3 benchmarks/performance/native_core.py \
   --output output/performance-native --report output/performance-native-command.json
 ```
 
@@ -158,7 +161,7 @@ This runner resolves matching core OLeans through `ModuleSetup.importArts` and
 loads the two native libraries through `ModuleSetup.dynlibs`; remaining imports
 use the migration harness's existing interpreted dependencies. It creates only
 a temporary setup JSON file, removed on exit. It copies no modules or dependency
-trees. Pass `experiments/performance/ExtractionProfile.lean` as its source to
+trees. Pass `benchmarks/performance/ExtractionProfile.lean` as its source to
 collect phases, and pass `-Dprofiler=true -Dprofiler.threshold=1000` for a separate
 instrumented run. The committed report contains the measured manual commands
 and their exact setup manifests. The helper automates equivalent setup from the
@@ -178,14 +181,14 @@ the measured samples. Use separate runs for profiler attribution:
 ```sh
 LEANPRINT_PROFILE_CASE=0 LEANPRINT_PROFILE_REPEATS=1 \
 LEANPRINT_PROFILE_VALIDATE=0 \
-  python3 scripts/build.py experiments/performance/ExtractionProfile.lean \
+  python3 scripts/build.py benchmarks/performance/ExtractionProfile.lean \
   -Dprofiler=true -Dprofiler.threshold=1000
 LEANPRINT_PROFILE_CASE=0 LEANPRINT_PROFILE_REPEATS=1 \
 LEANPRINT_PROFILE_VALIDATE=0 \
-  python3 scripts/build.py experiments/performance/ExtractionProfile.lean \
+  python3 scripts/build.py benchmarks/performance/ExtractionProfile.lean \
   -Dtrace.profiler=true -Dtrace.profiler.threshold=0 \
   -Dtrace.profiler.output=output/extraction-trace.json
-python3 experiments/performance/report_trace_profile.py \
+python3 benchmarks/performance/report_trace_profile.py \
   output/extraction-trace.json --within LeanPrint.extraction
 ```
 
@@ -254,7 +257,7 @@ python3 scripts/build.py \
   tests/compiler/LocalNames.lean tests/compiler/AppliedBinderInfo.lean \
   tests/compiler/HeadFirstDispatch.lean tests/compiler/TexTraversal.lean \
   tests/compiler/PresentationContext.lean tests/compiler/DeclarationAPI.lean
-python3 scripts/build.py experiments/performance/PacketEquivalenceTests.lean
+python3 scripts/build.py tests/performance/PacketEquivalenceTests.lean
 python3 scripts/run_corpus.py --skip-python --report output/performance-corpus.json
 ```
 

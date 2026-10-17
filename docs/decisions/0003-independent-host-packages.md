@@ -26,7 +26,7 @@ They do not define a required document framework for other hosts.
 
 At this decision's implementation checkpoint, canonical schema 3/version 2
 remained unchanged, including its audit evidence. The subsequent
-[editorial-selection change](../reviews/PDF_PRESENTATION.md) explicitly
+[editorial-selection change](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/PDF_PRESENTATION.md) explicitly
 advances the contract to version 3 and retains versions 1/2 readers.
 Version 1 remains accepted when its redundant index agrees. Existing malformed
 browser-only specimens are corrected as test data, not grandfathered into the

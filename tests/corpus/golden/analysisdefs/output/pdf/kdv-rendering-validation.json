@@ -1,0 +1,9 @@
+{
+  "reproducible": true,
+  "sha256": {
+    "kdv-targets.json": "97e565ad99f590609e5dc11ec6e9fd963cfd73dfbd6d7cb757990accfa7b943f",
+    "kdv-targets.tex": "e3fdf59526ad5bb679077c824f410299e3f5e7000479ce1c8352b262ad32b93e",
+    "kdv-targets.pdf": "9ce1dd1152d639b50dd80d483cdaaa86a6fe450a778e19dca8ee9160f67bbca8",
+    "kdv-targets.audit.json": "e18cc258a15d73315e84efe5f00ccca34ae0d603f56cd16f5e82e9ec03a00e58"
+  }
+}

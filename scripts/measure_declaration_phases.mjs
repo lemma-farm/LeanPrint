@@ -73,7 +73,7 @@ const report = {schema: 1, generatedAt: new Date().toISOString(),
     browser: browser.version(), lean: lean.toolchain},
   vocabularyEntries: lean.vocabularyEntries,
   sourceHashes: Object.fromEntries(['LeanPrint/Compiler.lean', 'LeanPrint/Export.lean',
-    'experiments/performance/DeclarationPhases.lean', 'scripts/measure_declaration_phases.mjs',
+    'benchmarks/performance/DeclarationPhases.lean', 'scripts/measure_declaration_phases.mjs',
     'web/plan.ts', 'web/render.ts', 'web/contract.ts'].map(file =>
       [file, createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex')])),
   methodology: 'Lean imports and context/request capture excluded; three compiler samples in one Lean process. Packet bytes are recorded per sample because fresh Lean binding IDs can differ; the browser measures the final packet and its SHA-256 is recorded. Browser reuses one page, discards one warmup per packet, then parses/validates/renders each of three samples anew. Data transfer to Chromium excluded. DOM insertion includes event binding; layout and two-frame wait reported separately. Not an editor latency or cold-cache benchmark.',

@@ -130,6 +130,15 @@ the browser bundle/accepted contract versions to include **4 and 5**. This repos
 does not modify LiveVerso or upstream Verso. Hosts may offer a source-only view
 using the retained source; LeanPrint never silently discards instance occurrences.
 
+Structure presentation refers to each parent by its type and component tuple;
+inherited fields are not expanded by default. Only the child's own fields or
+additional conditions follow. The full inherited telescope stays in source
+evidence, including the binder identities used by dependent presentations.
+An explicitly self-contained document can opt into `expandInheritedFields := true`
+in `Core.Policy`. This is a shared planning choice used by every adapter; the
+default PDF and browser styles do not draw a shaded inheritance table. Recompile
+stored packets to use the new default; old expanded plans retain their selection.
+
 This first version intentionally does not describe arbitrary computational
 coercions, ordinary record fields, coercions to functions/sorts, or composite
 inheritance paths as underlying structures. No injectivity/inclusion is inferred.

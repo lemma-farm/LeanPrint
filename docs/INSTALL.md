@@ -65,7 +65,7 @@ dependencies. None of these dependencies are added to the root core package.
 Render a schema-3 planned document with the compiled Lean executable:
 
 ```sh
-lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
+lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
   --format tex --output ../../output/native/sample/sample.tex \
   --trace ../../output/native/sample/sample.trace.json --strict-layout
 ```
@@ -79,7 +79,7 @@ DejaVu Serif/Sans/Mono and Latin Modern Math fonts, and the LaTeX packages
 renderer uses `Verso.Output.TeX` for TeX syntax and
 Verso's document extension callbacks for Manual integration. `--trace FILE`
 writes ordered traversal events; `--strict-layout` fails on layout diagnostics.
-See [native TeX evidence](experiments/LEAN_TEX.md).
+See [native TeX evidence](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/LEAN_TEX.md).
 
 The `leanprint-tex` binary can also be run directly after the build:
 
@@ -102,7 +102,7 @@ paths. Register that
 single asset with `LeanPrintVerso.Interactive.withRuntimeAsset`, then mount each
 panel with its own navigation callbacks. The browser bundle is optional; the
 native static content remains readable without it. See
-[extension APIs](EXTENDING.md) and [Verso experiments](experiments/VERSO.md).
+[extension APIs](EXTENDING.md) and [historical Verso feasibility evidence](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/VERSO.md).
 
 ## Other optional packages
 
@@ -140,7 +140,7 @@ Those optional checks reused an already built LiveVerso dependency tree
 through a temporary path manifest rather than downloading another tree:
 
 ```sh
-python3 experiments/verso/lake_reuse.py \
+python3 scripts/lake_reuse.py \
   --backend /path/to/existing/LiveVerso/backend build leanprint-tex
 ```
 
@@ -157,6 +157,16 @@ so it is not
 evidence of a no-write dependency build. A fresh network install of the
 optional package has not been tested here. The normal commands above are the
 declared installation path.
+
+With the pinned Verso packages already built, `python3
+scripts/check_native_hosts.py` runs the maintained Manual, Blog and literate
+fixtures through the shared `scripts/build.py` tree; it does not compile
+upstream Verso modules. A built browser bundle also enables its interactive
+Manual fixture. The optional `python3 scripts/check_native_slides.py` compiles
+the pinned external Slides sources into a temporary source-only checkout, then
+uses that same shared builder for LeanPrint's modules. The earlier
+AnalysisDefs `LeanPrint.Reference` coexistence probe is available only in the
+[historical archive](https://github.com/jaumededios/LeanPrint/tree/codex/feasibility-experiments).
 
 ## Interim reference tools
 

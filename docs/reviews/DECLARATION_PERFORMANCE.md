@@ -39,7 +39,7 @@ original baseline, not the optimized compiler's results.
 
 ## Method and limits
 
-- `experiments/performance/DeclarationPhases.lean` imports the existing compiled
+- `benchmarks/performance/DeclarationPhases.lean` imports the existing compiled
   owner and mathematical profile, captures a reusable presentation context, then
   calls `extractDocument`, `compileDocument`, `toJson` and `Json.compress` with
   monotonic timers between stages. Imports, owner build, context/request capture,
@@ -68,11 +68,11 @@ original baseline, not the optimized compiler's results.
 ## Reproduce
 
 Use the existing pinned mathematical/build harness described in
-[installation](../INSTALL.md) and [the review reproduction](HOST_INTEGRATION.md).
+[installation](../INSTALL.md) and [the review reproduction](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/HOST_INTEGRATION.md).
 With the browser validation dependencies available:
 
 ```sh
-python3 scripts/build.py experiments/performance/DeclarationPhases.lean
+python3 scripts/build.py benchmarks/performance/DeclarationPhases.lean
 node scripts/measure_declaration_phases.mjs
 ```
 

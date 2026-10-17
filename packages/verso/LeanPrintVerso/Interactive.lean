@@ -13,8 +13,7 @@ namespace LeanPrintVerso.Interactive
 open LeanPrint.Core
 
 private def singletonPlan (d : PlannedDeclaration) (assets : Assets) : PlannedDocument :=
-  { title := d.original.title, assets,
-    blocks := #[.declaration d], coverage := default }
+  PlannedDocument.ofBlocks d.original.title #[.declaration d] assets
 
 block_extension Block.panel (plan : PlannedDocument) (instanceKey : String) where
   data := Json.mkObj [("plan", toJson plan), ("instanceKey", toJson instanceKey)]

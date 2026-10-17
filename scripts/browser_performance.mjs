@@ -22,7 +22,7 @@ catch {
 }
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
-const smallPath = path.resolve(process.argv[2] || path.join(projectRoot, 'experiments/core/sample-plan.json'));
+const smallPath = path.resolve(process.argv[2] || path.join(projectRoot, 'tests/fixtures/sample-plan.json'));
 const largePath = path.resolve(process.argv[3] || path.join(projectRoot, 'output/targets/navier-stokes/plan.json'));
 const largeName = path.basename(largePath) === 'plan.json'
   ? (path.basename(path.dirname(largePath)) === 'navier-stokes'

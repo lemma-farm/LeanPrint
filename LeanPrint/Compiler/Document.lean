@@ -32,7 +32,7 @@ def Compilation.declaration? (result : Compilation) (occurrenceId : String) :
     Option Core.PlannedDeclaration :=
   result.declarations.find? (·.original.selectionKey == occurrenceId)
 
-/-- Canonical schema-3/version-2 plan for shared browser and document consumers. -/
+/-- Canonical schema-3 versioned plan for shared browser and document consumers. -/
 def Compilation.toJson (result : Compilation) : Json := result.planned.toJson
 
 instance : ToJson Compilation := ⟨Compilation.toJson⟩

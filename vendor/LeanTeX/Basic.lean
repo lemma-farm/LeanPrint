@@ -266,10 +266,6 @@ def escapeLeanText (source : String) : String := source.foldl (fun out c => out 
   | '\n' | '\r' | '\t' => " "
   | _ => if c.toNat > 127 then "\\char" ++ toString c.toNat ++ "{}" else String.singleton c) ""
 
-def hasUnsupportedPresentation (text : String) : Bool :=
-  ["\\PrintUnsupported", "\\PDEunsupported", "\\operatorname{Lean}"].any
-    (fun marker => (text.splitOn marker).length > 1)
-
 /-- Template slots are an internal representation, never final mathematics. -/
 def hasUnresolvedTemplateSlot (text : String) : Bool :=
   let parts := text.splitOn "@"

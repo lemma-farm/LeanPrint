@@ -306,6 +306,19 @@ private def fractionalDocument : Document := {
     body := .formula fractionalFallback }] }
 #guard (plan fractionalDocument).coverage.fallback.size == 1
 #guard (decodePlan (plan fractionalDocument).toJson).isOk
+
+/- Hosts can embed chosen blocks without losing their labels, identities or
+fallback accounting. Assembly does not invent a complete selection inventory. -/
+private def assembledPanel : PlannedDocument := PlannedDocument.ofBlocks "Host panel"
+  (customPlanned.blocks ++ (plan fractionalDocument).blocks)
+#guard (decodePlan assembledPanel.toJson).isOk
+#guard assembledPanel.coverage.rendered.size == 1 && assembledPanel.coverage.fallback.size == 1
+#guard !assembledPanel.coverage.selectionKnown && !assembledPanel.coverage.accountingComplete
+#guard (assembledPanel.blocks[0]!).toJson == (customPlanned.blocks[0]!).toJson
+#guard (assembledPanel.blocks[1]!).toJson == ((plan fractionalDocument).blocks[0]!).toJson
+#guard (validatePlannedDocument (PlannedDocument.ofBlocks "Repeated block"
+  (customPlanned.blocks ++ customPlanned.blocks))).toOption.isNone
+
 private def fallbackPremiseDocument : Document := {assumptionDocument with blocks := #[.declaration {
   id := "Demo.premiseFallback", title := "Premise fallback", kind := .theorem,
   body := .assumption {kind := .assumption} #[premiseProof] #[.formula fractionalFallback] (.formula natType) }]}

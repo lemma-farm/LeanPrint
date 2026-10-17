@@ -42,7 +42,7 @@ def main : IO UInt32 := do
     lit #[.text "Literate probe"] "Literate probe" none
   let part := doc.toPart
   let out : System.FilePath :=
-    "/home/jaume/Projects/LeanPrint/experiments/verso/output/literate-test"
+    "output/native-hosts/literate-test"
   let status ← manualMain part (options := [])
     (config := { destination := out, emitTeX := true,
                  emitHtmlSingle := .immediately, emitHtmlMulti := .no })
@@ -70,7 +70,7 @@ def main : IO UInt32 := do
         |>.run components |>.run {}) |>.run logger
     let rendered := blogHtml.asString
     IO.FS.writeFile
-      "/home/jaume/Projects/LeanPrint/experiments/verso/output/blog-literate.html"
+      "output/native-hosts/blog-literate.html"
       rendered
     if !((rendered.splitOn "<code class=\"math inline\">x+y</code>").length > 1 &&
          (rendered.splitOn "<code>unknown_x</code>").length > 1 &&

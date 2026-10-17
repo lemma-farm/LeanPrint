@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / '.local/build/lib/lean'
 SOURCE_ROOTS = [migration_sources.OUTPUT_ROOT, ROOT, ROOT / 'vendor', ROOT / 'packages/mathlib',
                 ROOT / 'packages/analysisdefs', ROOT / 'packages/verso', ROOT / 'packages/slides',
+                ROOT / 'packages/verso/tests',
                 ROOT / 'packages/proofwidgets',
                 ROOT / 'tests/corpus/projects/analysisdefs']
 

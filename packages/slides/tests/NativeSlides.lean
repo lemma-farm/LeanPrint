@@ -46,7 +46,7 @@ private def projectedSlidesWork : Bool :=
 #guard projectedSlidesWork
 
 def main : IO UInt32 := do
-  let out : System.FilePath := "/home/jaume/Projects/LeanPrint/experiments/verso/output/slides-test"
+  let out : System.FilePath := "output/native-hosts/slides-test"
   let code ← VersoSlides.slidesMain
     (LeanPrintVerso.Slides.config { outputDir := out }) document
   if code != 0 then return code

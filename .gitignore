@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 node_modules/
 output/
+# Frozen legacy JSON is test input, despite its original directory name.
+!/tests/corpus/golden/analysisdefs/output/
+!/tests/corpus/golden/analysisdefs/output/pdf/
 .local/
 build/
 dist/

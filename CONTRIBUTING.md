@@ -36,7 +36,19 @@ For changes to mathematical rules, include an independently specified expected e
 
 For shared grouping or planner changes, compare consumed logical plans across consumers and preserve original binders/fields alongside the presentation. For layout changes, inspect actual browser/PDF output at meaningful widths; no clipping, missing conditions, misleading parentheses or stale formulas. For performance work, report startup and end-to-visible timing separately from isolated export timings, with fixture hashes and failures.
 
-Run `python3 scripts/validate.py --quick` for architecture/corpus checks and `python3 scripts/validate.py --full` for the current full acceptance gates, including generated targets, CLI checks and recorded visual inspections. Missing prerequisites are reported as blocked. Quick success does not imply full acceptance; a test that is missing, skipped or failing is not evidence of success. The initial migration suite is still being assembled, so consult its current acceptance report as well.
+Run `python3 scripts/validate.py --quick` for architecture/corpus checks and `python3 scripts/validate.py --full` for the current full acceptance gates, including generated targets, CLI checks and recorded visual inspections. Missing prerequisites are reported as blocked. Quick success does not imply full acceptance; a test that is missing, skipped or failing is not evidence of success.
+
+## Keep the default branch focused
+
+The historical feasibility prototypes and superseded audit reports are preserved
+on [codex/feasibility-experiments](https://github.com/jaumededios/LeanPrint/tree/codex/feasibility-experiments).
+New experiments belong on a separate branch. Promote a result only after identifying
+its production consumer, maintained regression test, or reproducible benchmark.
+Fixtures belong in `tests/`, optional measurements in `benchmarks/`, and generated
+reports in ignored `output/`. Reuse the shared build harness instead of adding
+another compiler driver. Frozen corpus inputs are versioned test dependencies,
+including files whose historical paths contain `output/`; never confuse them with
+regenerable build output.
 
 ## Fixtures and licensing
 

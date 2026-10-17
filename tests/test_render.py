@@ -269,7 +269,7 @@ def test_editorial_choices_and_legacy_projection():
 
 
 def test_current_core_assumption_and_nested_fallback():
-    plan = json.loads((ROOT / 'experiments/core/sample-plan.json').read_text())
+    plan = json.loads((ROOT / 'tests/fixtures/sample-plan.json').read_text())
     tex, tex_trace = render_tex_with_trace(plan)
     assumption = next(e for e in tex_trace if e['kind'] == 'assumption')
     assert assumption['label'] == 'If' and assumption['binderIds'] == ['proof/premise']
@@ -285,7 +285,7 @@ def test_current_core_assumption_and_nested_fallback():
         env['KATEX_CSS'] = '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.min.css'
         env['LEANPRINT_INTERACTIVE_REFERENCES'] = '1'
         subprocess.run(['node', str(ROOT / 'web/render-cli.ts'),
-                        str(ROOT / 'experiments/core/sample-plan.json'), str(out / 'document.html')],
+                        str(ROOT / 'tests/fixtures/sample-plan.json'), str(out / 'document.html')],
                        check=True, env=env, capture_output=True)
         html = (out / 'document.html').read_text()
         assert json.loads((out / 'document.html.trace.json').read_text()) == tex_trace

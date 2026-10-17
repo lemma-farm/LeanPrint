@@ -1,0 +1,12 @@
+{
+  "schema": 2,
+  "inputSha256": "97989c99fa77ebaabb1562e74eecb53530a61537ab7aa805f2651c980e75f502",
+  "declarations": [
+    "CoordinatePatterns.planar",
+    "CoordinatePatterns.spatial",
+    "CoordinatePatterns.spacetime"
+  ],
+  "fields": [],
+  "displayCount": 9,
+  "commentsAreFormalInput": false
+}

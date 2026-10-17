@@ -15,8 +15,9 @@ leanprint = "leanprint.__main__:main"
 [tool.setuptools.packages.find]
 where = ["python"]
 
-[tool.setuptools.package-data]
-leanprint = ["*.css"]
-
 [tool.setuptools.data-files]
-"share/leanprint/web" = ["web/*.ts", "web/*.css", "web/package.json"]
+"share/leanprint/web" = [
+  "web/render-cli.ts", "web/render.ts", "web/reading-flow.ts",
+  "web/plan.ts", "web/contract.ts", "web/katex.ts", "web/katex-notice.ts",
+  "web/navigation.ts", "web/package.json",
+]

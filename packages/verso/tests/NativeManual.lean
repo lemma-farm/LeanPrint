@@ -183,7 +183,7 @@ private def document : Part Genre.Manual := .mk
   #[.text "LeanPrint Verso test"] "LeanPrint Verso test" none #[] #[chapter]
 
 def main : IO UInt32 := do
-  let out : System.FilePath := "/home/jaume/Projects/LeanPrint/experiments/verso/output/package-test"
+  let out : System.FilePath := "output/native-hosts/package-test"
   let code ← manualMain document (options := [])
     (config := { destination := out, emitTeX := true,
                  emitHtmlSingle := .immediately, emitHtmlMulti := .no })

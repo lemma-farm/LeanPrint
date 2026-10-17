@@ -60,15 +60,22 @@ private def field (version : Nat) (json : Json) : Except String PlannedField := 
     original, presentation, body := ← logical (← required json "body"),
     inlineCandidate := ← required json "inlineCandidate"}
 
-private def parent (version : Nat) (json : Json) : Except String PlannedParent := do
+private def parent (version : Nat) (original : Parent) (json : Json) : Except String PlannedParent := do
   let fields ← (← array json "fields").mapM (field version)
-  let original : Parent := {
+  let displayed : Parent := {
     name := ← required json "name", type := ← required json "type",
-    components := ← required json "components", fields := fields.map (·.original) }
+    components := ← required json "components", fields := original.fields }
+  unless equivalentJson (toJson displayed) (toJson original) do
+    throw "Planned parent contradicts its original parent evidence"
+  unless fields.isEmpty || equivalentJson (toJson (fields.map (·.original))) (toJson original.fields) do
+    throw "Inherited fields must be omitted or expanded completely in source order"
   return {original, fields}
 
 private def declaration (version : Nat) (json : Json) : Except String PlannedDeclaration := do
   let original : Declaration ← required json "logicalEvidence"
+  let parents ← array json "parents"
+  unless parents.size == original.parents.size do throw "Planned parent inventory contradicts source evidence"
+  let parents ← parents.mapIdxM fun i value => parent version original.parents[i]! value
   let definitionLabel : String ← required json "definitionLabel"
   let introduction ← if version >= 3 then required json "introduction" else
     pure ({
@@ -88,7 +95,7 @@ private def declaration (version : Nat) (json : Json) : Except String PlannedDec
     presentation := ← optionalLogical json "presentation"
     fieldsLabel := ← required json "fieldsLabel"
     fields := ← (← array json "fields").mapM (field version)
-    parents := ← (← array json "parents").mapM (parent version) }
+    parents }
 
 private partial def block (version : Nat) (json : Json) : Except String PlannedBlock := do
   match ← required (α := String) json "kind" with
@@ -153,9 +160,9 @@ private def checkDeclaration (decl : PlannedDeclaration) : Except String Unit :=
   let mut fieldScope ← validateFields decl.original.fields scope
   for parent in decl.parents do
     validateFormula parent.original.type fieldScope
-    for f in parent.fields do
-      fieldScope ← validateFields #[f.original] fieldScope
-      checkLogical f.body fieldScope
+    for i in [:parent.original.fields.size] do
+      fieldScope ← validateFields #[parent.original.fields[i]!] fieldScope
+      if let some shown := parent.fields[i]? then checkLogical shown.body fieldScope
     if let some components := parent.original.components then validateFormula components fieldScope
   for f in decl.fields do checkLogical f.body fieldScope
 

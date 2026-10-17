@@ -76,7 +76,7 @@ The [bundled example](article-style.json) spells out the physical defaults:
 From `packages/verso`:
 
 ```sh
-lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
+lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
   --spec ../../examples/pdf/article-style.json \
   --format pdf --output ../../output/example.pdf --strict-layout
 ```

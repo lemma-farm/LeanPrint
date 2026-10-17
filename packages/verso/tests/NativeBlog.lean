@@ -60,6 +60,7 @@ private def projectedPageWorks : Bool :=
 #guard projectedPageWorks
 
 def main : IO UInt32 := do
+  IO.FS.createDirAll "output/native-hosts"
   let components := LeanPrintVerso.Blog.components
   let ctxt : Blog.TraverseContext := { config := {}, components }
   let state : Blog.TraverseState := { remoteContent := {} }
@@ -72,7 +73,7 @@ def main : IO UInt32 := do
       (Page.toHtml (m := ComponentM) {} ctxt state {} {} {} page .empty
         |>.run components |>.run {}) |>.run logger
     let rendered := html.asString
-    IO.FS.writeFile "/home/jaume/Projects/LeanPrint/experiments/verso/output/blog-page.html" rendered
+    IO.FS.writeFile "output/native-hosts/blog-page.html" rendered
     let has (needle : String) := (rendered.splitOn needle).length > 1
     if !(has "data-source=\"u+v\"" && has "Math.add" && has "math display" &&
          has "leanprint-fallback\">unknown_x</code>" &&
@@ -89,7 +90,7 @@ def main : IO UInt32 := do
       (Post.toHtml (m := ComponentM) {} ctxt state {} {} {} post .empty
         |>.run components |>.run {}) |>.run logger
     let postRendered := postHtml.asString
-    IO.FS.writeFile "/home/jaume/Projects/LeanPrint/experiments/verso/output/blog-post.html" postRendered
+    IO.FS.writeFile "output/native-hosts/blog-post.html" postRendered
     let hasPost (needle : String) := (postRendered.splitOn needle).length > 1
     unless hasPost "data-source=\"u+v\"" &&
         hasPost "leanprint-fallback\">empty_formula</code>" &&

@@ -1,0 +1,20 @@
+{
+  "reproducible": true,
+  "kernelCheckedTheoremTypes": 3,
+  "sha256": {
+    "ckn-expressions.json": "76eb282043cd619e01cfba5e15f9a7e21db7f3a4f2884e61a1e3ae2443a505c7",
+    "caffarelli-kohn-nirenberg.tex": "d1a005c78b56196776208d7ab97ea662bfebc22039ed4b6fe4046b4064698b02",
+    "caffarelli-kohn-nirenberg.pdf": "1fa5e74824ae637e507d405bcb02da9e4b09810cb4d30b0161d591a2f88c46ba",
+    "caffarelli-kohn-nirenberg.audit.json": "ed2a76929f2d9d4e0343759ad680aecde601ffb9e19eceaf491954a7adadcdde",
+    "ckn-reference.json": "41f042bf69cc0060c075c120a4adabebbeea9b29e33cccf32beb747faffa286f"
+  },
+  "leanAssertions": 55,
+  "negativeRegistrationChecks": 3,
+  "pythonTests": 32,
+  "referenceEntries": 31,
+  "versoHtmlRebuilt": false,
+  "declarations": 17,
+  "structureFields": 22,
+  "sourceProofPlaceholders": 3,
+  "testedScope": "CKN plus synthetic fixtures; no held-out corpus evaluation"
+}

@@ -57,8 +57,6 @@ private def checkedMath (value : String) : Except String String := do
   if value.isEmpty then throw "Missing mathematical TeX leaf"
   return value
 
-private def escapedChar := Prose.escapeChar
-
 /-- Literal host text; prose cleanup is opt-in and never touches source. -/
 def escapedText := Prose.text
 
@@ -439,10 +437,11 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       if let some components := parent.original.components then
         body := body.push <| row glyphs "with fields"
           (← formulaInline glyphs components s!"{path}/parent/{i}/components")
-      body := body.push <| line <| cmd "PrintInheritedLabel" #[escapedText glyphs "Inherited fields"]
+      if !parent.fields.isEmpty then
+        body := body.push <| line <| cmd "PrintInheritedLabel" #[escapedText glyphs "Inherited fields"]
       for j in [:parent.fields.size] do
         body := body.push (← field options glyphs parent.fields[j]! s!"{path}/parent/{i}/field/{j}")
-      output := output.push <| .environment "PrintInheritance" #[] #[] body
+      output := output.push (seq body)
     if !value.fields.isEmpty then
       output := output.push <| line <| cmd "PrintInheritedLabel"
         #[escapedText glyphs value.fieldsLabel]
@@ -643,7 +642,6 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
     \begin{PrintScopeFrame}%
   \fi\advance\PrintScopeDepth by 1\relax
 }{\PrintCloseScope}
-\newmdenv[backgroundcolor=rule!18,linecolor=rule,linewidth=.4pt,roundcorner=3pt,innerleftmargin=8pt,innerrightmargin=8pt,innertopmargin=6pt,innerbottommargin=7pt,skipabove=7pt,skipbelow=6pt]{PrintInheritance}
 \newenvironment{PrintStatement}{\par\addvspace{5pt}}{\par\addvspace{3pt}}
 \newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{0pt}\setlength{\itemsep}{0pt}}}{\end{list}}
 "###

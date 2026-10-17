@@ -1,0 +1,36 @@
+{
+  "reproducible": true,
+  "proofPlaceholders": 0,
+  "documents": {
+    "Heat": {
+      "declarations": 4,
+      "structureFields": 0,
+      "sha256": {
+        ".json": "0344b05b339f2e562936755eeef9c1e2660dbf567e7f33cfffc14a0816b8279b",
+        ".tex": "1f9f40381196be09d15c3f6b170d7b4e09c26aa40aeef2f31c47c79b66599fd2",
+        ".pdf": "cde9237ab35c694ed405d4d765b2711a086f8902f2019a14c9467af05a3a85a9",
+        ".audit.json": "aa9ddec62539759a31a1d49911815e3dce82ad77ad586c2a8358c265f1db3d74"
+      }
+    },
+    "KdV": {
+      "declarations": 9,
+      "structureFields": 10,
+      "sha256": {
+        ".json": "75a9ed4bcda58cc9ea455d142f9feb860083c4acd59b16678e0808fee16fcbc4",
+        ".tex": "6b8b928ec36fdcf5d510c0d5f66451ab11ea654eb83c0a209cabdb5a69758f1c",
+        ".pdf": "5d27ec36181bd935bd49409c01238b34d02df81d3e7715a08828a3b2712bb5be",
+        ".audit.json": "646ed97952e66b626e86b4045d590aa0eca8183bf613c128eaa8eb26d1d4c04f"
+      }
+    },
+    "CKN": {
+      "declarations": 9,
+      "structureFields": 10,
+      "sha256": {
+        ".json": "da17a495a6c516230679a51c60c084b98fc149f6c1e469e98860441bb0dcb3be",
+        ".tex": "ac20925b7414d2bf41c8788f49cf960a71ee502677a8713b650d217a1efa6aca",
+        ".pdf": "c58b84bcbdaaad428c36fa81f0537c13282d6b811f613b96096e505dd8b89042",
+        ".audit.json": "2e063a7308476017f92a0335ceabd5ac09d2ee043d7b2b57c3e0423a84f58846"
+      }
+    }
+  }
+}

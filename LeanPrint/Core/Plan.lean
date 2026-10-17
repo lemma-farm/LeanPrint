@@ -23,6 +23,9 @@ structure Policy where
   parameterLabel : String := "Parameters"
   hypothesisLabel : String := "Hypotheses"
   fieldDescriptions : FieldDescriptionPolicy := .sourceOnly
+  /-- Normally refer readers to the parent structure. Expansion is an explicit
+  document choice; original inherited fields remain source evidence either way. -/
+  expandInheritedFields : Bool := false
   /-- Attach immediately following projection coercions to their owning
   structure. Standalone compilation always retains a complete presentation. -/
   attachProjectionRelationships : Bool := true
@@ -304,7 +307,9 @@ def planDeclaration (decl : Declaration) (policy : Policy := {})
     fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
       else if fields.all (·.isProp) then "Additional conditions" else "Additional fields"
     fields := fields.map (planField · policy)
-    parents := decl.parents.map fun p => {original := p, fields := p.fields.map (planField · policy)} }
+    parents := decl.parents.map fun p => {
+      original := p
+      fields := if policy.expandInheritedFields then p.fields.map (planField · policy) else #[]} }
 
 private def fieldJson (field : PlannedField) (version : Nat) : Json := Json.mkObj ([
   ("id", Lean.toJson field.original.id), ("name", Lean.toJson field.original.name),
@@ -618,10 +623,14 @@ partial def attachProjectionRelationships (blocks : Array PlannedBlock) : Array 
       i := i + 1
   return output
 
-def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
-  let blocks := doc.blocks.mapIdx fun i block => planBlock block policy s!"document/{i}"
-  let blocks := if policy.attachProjectionRelationships then attachProjectionRelationships blocks else blocks
-  let report := coverage doc.selections (blocks.flatMap PlannedBlock.declarations)
+/-- Assemble already-planned blocks without replanning, rebasing identities, or
+changing presentation choices. Derive coverage and its diagnostics from exactly
+these blocks. Selection completeness requires an explicit host inventory;
+callers still validate the resulting document at their normal output boundary. -/
+def PlannedDocument.ofBlocks (title : String) (blocks : Array PlannedBlock)
+    (assets : Assets := {}) (selections : Option (Array Selection) := none)
+    (diagnostics : Array Diagnostic := #[]) : PlannedDocument :=
+  let report := LeanPrint.Core.coverage selections (blocks.flatMap PlannedBlock.declarations)
   let fallbackDiagnostics := report.fallback.map fun entry => {
     severity := .warning, code := "presentation.fallback",
     message := "This declaration occurrence contains generated Lean fallback."
@@ -630,8 +639,13 @@ def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
   let coverageDiagnostic := if report.selectionKnown then #[] else #[{
     severity := .information, code := "coverage.selection_unknown",
     message := "The input did not record a complete selection inventory; completeness cannot be established." : Diagnostic }]
-  { title := doc.title, assets := doc.assets, blocks, coverage := report,
-    diagnostics := doc.diagnostics ++ fallbackDiagnostics ++ coverageDiagnostic }
+  { title, assets, blocks, coverage := report,
+    diagnostics := diagnostics ++ fallbackDiagnostics ++ coverageDiagnostic }
+
+def plan (doc : Document) (policy : Policy := {}) : PlannedDocument :=
+  let blocks := doc.blocks.mapIdx fun i block => planBlock block policy s!"document/{i}"
+  let blocks := if policy.attachProjectionRelationships then attachProjectionRelationships blocks else blocks
+  PlannedDocument.ofBlocks doc.title blocks doc.assets doc.selections doc.diagnostics
 
 /-- Occurrence identity is checked separately from declaration identity: the
 same declaration may intentionally appear several times in a document. -/

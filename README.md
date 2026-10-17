@@ -43,7 +43,7 @@ To render the bundled plan with the native CLI:
 cd packages/verso
 lake update
 lake build leanprint-tex
-lake exe leanprint-tex render ../../experiments/core/sample-plan.json \
+lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
   --format pdf --output ../../output/sample.pdf --strict-layout
 ```
 
@@ -67,11 +67,11 @@ Use the same pinned Lean toolchain in these dependency projects. The harness com
 - [Specification](docs/SPECIFICATION.md): contracts, boundaries, authoring and host integration.
 - [Feedback requirements](docs/FEEDBACK.md): prior user feedback translated into design obligations.
 - [Inspirations](docs/INSPIRATIONS.md): existing projects and concrete reuse opportunities.
-- [Validation status](docs/VALIDATION.md) and [portable evidence](docs/reviews/FINAL_VALIDATION.json): measured results, source/artifact hashes and limitations.
-- [PDF presentation restoration](docs/reviews/PDF_PRESENTATION.md): baseline comparison, shared editorial selection, physical layout and configuration.
+- [Validation status](docs/VALIDATION.md) and [archived publication evidence](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/FINAL_VALIDATION.json): measured results, source/artifact hashes and limitations.
+- [Historical PDF presentation restoration](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/PDF_PRESENTATION.md): baseline comparison, shared editorial selection, physical layout and configuration.
 - [Extraction performance](docs/reviews/EXTRACTION_PERFORMANCE.md): measured compiler bottlenecks, optimizations and reproducible profiling.
 - [Acceptance](docs/ACCEPTANCE.md) and [frozen baseline](docs/BASELINE.md): measurable objectives and corpus provenance.
-- [Astra review](docs/reviews/INITIAL_ARCHITECTURE.md) and [Sol review](docs/reviews/SOL_REVIEW.md): independent findings and dispositions.
+- Archived [Astra review](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/INITIAL_ARCHITECTURE.md) and [Sol review](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/SOL_REVIEW.md): independent findings and dispositions.
 - [Attribution](docs/ATTRIBUTION.md), [NOTICE](NOTICE), and [contributing](CONTRIBUTING.md): origins, licensing and extension policy.
 
 The AnalysisDefs and LiveVerso workspaces are source evidence, not modified dependencies of this refactor. Captured fixtures retain their original bytes and licenses; intentional behavior corrections require separately documented expectations.

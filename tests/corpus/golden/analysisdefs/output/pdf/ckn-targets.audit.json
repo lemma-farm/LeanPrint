@@ -1,0 +1,29 @@
+{
+  "schema": 2,
+  "inputSha256": "10d610a39f1214086c204af2430ff0058897fcc4ba0065e53634a74e518fcca8",
+  "declarations": [
+    "Targets.CKN.HasEnergyRegularityOn",
+    "Targets.CKN.IsSuitableWeakSolution",
+    "Targets.CKN.SuitableWeakSolution",
+    "_private.AnalysisDefsTargets.CKN.0.Targets.CKN.Q",
+    "Targets.CKN.singularSet",
+    "Targets.CKN.epsilonRegularityL3",
+    "Targets.CKN.betaSq",
+    "Targets.CKN.epsilonRegularityGradient",
+    "Targets.CKN.caffarelliKohnNirenberg"
+  ],
+  "fields": [
+    "Targets.CKN.HasEnergyRegularityOn.velocityTimeBound",
+    "Targets.CKN.HasEnergyRegularityOn.velocityMemLp",
+    "Targets.CKN.HasEnergyRegularityOn.gradientMemLp",
+    "Targets.CKN.HasEnergyRegularityOn.pressureMemLp",
+    "Targets.CKN.HasEnergyRegularityOn.forceMemLp",
+    "Targets.CKN.IsSuitableWeakSolution.energyRegularity",
+    "Targets.CKN.IsSuitableWeakSolution.equations",
+    "Targets.CKN.IsSuitableWeakSolution.localEnergy",
+    "Targets.CKN.SuitableWeakSolution.toNSEData",
+    "Targets.CKN.SuitableWeakSolution.suitable"
+  ],
+  "displayCount": 98,
+  "commentsAreFormalInput": false
+}

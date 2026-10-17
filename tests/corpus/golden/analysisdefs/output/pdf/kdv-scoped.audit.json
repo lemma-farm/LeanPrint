@@ -1,0 +1,35 @@
+{
+  "schema": 2,
+  "layout": "scoped",
+  "inputSha256": "42b3c794bf376c2cdc39dab90d3c940204a71940e24f05d33aa7e9200a7eb179",
+  "declarations": [
+    "AnalysisDefsTargets.KdV.KdVData",
+    "AnalysisDefsTargets.KdV.HasH1Regularity",
+    "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+    "AnalysisDefsTargets.KdV.H1Solution",
+    "AnalysisDefsTargets.KdV.solitonProfile",
+    "AnalysisDefsTargets.KdV.solitonSum",
+    "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+    "AnalysisDefsTargets.KdV.leftTailNonDispersion",
+    "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons"
+  ],
+  "fields": [
+    "AnalysisDefsTargets.KdV.KdVData.u",
+    "AnalysisDefsTargets.KdV.KdVData.Dxu",
+    "AnalysisDefsTargets.KdV.KdVData.weakDerivative",
+    "AnalysisDefsTargets.KdV.HasH1Regularity.jointlyMeasurable",
+    "AnalysisDefsTargets.KdV.HasH1Regularity.functionMemLp",
+    "AnalysisDefsTargets.KdV.HasH1Regularity.derivativeMemLp",
+    "AnalysisDefsTargets.KdV.HasH1Regularity.timeContinuous",
+    "AnalysisDefsTargets.KdV.H1Solution.toKdVData",
+    "AnalysisDefsTargets.KdV.H1Solution.regularity",
+    "AnalysisDefsTargets.KdV.H1Solution.equation"
+  ],
+  "inheritedFields": [
+    "AnalysisDefsTargets.KdV.KdVData.u",
+    "AnalysisDefsTargets.KdV.KdVData.Dxu",
+    "AnalysisDefsTargets.KdV.KdVData.weakDerivative"
+  ],
+  "displayCount": 72,
+  "commentsAreFormalInput": false
+}

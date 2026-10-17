@@ -22,23 +22,28 @@ private def declaration : LeanPrint.Core.Declaration :=
   { id := "Example.lemma", title := "Example lemma", kind := .theorem,
     context := #[binder], body := .formula linked }
 
-private def planned : PlannedDeclaration :=
+private def planned (withFallback : Bool := false) : PlannedDeclaration :=
+  let formula : Formula := if withFallback then
+    { linked with
+      tex := "x+y+\\texttt{mystery}"
+      fragments := linked.fragments ++ #[.text "+", .fallback "\\texttt{mystery}" "mystery"] }
+    else linked
   let blocks : Array PlannedBlock := (LeanPrint.Core.plan
-    { title := "Reading panels", blocks := #[.declaration declaration] }).blocks
+    { title := "Reading panels", blocks := #[.declaration {declaration with body := .formula formula}] }).blocks
   match blocks[0]! with
   | .declaration d => d
   | _ => default
 
 private def page : Part Genre.Manual := .mk
   #[.text "Two reading panels"] "Two reading panels" none
-  #[LeanPrintVerso.Interactive.declaration planned "host-a",
-    LeanPrintVerso.Interactive.declaration planned "host-b"] #[]
+  #[LeanPrintVerso.Interactive.declaration (planned false) "host-a",
+    LeanPrintVerso.Interactive.declaration (planned true) "host-b"] #[]
 
 def main : IO UInt32 := do
   let runtime ← IO.FS.readFile
-    "/home/jaume/Projects/LeanPrint/web/dist/leanprint-runtime.js"
+    "web/dist/leanprint-runtime.js"
   let out : System.FilePath :=
-    "/home/jaume/Projects/LeanPrint/experiments/verso/output/interactive-test"
+    "output/native-hosts/interactive-test"
   let config := LeanPrintVerso.Interactive.withRuntimeAsset
     { destination := out, emitTeX := true,
       emitHtmlSingle := .immediately, emitHtmlMulti := .no } runtime

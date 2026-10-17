@@ -1,0 +1,13 @@
+{
+  "schema": 2,
+  "inputSha256": "0344b05b339f2e562936755eeef9c1e2660dbf567e7f33cfffc14a0816b8279b",
+  "declarations": [
+    "AnalysisDefsTargets.Heat.gaussianKernel",
+    "AnalysisDefsTargets.Heat.gaussianConvolution",
+    "AnalysisDefsTargets.Heat.heat_from_convolution_heatKernel",
+    "AnalysisDefsTargets.Heat.heatKernel_IVP_limit_textbook"
+  ],
+  "fields": [],
+  "displayCount": 31,
+  "commentsAreFormalInput": false
+}

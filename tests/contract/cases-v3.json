@@ -1,18 +1,340 @@
 [
-  {"name":"v2-editorial-legacy-preserved", "base":"valid-v2.json", "valid":true, "operations":[]},
-  {"name":"valid-v3-introduction", "base":"valid-v3.json", "valid":true, "operations":[]},
-  {"name":"valid-v3-field-presentation", "base":"valid-v3-fields.json", "valid":true, "operations":[]},
-  {"name":"v3-missing-introduction", "base":"valid-v3.json", "valid":false, "operations":[{"delete":"/blocks/0/value/introduction"}]},
-  {"name":"v3-null-introduction", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction", "value":null}]},
-  {"name":"v3-missing-introduction-signature", "base":"valid-v3.json", "valid":false, "operations":[{"delete":"/blocks/0/value/introduction/signature"}]},
-  {"name":"v3-unknown-introduction-field", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/unknown", "value":""}]},
-  {"name":"v3-wrong-introduction-label-type", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/label", "value":false}]},
-  {"name":"v3-free-introduction-reference", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/references", "value":["outside-declaration-scope"]}]},
-  {"name":"v3-wrong-introduction-node-key", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/nodeKey", "value":"wrong"}]},
-  {"name":"v3-blank-introduction-signature", "base":"valid-v3.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction/signature/tex", "value":""}]},
-  {"name":"v3-missing-field-presentation", "base":"valid-v3-fields.json", "valid":false, "operations":[{"delete":"/blocks/0/value/fields/0/presentation"}]},
-  {"name":"v3-missing-field-description", "base":"valid-v3-fields.json", "valid":false, "operations":[{"delete":"/blocks/0/value/fields/0/presentation/description"}]},
-  {"name":"v3-malformed-field-description", "base":"valid-v3-fields.json", "valid":false, "operations":[{"set":"/blocks/0/value/fields/0/presentation/description", "value":17}]},
-  {"name":"v3-unknown-field-presentation-key", "base":"valid-v3-fields.json", "valid":false, "operations":[{"set":"/blocks/0/value/fields/0/presentation/unknown", "value":""}]},
-  {"name":"v2-rejects-new-editorial-key", "base":"valid-v2.json", "valid":false, "operations":[{"set":"/blocks/0/value/introduction", "value":{"signature":null,"lead":null,"label":""}}]}
+  {
+    "name": "v2-editorial-legacy-preserved",
+    "base": "valid-v2.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "valid-v3-introduction",
+    "base": "valid-v3.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "valid-v3-field-presentation",
+    "base": "valid-v3-fields.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "v3-missing-introduction",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/introduction"
+      }
+    ]
+  },
+  {
+    "name": "v3-null-introduction",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v3-missing-introduction-signature",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/introduction/signature"
+      }
+    ]
+  },
+  {
+    "name": "v3-unknown-introduction-field",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction/unknown",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v3-wrong-introduction-label-type",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction/label",
+        "value": false
+      }
+    ]
+  },
+  {
+    "name": "v3-free-introduction-reference",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction/signature/references",
+        "value": [
+          "outside-declaration-scope"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "v3-wrong-introduction-node-key",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction/signature/nodeKey",
+        "value": "wrong"
+      }
+    ]
+  },
+  {
+    "name": "v3-blank-introduction-signature",
+    "base": "valid-v3.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction/signature/tex",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v3-missing-field-presentation",
+    "base": "valid-v3-fields.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/fields/0/presentation"
+      }
+    ]
+  },
+  {
+    "name": "v3-missing-field-description",
+    "base": "valid-v3-fields.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/fields/0/presentation/description"
+      }
+    ]
+  },
+  {
+    "name": "v3-malformed-field-description",
+    "base": "valid-v3-fields.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/fields/0/presentation/description",
+        "value": 17
+      }
+    ]
+  },
+  {
+    "name": "v3-unknown-field-presentation-key",
+    "base": "valid-v3-fields.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/fields/0/presentation/unknown",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "name": "v2-rejects-new-editorial-key",
+    "base": "valid-v2.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/introduction",
+        "value": {
+          "signature": null,
+          "lead": null,
+          "label": ""
+        }
+      }
+    ]
+  },
+  {
+    "name": "parent-reference-keeps-inherited-binder-scope",
+    "base": "valid-v3-parent-reference.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "parent-expanded-compatibility",
+    "base": "valid-v3-parent-expanded.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "parent-missing-evidence-inventory",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "parent-contradictory-name",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/name",
+        "value": "Wrong"
+      }
+    ]
+  },
+  {
+    "name": "parent-contradictory-type",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/type/tex",
+        "value": "Wrong"
+      }
+    ]
+  },
+  {
+    "name": "parent-contradictory-components",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/components/tex",
+        "value": "(y)"
+      }
+    ]
+  },
+  {
+    "name": "parent-partial-expansion",
+    "base": "valid-v3-parent-expanded.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/fields",
+        "value": [
+          {
+            "sources": [],
+            "presentation": {
+              "description": "",
+              "caption": "x"
+            },
+            "name": "x",
+            "isProp": false,
+            "inlineCandidate": true,
+            "id": "Parent.x",
+            "evidence": {
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "X",
+                    "source": null,
+                    "references": [],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  }
+                }
+              },
+              "sources": [],
+              "parent": false,
+              "name": "x",
+              "isProp": false,
+              "id": "Parent.x",
+              "doc": "",
+              "binding": {
+                "tex": "x : X",
+                "source": null,
+                "references": [
+                  "inherited/x"
+                ],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "binderId": "inherited/x"
+            },
+            "doc": "",
+            "body": {
+              "nodeKey": "document/0/Child/parents/0/fields/0/body",
+              "kind": "formula",
+              "expr": {
+                "tex": "x : X",
+                "source": null,
+                "references": [
+                  "inherited/x"
+                ],
+                "provenance": "unknown",
+                "nodeKey": "document/0/Child/parents/0/fields/0/body/expr",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              }
+            },
+            "binderId": "inherited/x"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "parent-reference-free-own-field",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/fields/0/body/expr/references",
+        "value": [
+          "not/inherited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "parent-reference-free-later-type",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/1/type/references",
+        "value": [
+          "not/inherited"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "parent-expanded-rejects-forward-field-reference",
+    "base": "valid-v3-parent-expanded.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/fields/0/body/expr/references",
+        "value": [
+          "inherited/proof"
+        ]
+      }
+    ]
+  }
 ]
