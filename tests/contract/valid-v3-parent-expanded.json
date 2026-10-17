@@ -423,7 +423,7 @@
               "name": "extra",
               "isProp": true,
               "id": "Child.extra",
-              "doc": "",
+              "doc": "A condition added by the child.",
               "binding": {
                 "tex": "Q",
                 "source": null,
@@ -462,7 +462,7 @@
               "name": "extra",
               "isProp": true,
               "id": "Child.extra",
-              "doc": "",
+              "doc": "A condition added by the child.",
               "binding": {
                 "tex": "Q",
                 "source": null,
@@ -509,12 +509,12 @@
         "id": "Child",
         "htmlMacros": {},
         "hasSorry": false,
-        "fieldsLabel": "Additional conditions",
+        "fieldsLabel": "New fields",
         "fields": [
           {
             "sources": [],
             "presentation": {
-              "description": "",
+              "description": "A condition added by the child.",
               "caption": "extra"
             },
             "name": "extra",
@@ -544,7 +544,7 @@
               "name": "extra",
               "isProp": true,
               "id": "Child.extra",
-              "doc": "",
+              "doc": "A condition added by the child.",
               "binding": {
                 "tex": "Q",
                 "source": null,
@@ -558,7 +558,7 @@
               },
               "binderId": null
             },
-            "doc": "",
+            "doc": "A condition added by the child.",
             "body": {
               "nodeKey": "document/0/Child/fields/0/body",
               "kind": "formula",

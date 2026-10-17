@@ -15,8 +15,10 @@ test('parent references retain dependent identities and own fields without inher
   const before = JSON.stringify(plan);
   const {html, trace} = renderPlan(plan, {renderMath: katexRenderer(katex)});
   assert.match(html, /Extends/);
-  assert.match(html, /with fields/);
+  assert.match(html, /with old fields/);
   assert.match(html, /data-field-id="Child.extra"/);
+  assert.match(html, /New fields/);
+  assert.match(html, /<span class="field-name">extra:<\/span> A condition added by the child\./);
   assert.doesNotMatch(html, /Inherited fields|class="inherited-fields"|data-field-id="Parent\.|katex-error/);
   assert.doesNotMatch(html, /\.structure-parent\{[^}]*background/);
   assert.ok(trace.some(x => x.path === 'block/0/declaration/parent/0/components'));

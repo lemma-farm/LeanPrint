@@ -11,6 +11,8 @@ def main : IO Unit := do
   let rendered ← IO.ofExcept <| LeanPrintVerso.TeXBody.renderWithTrace planned
   let tex := rendered.asString
   unless tex.contains "Parent" && tex.contains "(x)" && tex.contains "Q(x)" &&
+      tex.contains "with old fields" && tex.contains "New fields" &&
+      tex.contains "\\PrintFieldDescription{extra}{A condition added by the child.}" &&
       !tex.contains "Inherited fields" && !tex.contains "PrintInheritance" &&
       !tex.contains "unknown_condition" do
     throw <| IO.userError "Parent reference repeated inherited fields or lost its own fields"
@@ -24,4 +26,7 @@ def main : IO Unit := do
     (planned.blocks.flatMap PlannedBlock.declarations)[0]!
   unless generic.any (fun | .para inlines => inlines.any (fun | .text "Extends " => true | _ => false) | _ => false) do
     throw <| IO.userError "Generic Verso lost the parent relationship"
+  unless generic.any (fun
+      | .para #[.text "extra: A condition added by the child."] => true | _ => false) do
+    throw <| IO.userError "Generic Verso lost the ordinary field name/description introduction"
   IO.println "Native parent references: plain parent summary, own fields and selected trace pass"

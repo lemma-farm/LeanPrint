@@ -104,7 +104,7 @@ def extractDocument (snapshot : Snapshot) : TermElabM Core.Document := do
     unless declaration.id == request.name.toString do
       throwError "Declaration extraction changed requested name {request.name}"
     let title := if request.title.isNone && declaration.relationship.isSome then
-      "Underlying structure" else declaration.title
+      "Coercions" else declaration.title
     blocks := blocks.push <| .declaration { declaration with selectionKey := request.occurrenceId, title }
     selections := selections.push {
       key := request.occurrenceId, declarationId := some declaration.id : Core.Selection }

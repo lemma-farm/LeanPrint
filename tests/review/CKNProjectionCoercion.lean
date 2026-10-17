@@ -34,7 +34,7 @@ run_elab do
     {name := ``Targets.CKN.SuitableWeakSolution, occurrenceId := "ckn/suitable-solution",
       title := some "Suitable weak solutions"},
     {name := source.declarationName, occurrenceId := "ckn/underlying-data"}]
-    (policy := {fieldDescriptions := .preferDescription})
+    (policy := {fieldDescriptions := .display})
   let #[.attachedDeclarations owner attachments] := object.planned.blocks
     | throwError "The real structure and its coercion were not composed together"
   unless owner.original.id == relationship.owner && attachments.size == 1 &&

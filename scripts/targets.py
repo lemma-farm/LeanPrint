@@ -36,11 +36,11 @@ PRODUCTS = ('legacy.json', 'plan.json', 'presentation-policy.json', 'document.pd
             'document.log', 'document.html', 'document.tex.trace.json',
             'document.html.trace.json')
 
-# Publication-specific editorial choices, matching the archived pretty PDFs.
+# Publication-specific editorial choices: keep names alongside authored field descriptions.
 # Keep these in the host manifest: they are not mathematical printer rules.
 PRESENTATION_POLICIES = {
-    'ckn-expressions': {'fieldDescriptions': 'preferDescription'},
-    'ckn-targets': {'fieldDescriptions': 'preferDescription'},
+    'ckn-expressions': {'fieldDescriptions': 'display'},
+    'ckn-targets': {'fieldDescriptions': 'display'},
 }
 
 

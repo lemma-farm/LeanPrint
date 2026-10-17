@@ -305,7 +305,7 @@ def planDeclaration (decl : Declaration) (policy : Policy := {})
       label := if decl.relationship.isNone && presentation.isNone && decl.definition.any (·.isProp)
         then "means:" else "" }
     fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
-      else if fields.all (·.isProp) then "Additional conditions" else "Additional fields"
+      else "New fields"
     fields := fields.map (planField · policy)
     parents := decl.parents.map fun p => {
       original := p

@@ -308,9 +308,12 @@ private def field (options : Options) (glyphs : Json) (value : PlannedField)
   record <| obj [("kind", toJson "field"), ("path", toJson path),
     ("id", toJson value.original.id)]
   let name := Prose.identifier value.presentation.caption
-  let heading := if value.presentation.caption.isEmpty then TeX.empty else
+  let described := !value.presentation.caption.isEmpty && !value.presentation.description.isEmpty
+  let heading := if described then
+    line <| cmd "PrintFieldDescription" #[name, prose glyphs value.presentation.description]
+    else if value.presentation.caption.isEmpty then TeX.empty else
     line <| cmd "PrintFieldCaption" #[name]
-  let comment := if value.presentation.description.isEmpty then TeX.empty else
+  let comment := if described || value.presentation.description.isEmpty then TeX.empty else
     line <| cmd "PrintComment" #[prose glyphs value.presentation.description]
   let body ← logical options glyphs value.body (path ++ "/body")
   let expanded := seq #[heading, comment, body.block]
@@ -435,7 +438,7 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       let mut body := #[row glyphs "Extends"
         (← formulaInline glyphs parent.original.type s!"{path}/parent/{i}/type")]
       if let some components := parent.original.components then
-        body := body.push <| row glyphs "with fields"
+        body := body.push <| row glyphs "with old fields"
           (← formulaInline glyphs components s!"{path}/parent/{i}/components")
       if !parent.fields.isEmpty then
         body := body.push <| line <| cmd "PrintInheritedLabel" #[escapedText glyphs "Inherited fields"]
@@ -486,7 +489,7 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
         if item.declaration.original.newPage then output := output.push (.raw "\\clearpage\n")
         let rendered ← declaration options glyphs item.declaration number
           s!"{path}/attachment/{j}/declaration" (attachmentCaption := some item.caption)
-        output := output.push <| .environment "PrintAttachment" #[] #[] #[rendered]
+        output := output.push rendered
     | .paragraph text =>
       let rendered := line <| cmd "PrintComment" #[prose glyphs text]
       if pending.isEmpty then
@@ -584,7 +587,6 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\PrintSectionMark{#2}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
 \newcommand{\PrintAttachmentHeading}[1]{\par\Needspace{5\baselineskip}\addvspace{5pt}\noindent\textbf{#1}\par\nobreak\vspace{3pt}}
-\newenvironment{PrintAttachment}{\begin{list}{}{\setlength{\leftmargin}{14pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{4pt}\setlength{\parsep}{0pt}}\item\relax}{\end{list}}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
 % Context labels may occupy the gutter; logical labels are body text. Both row
 % kinds share the handling of pending introduction captions and list markers.
@@ -621,6 +623,7 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\par\noindent\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}
 \newcommand{\PrintFieldBoundary}{\par\addvspace{5pt}\Needspace{3\baselineskip}{\color{rule}\hrule height .35pt}\nobreak\vspace{3pt}}
 \newcommand{\PrintFieldCaption}[1]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
+\newcommand{\PrintFieldDescription}[2]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1:} #2\par\nobreak}
 \newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}
 \newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}

@@ -251,6 +251,8 @@ try {
     const objectBlock = attachedPlan.blocks[0];
     const attachmentDeclaration = objectBlock.attachments[0].declaration;
     check(primary && subordinate && primary.contains(subordinate), 'attachment is nested within its main object');
+    check(Math.abs(primary.getBoundingClientRect().left - subordinate.getBoundingClientRect().left) < 1,
+      'coercions align with the owner instead of using an indented quote');
     check(primary.querySelectorAll('h2').length === 1, 'attached object has one primary declaration heading');
     check(subordinate.querySelector('.attachment-heading h3').textContent === objectBlock.attachments[0].caption
       && !subordinate.querySelector('.declaration-kind,h2'), 'subordinate caption replaces generated instance heading and kind');

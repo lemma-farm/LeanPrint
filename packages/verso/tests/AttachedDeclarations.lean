@@ -17,6 +17,7 @@ def main : IO Unit := do
   unless rendered.nextDeclarationOffset == 2 && rendered.nextHeadingOffset == 1 &&
       (tex.splitOn "\\PrintHeading{").length == 2 &&
       tex.contains "\\PrintAttachmentHeading{Underlying structure}" &&
+      !tex.contains "\\begin{PrintAttachment}" &&
       !tex.contains "instCoeOut" do
     throw <| IO.userError "Attachment became a separately numbered or generated-name heading"
   for decl in #[owner] ++ attachments.map (·.declaration) do
@@ -52,7 +53,10 @@ def main : IO Unit := do
     (g := Verso.Genre.Manual) planned
   let blog ← IO.ofExcept <| LeanPrintVerso.Generic.projectDocument
     (g := Verso.Genre.Blog.Page) planned
-  unless manual.document.content.any (fun | .blockquote _ => true | _ => false) &&
-      blog.document.content.any (fun | .blockquote _ => true | _ => false) do
-    throw <| IO.userError "Generic Verso projection flattened the subordinate layout"
-  IO.println "Attached declarations: one primary heading, numbering, anchors, traces and generic genre nesting pass"
+  unless !manual.document.content.any (fun | .blockquote _ => true | _ => false) &&
+      !blog.document.content.any (fun | .blockquote _ => true | _ => false) &&
+      manual.document.content.any (fun
+        | .para #[.bold #[.text caption]] => caption == attachments[0]!.caption
+        | _ => false) do
+    throw <| IO.userError "Generic Verso must retain attachment headings without indentation"
+  IO.println "Attached declarations: one primary heading, numbering, anchors, traces and flush-left genre content pass"

@@ -102,7 +102,7 @@ run_elab do
   let some (Core.PlannedBlock.attachedDeclarations owner attachments) := batch.planned.blocks[0]?
     | throwError "Adjacent relationship was not attached to its structure"
   unless owner.original.id == (``Solution).toString && attachments.size == 1 &&
-      attachments[0]!.caption == "Underlying structure" && batch.declarations.size == 2 &&
+      attachments[0]!.caption == "Coercions" && batch.declarations.size == 2 &&
       batch.planned.coverage.accountingComplete do
     throwError "Attachment dropped an occurrence"
   let some attached := batch.declaration? "host/instance" | throwError "Attached instance lost"

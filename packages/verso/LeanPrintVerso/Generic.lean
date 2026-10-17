@@ -118,24 +118,21 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
   if !d.introduction.label.isEmpty then out := out.push (textBlock d.introduction.label)
   if d.original.kind != .structure then
     out := out ++ logicalBlocksWith mkInline mkBlock d.displayBody
+  let fieldBlocks (field : PlannedField) : Array (VBlock g) :=
+    let caption := field.presentation.caption
+    let description := field.presentation.description
+    let introduction := if caption.isEmpty then description else
+      caption ++ (if description.isEmpty then "" else ": " ++ description)
+    (if introduction.isEmpty then #[] else #[textBlock introduction]) ++
+      logicalBlocksWith mkInline mkBlock field.body
   for parent in d.parents do
     out := out.push (.para (#[.text "Extends ", mkInline parent.original.type] ++
       match parent.original.components with
-      | some components => #[.text " with fields ", mkInline components]
+      | some components => #[.text " with old fields ", mkInline components]
       | none => #[]))
-    for field in parent.fields do
-      if !field.presentation.caption.isEmpty then
-        out := out.push (textBlock field.presentation.caption)
-      if !field.presentation.description.isEmpty then
-        out := out.push (textBlock field.presentation.description)
-      out := out ++ logicalBlocksWith mkInline mkBlock field.body
+    out := out ++ parent.fields.flatMap fieldBlocks
   if !d.fieldsLabel.isEmpty then out := out.push (textBlock d.fieldsLabel)
-  for field in d.fields do
-    if !field.presentation.caption.isEmpty then
-      out := out.push (textBlock field.presentation.caption)
-    if !field.presentation.description.isEmpty then
-      out := out.push (textBlock field.presentation.description)
-    out := out ++ logicalBlocksWith mkInline mkBlock field.body
+  out := out ++ d.fields.flatMap fieldBlocks
   return out
 
 /-- Render a complete planned declaration, including its context, signature,
@@ -145,13 +142,13 @@ def declarationBlocksWith {g : _root_.Verso.Doc.Genre}
     (d : PlannedDeclaration) : Array (VBlock g) :=
   #[.para #[.bold #[.text d.original.title]]] ++ declarationContentsWith mkInline mkBlock d
 
-/-- Built-in Verso nesting preserves the subordinate layout for every genre;
-the accompanying plan retains each source, occurrence and semantic reference. -/
+/-- Attachments share the owner's text alignment; the plan retains their
+separate sources, occurrences and semantic references. -/
 def attachedDeclarationBlocksWith {g : _root_.Verso.Doc.Genre}
     (mkInline : Formula → VInline g) (mkBlock : Formula → VBlock g)
     (owner : PlannedDeclaration) (attachments : Array PlannedAttachment) : Array (VBlock g) :=
-  declarationBlocksWith mkInline mkBlock owner ++ #[.blockquote <| attachments.flatMap fun item =>
-    #[.para #[.bold #[.text item.caption]]] ++ declarationContentsWith mkInline mkBlock item.declaration]
+  declarationBlocksWith mkInline mkBlock owner ++ (attachments.flatMap fun item =>
+    #[.para #[.bold #[.text item.caption]]] ++ declarationContentsWith mkInline mkBlock item.declaration)
 
 /-- A declaration and its host-facing identity travel together, so repeated
 placements can be distinguished without imposing a destination or action. -/

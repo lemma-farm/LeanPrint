@@ -17,6 +17,7 @@ private def inheritedCondition : Field := {
 
 private def own : Field := {
   id := "Child.extra", name := "extra", isProp := true
+  doc := "A condition added by the child."
   binding := {tex := "Q"}, type := .formula {tex := "Q"} }
 
 private def child : LeanPrint.Core.Declaration := {
@@ -33,12 +34,19 @@ private def document : Document := {title := "Parent references", blocks := #[.d
 
 def main : IO Unit := do
   IO.ofExcept <| validateDeclaration child
-  let reference := plan document
-  let expanded := plan document {expandInheritedFields := true}
+  let reference := plan document {fieldDescriptions := .display}
+  let expanded := plan document {fieldDescriptions := .display, expandInheritedFields := true}
   let referenceDecl := (reference.blocks.flatMap PlannedBlock.declarations)[0]!
   unless referenceDecl.parents.all (·.fields.isEmpty) && referenceDecl.fields.size == 1 &&
       referenceDecl.original.parents[0]!.fields.size == 2 do
     throw <| IO.userError "Parent presentation lost evidence or repeated inherited fields"
+  let ordinary := planDeclaration {child with parents := #[], fieldPresentation := #[]}
+    {fieldDescriptions := .display}
+  unless referenceDecl.fieldsLabel == "New fields" &&
+      referenceDecl.fields[0]!.presentation.caption == "extra" &&
+      referenceDecl.fields[0]!.presentation.description == own.doc &&
+      toJson referenceDecl.fields[0]!.presentation == toJson ordinary.fields[0]!.presentation do
+    throw <| IO.userError "New fields must keep the same names and descriptions as ordinary fields"
   unless reference.coverage.fallback.isEmpty && expanded.coverage.fallback.size == 1 do
     throw <| IO.userError "Fallback coverage does not describe the selected presentation"
   for p in #[reference, expanded] do

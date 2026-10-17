@@ -107,7 +107,7 @@ Shared planning attaches a relationship immediately following its owner using
 `PlannedBlock.attachedDeclarations`: one complete owner and an array of
 `PlannedAttachment` values, each with a caption and complete declaration.
 This is distinct from an editorial group of peers. Renderers give the owner one
-main heading and number, with a subordinate “Underlying structure” subsection
+main heading and number, with a flush-left “Coercions” subsection
 (or its authored title). Both selection identities, sources, contexts and coverage
 entries remain intact. Occurrence keys are assigned before attachment, so changing
 the composition policy does not change those identities. Parameters are not hidden
@@ -131,9 +131,11 @@ does not modify LiveVerso or upstream Verso. Hosts may offer a source-only view
 using the retained source; LeanPrint never silently discards instance occurrences.
 
 Structure presentation refers to each parent by its type and component tuple;
-inherited fields are not expanded by default. Only the child's own fields or
-additional conditions follow. The full inherited telescope stays in source
-evidence, including the binder identities used by dependent presentations.
+inherited fields are named in the “with old fields” tuple and are not expanded
+by default. The child's own fields follow under “New fields”, using the same
+field renderer as a structure without parents. Select `fieldDescriptions := .display` to show each field as “name: description”, followed by its mathematical
+content; `.preferDescription` deliberately omits names when prose is available.
+The full inherited telescope stays in source evidence, including the binder identities used by dependent presentations.
 An explicitly self-contained document can opt into `expandInheritedFields := true`
 in `Core.Policy`. This is a shared planning choice used by every adapter; the
 default PDF and browser styles do not draw a shaded inheritance table. Recompile
