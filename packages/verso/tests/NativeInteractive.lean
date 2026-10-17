@@ -47,7 +47,7 @@ def main : IO UInt32 := do
   let html ← IO.FS.readFile (out / "html-single" / "index.html")
   let tex ← IO.FS.readFile (out / "tex" / "main.tex")
   let script ← IO.FS.readFile
-    (out / "html-single" / "-verso-data" / "leanprint-runtime.js")
+    (out / "html-single" / "-verso-data" / s!"leanprint-runtime-{hash runtime}.js")
   let has (s needle : String) := (s.splitOn needle).length > 1
   unless has html "host-a" && has html "host-b" &&
       (html.splitOn "class=\"leanprint-plan\"").length == 3 &&

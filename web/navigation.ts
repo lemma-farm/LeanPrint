@@ -16,10 +16,17 @@ export interface NavigationContext {
   formulaNodeKey?: string | null;
   source?: unknown;
 }
+/** Resolved semantic references under the pointer, innermost first. Hosts may
+ * preview an enclosing definition when the leaf is a bound argument. Activation
+ * still targets the exact innermost occurrence. DOM anchors are never serialized. */
+export interface NavigationPreviewContext extends NavigationContext {
+  action: 'hover' | 'focus';
+  references: ReadonlyArray<{target: NavigationTarget; element: Element}>;
+}
 export interface NavigationBindings {
   resolveLink?: (target: NavigationTarget, context: NavigationContext) => string | null | undefined;
   onActivate?: (target: NavigationTarget, context: NavigationContext) => void;
-  onPreview?: (target: NavigationTarget, context: NavigationContext) => void;
+  onPreview?: (target: NavigationTarget, context: NavigationPreviewContext) => void;
 }
 
 function findTarget(fragments: unknown, id: string, ordinal?: number): NavigationTarget | undefined {
@@ -116,7 +123,16 @@ export function attachNavigation(
         event.preventDefault();
         bindings.onActivate(target, context);
       }
-    } else bindings.onPreview?.(target, context);
+    } else if (bindings.onPreview) {
+      const references = [{target, element: marker}];
+      for (let parent = marker.parentElement?.closest('[data-lean-ref]');
+          parent && root.contains(parent); parent = parent.parentElement?.closest('[data-lean-ref]')) {
+        const enclosing = targetAt(parent, root);
+        if (enclosing) references.push({target: enclosing.target, element: parent});
+      }
+      bindings.onPreview(target, {...context,
+        action: event.type === 'focusin' ? 'focus' : 'hover', references});
+    }
   };
   root.addEventListener('pointerover', handle);
   root.addEventListener('focusin', handle);

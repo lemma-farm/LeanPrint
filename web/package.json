@@ -43,6 +43,7 @@
     "index.ts",
     "mount.ts",
     "render.ts",
+    "reading-flow.ts",
     "plan.ts",
     "contract.ts",
     "navigation.ts",

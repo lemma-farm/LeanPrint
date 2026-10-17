@@ -44,7 +44,7 @@ def declaration (d : PlannedDeclaration) (instanceKey : String)
 caller supplies the build artifact; this Lean package has no JS build dep. -/
 def withRuntimeAsset (config : RenderConfig) (script : String) : RenderConfig :=
   { config with extraJsFiles := config.extraJsFiles.insert {
-      filename := "leanprint-runtime.js", defer := true,
+      filename := s!"leanprint-runtime-{hash script}.js", defer := true,
       contents := ⟨script⟩, sourceMap? := none } }
 
 end LeanPrintVerso.Interactive

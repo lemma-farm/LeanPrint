@@ -126,7 +126,12 @@ resolved safe link is emitted as a normal `href` for no-JavaScript navigation;
 `onActivate`, when supplied, takes control of the click. References without an
 `href` become focusable buttons when the host supplies an activation handler;
 Enter and Space activate them. Linked references retain native anchor keyboard
-behavior. `onPreview` handles hover and keyboard focus. `dispose()` reveals
+behavior. `onPreview` handles hover and keyboard focus. Its context adds
+`action` (`hover` or `focus`) and `references`, an innermost-first list of
+resolved `{target, element}` pairs. A reader can use the enclosing definition
+when a pointer rests over a bound argument such as the subscript in Ωₙ.
+Activation continues to select the exact innermost occurrence. The elements
+are live DOM anchors, supplied only during navigation; they are not plan data. `dispose()` reveals
 the original light-DOM fallback through a slot; an obsolete mount handle
 cannot dispose a newer mount.
 For a reference that contains another reference or a non-navigable group,

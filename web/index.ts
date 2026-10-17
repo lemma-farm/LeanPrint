@@ -9,4 +9,4 @@ export {decodePlan, validatePlan, PlanContractError, projectionRelationshipOf} f
 export type {RenderPlan, PlannedDeclaration, PlannedBlock, PlannedLogical,
   PlannedBinding, PlannedField, FieldPresentation, DeclarationIntroduction, ProjectionRelationship,
   Formula, FormulaPart, MathFragment, SourceSpan} from './contract.ts';
-export type {NavigationTarget, NavigationContext, NavigationBindings} from './navigation.ts';
+export type {NavigationTarget, NavigationContext, NavigationPreviewContext, NavigationBindings} from './navigation.ts';

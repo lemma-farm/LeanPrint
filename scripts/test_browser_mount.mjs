@@ -45,13 +45,20 @@ try {
       fragments: references ? [{kind: 'reference', target: {id: String(7 + i), declaration: 'Example.target'},
         children: [{kind: 'text', tex}]}] : []}})),
   }}]));
-  browser = await chromium.launch({headless: true, args: ['--no-sandbox']});
+  const compact = fixturePlan([{id: 'Example.nonnegative', displayBody: {
+    kind: 'scope', label: 'For every', bindings: [{id:'x', formula:{tex:'x \\in \\mathbb R'}}],
+    compactBody:true, body:{kind:'formula', expr:{tex:'x^2 \\geq 0', fragments:[
+      {kind:'reference', target:{id:'91',declaration:'Example.square'}, children:[
+        {kind:'reference',target:{id:'92',declaration:null,bindingId:'x'},children:[{kind:'text',tex:'x'}]},
+        {kind:'text',tex:'^2'}]}, {kind:'text',tex:' \\geq 0'}]}}
+  }}]);
+  browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE, args: ['--no-sandbox']});
   const page = await browser.newPage({viewport: {width: 900, height: 700}});
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(String(error)));
   await page.setContent('<div id="a"></div><div id="b"></div><div id="old"></div>');
   await page.addScriptTag({path: bundle});
-  const report = await page.evaluate(({plan, structure, conditions, relationship, attachedPlan}) => {
+  const report = await page.evaluate(({plan, structure, conditions, relationship, attachedPlan, compact}) => {
     let checks = 0;
     const check = (value, message) => { if (!value) throw new Error(message); checks++; };
     const runtime = window.LeanPrintRuntime;
@@ -174,18 +181,44 @@ try {
             `display formulas start at their content edge in a ${width}px host`);
         }
         if (width === 320) {
-          const long = formulas[1].querySelector('.math-with-fragments') ?? formulas[1];
-          check(long.scrollWidth > long.clientWidth, 'wide mathematics remains horizontally scrollable');
+          const long = formulas[1];
+          check(getComputedStyle(long).overflowX === 'auto', 'standalone formulas retain one overflow owner');
           long.scrollLeft = long.scrollWidth;
           const math = long.querySelector('.katex-html');
           const last = math.lastElementChild;
           check(last.getBoundingClientRect().right <= long.getBoundingClientRect().right + 2,
-            'the end of a wide formula is reachable by scrolling');
+            'the end of a wide formula is reachable after wrapping or scrolling');
         }
       }
       check(JSON.stringify(conditionPlan) === original, 'layout preserves the canonical mathematical packet');
       conditionsMount.dispose();
     }
+    conditionsContainer.style.width = '800px';
+    const compactEvents = [];
+    const compactMount = runtime.mountDeclaration(conditionsContainer,
+      {occurrenceId:'compact',revision:1,plan:compact}, {
+        onPreview:(target,context)=>compactEvents.push({target,context}),
+        onActivate:target=>compactEvents.push({activated:target})});
+    const compactRoot = compactMount.root;
+    const baseline = () => {const span=document.createElement('span');span.style.cssText='display:inline-block;width:0;height:0;vertical-align:baseline';return span;};
+    const labelBaseline=baseline(), formulaBaseline=baseline();
+    compactRoot.querySelector('.logic-word').after(labelBaseline);
+    compactRoot.querySelector('.formula .katex-html').append(formulaBaseline);
+    check(Math.abs(labelBaseline.getBoundingClientRect().top-formulaBaseline.getBoundingClientRect().top)<1,
+      'compact quantified sentences share one text/math baseline');
+    for(const wrapper of compactRoot.querySelectorAll('.logic-binders,.logic-body,.math-with-fragments'))
+      check(getComputedStyle(wrapper).overflowX === 'visible' && getComputedStyle(wrapper).overflowY === 'visible',
+        'logical and reference wrappers are not nested scroll viewports');
+    const argument = compactRoot.querySelector('[data-lean-ref="92"]');
+    argument.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));
+    const preview=compactEvents.at(-1);
+    check(preview.target.bindingId==='x' && preview.context.action==='hover', 'preview retains the precise local target');
+    check(preview.context.references.length===2 && preview.context.references[1].target.declaration==='Example.square',
+      'preview exposes the enclosing definition when hovering its argument');
+    check(preview.context.references[0].element===argument, 'preview supplies the actual DOM anchor');
+    argument.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    check(compactEvents.at(-1).activated.bindingId==='x', 'activation still selects the exact occurrence');
+    compactMount.dispose();
     conditionsContainer.style.removeProperty('width');
     const relationshipBefore = JSON.stringify(relationship);
     const relationEvents = [];
@@ -274,7 +307,7 @@ try {
     iframe.remove();
     a.dispose();
     return {checks, activationContexts: clicks.map(event => event.context)};
-  }, {plan, structure, conditions, relationship, attachedPlan});
+  }, {plan, structure, conditions, relationship, attachedPlan, compact});
   assert.deepEqual(pageErrors, []);
   process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
 } finally {
