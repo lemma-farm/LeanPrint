@@ -308,6 +308,20 @@ try {
     a.dispose();
     return {checks, activationContexts: clicks.map(event => event.context)};
   }, {plan, structure, conditions, relationship, attachedPlan, compact});
+  const subscript = fixturePlan([{id:'Example.subscript',displayBody:{kind:'formula',expr:{tex:'\\Omega_{d}',fragments:[
+    {kind:'reference',target:{id:'81',declaration:'Example.Space'},children:[{kind:'text',tex:'\\Omega_{'},
+      {kind:'reference',target:{id:'82',bindingId:'d'},children:[{kind:'text',tex:'d'}]}, {kind:'text',tex:'}'}]}]}}}]);
+  await page.evaluate(plan=>{
+    const host=document.createElement('div');host.id='hit-testing';document.body.append(host);
+    LeanPrintRuntime.mountLeanPrint(host,plan,{
+      onPreview:(_target,context)=>{window.hoverTargets=context.references.map(r=>r.target.declaration);},
+      onActivate:target=>{window.clickedBinding=target.bindingId;}});
+  },subscript);
+  const subscriptMarker=page.locator('#hit-testing [data-lean-ref="82"]');
+  await subscriptMarker.hover();
+  assert.deepEqual(await page.evaluate(()=>window.hoverTargets),[null,'Example.Space'], 'real pointer reaches the subscript through KaTeX sizing rows');
+  await subscriptMarker.click();
+  assert.equal(await page.evaluate(()=>window.clickedBinding),'d');
   assert.deepEqual(pageErrors, []);
   process.stdout.write(JSON.stringify({status: 'pass', ...report}) + '\n');
 } finally {

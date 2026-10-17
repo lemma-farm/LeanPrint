@@ -1,4 +1,4 @@
-import {READING_FLOW_CSS} from './reading-flow.ts';
+import {READING_FLOW_CSS, REFERENCE_HIT_CSS} from './reading-flow.ts';
 /** Pure HTML projection of a LeanPrint schema-3 plan.
  *
  * KaTeX is passed in by the caller so the same projection can run in a
@@ -363,4 +363,4 @@ const LOGICAL_PROSE_CSS = `.logic-word,.logic-continuation,.logic-group>.logic-l
 // KaTeX supplies unbreakable atoms with legal breaks between top-level
 // relations and binary operators. Permit those breaks in display formulas too;
 // never split a fraction, script or fenced subexpression by CSS guessing.
-const FORMULA_REFLOW_CSS = READING_FLOW_CSS + `.formula .katex-base.leanprint-wrap{display:inline;white-space:normal}.formula .katex-display>.katex{white-space:normal}.formula .katex-display>.katex>.katex-html{white-space:normal;text-wrap:pretty}.formula .katex-display .katex-base{margin-block:.18em}.logic-binders>.katex-display{display:inline-block;vertical-align:baseline;margin:.1em 0}.logic-binders>.math-with-fragments{vertical-align:baseline}.logic-binders .katex-display{margin:.1em 0}.scope-separator{margin-left:.05em}`;
+const FORMULA_REFLOW_CSS = READING_FLOW_CSS + REFERENCE_HIT_CSS + `.formula .katex-base.leanprint-wrap{display:inline;white-space:normal}.formula .katex-display>.katex{white-space:normal}.formula .katex-display>.katex>.katex-html{white-space:normal;text-wrap:pretty}.formula .katex-display .katex-base{margin-block:.18em}.logic-binders>.katex-display{display:inline-block;vertical-align:baseline;margin:.1em 0}.logic-binders>.math-with-fragments{vertical-align:baseline}.logic-binders .katex-display{margin:.1em 0}.scope-separator{margin-left:.05em}`;

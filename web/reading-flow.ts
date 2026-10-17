@@ -14,3 +14,10 @@ export const READING_FLOW_CSS = `
 .logic-scope.compact-body>.logic-body>.formula .katex-display>.katex{display:inline;margin:0;white-space:normal}
 .logic-scope.compact-body>.logic-body>.formula .katex-html{display:inline;white-space:normal}
 `;
+
+/** KaTeX's empty vertical-list rows can overlap a rendered subscript. They
+ * position glyphs but must not intercept pointer hits intended for those glyphs. */
+export const REFERENCE_HIT_CSS = `
+.katex-html .vlist{pointer-events:none}
+.katex-html .vlist>span>:not(.pstrut){pointer-events:auto}
+`;
