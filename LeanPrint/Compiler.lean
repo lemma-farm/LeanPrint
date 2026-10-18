@@ -230,6 +230,7 @@ def compileSourceDocument (contexts : Array PresentationContext) (title : String
     itemCount := authored.size
     let sources := sourceEntries.getState context.environment
     for source in sources.extract sourceCount sources.size do
+      if source.kind == "notation" && source.rendersTransparently then continue
       unless explicit.contains source.declarationName || callbacks.contains source.declarationName do
         items := items.push (context, .inl source)
     sourceCount := sources.size

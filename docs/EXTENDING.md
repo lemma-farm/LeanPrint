@@ -62,7 +62,26 @@ conjunction. Partial applications stay unexpanded. The declaration's own
 signature remains symbolic, and an explicit expansion takes precedence over
 shorthand notation in uses. Original source and expansion origin remain evidence.
 
-For native Lean notation, import `LeanPrint.Notation` and attach `renders_as`:
+For native Lean notation, import `LeanPrint.Notation`. When the notation only
+makes Lean convenient to write, attach `renders_transparently`:
+
+```lean
+@[tex_notation r"E(@u@,@r@)"]
+def energy (u r : Nat) : Nat := u * r
+
+@[renders_transparently]
+local notation "𝓔" => energy
+```
+
+This introduces no display rule: expressions using `𝓔` render through the
+existing presentation of `energy`, including its arguments. It does not unfold
+the definition at every use. The whole-file mathematical document includes the
+definition but no separate numbered notation command. Exact notation source
+remains available in reference exports and explicit source-command requests.
+The same annotation works on composite notation and native infix/prefix/postfix
+commands; Lean still controls elaboration, precedence and scope.
+
+Use `renders_as` when introducing an actual display spelling:
 
 ```lean
 @[renders_as r"\ensuremath{\mathbb N}"]
@@ -70,6 +89,13 @@ local notation "NatDisplay" => Nat
 ```
 
 Templates with operands use `#1`, `#2`, etc. in notation operand order, not expanded constant argument order. Each operand must occur. `(priority := n)` controls matching priority (default 1000); larger values win, and the most recently activated rule wins ties. The registry is scoped. The RHS is elaborated to a typed pattern, and each attempted match uses isolated metavariable state. Equivalent expressions can match the notation even when the author used another spelling: typed matching is not source-spelling recovery.
+
+`renders_as` and `renders_transparently` are mutually exclusive. Unannotated
+notation keeps its existing behavior; transparency is an explicit author choice.
+When introducing a new mathematical shorthand, include its defining mathematics
+in the exposition. `renders_as` currently registers the display rule and retains
+the source command; it does not automatically synthesize a mathematical notation
+introduction.
 
 For custom low-level rules, the inherited machinery exposes `LeanTeX.latexPP` and the LeanTeX rule syntax. `LeanPrint.textOf` returns compositional `LeanTeX.Tex`; use `atomTex`/`rowTex` and typed concatenation to preserve references and fallback evidence. Projecting an operand through `.plain` before composing output destroys that evidence. Flat `atom`/`row` remain suitable for newly authored literal TeX. The current exporter converts typed `Tex` directly into `MathFragment`; the legacy marker decoder is only a historical ingress adapter. The central printer retains noncompatible hidden dictionaries as typed generated-source qualifiers after dispatch, including prefix paths. Profiles that turn a concrete carrier operation into familiar notation must check a typed canonical witness rather than treating current instance synthesis or import provenance as proof of compatibility. The Real/Complex norm and Real scalar inner-product rules illustrate this distinction. Keep general mathematics in its profile and paper names outside generic extraction. Inspect existing profile rules and their negative tests before registering a new one.
 

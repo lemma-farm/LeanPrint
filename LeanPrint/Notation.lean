@@ -138,6 +138,7 @@ def nativeNotationPrinter : LatexPrinter := fun e => do
   failure
 
 syntax (name := renders_as) "renders_as " str (" (" &"priority" " := " num ")")? : attr
+syntax (name := renders_transparently) "renders_transparently" : attr
 
 /-- The annotation uses Lean's normal notation parser. Other attributes and
 all notation options are forwarded to Lean's own elaborator unchanged. -/
@@ -146,22 +147,31 @@ all notation options are forwarded to Lean's own elaborator unchanged. -/
       notation $[: $prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $items* => $rhs) => do
     let attrs := attrs?.map (·.getElems) |>.getD #[]
     let mut format : Option String := none
+    let mut transparent := false
     let mut renderPriority := 1000
     let mut rest : TSyntaxArray ``Parser.Term.attrInstance := #[]
     for attr in attrs do
       match attr with
+      | `(Parser.Term.attrInstance| renders_transparently) =>
+        if transparent then throwError "Duplicate renders_transparently annotation"
+        transparent := true
       | `(Parser.Term.attrInstance| renders_as $value:str $[(priority := $priority:num)]?) =>
         if format.isSome then throwError "Duplicate renders_as annotation"
         format := some value.getString
         renderPriority := priority.map (·.getNat) |>.getD 1000
       | _ => rest := rest.push ⟨attr⟩
+    if transparent && format.isSome then
+      throwError "renders_transparently cannot be combined with renders_as"
+    let original ← `($[$doc?:docComment]? @[$rest,*] $attrKind:attrKind
+      notation $[: $prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $items* => $rhs)
     let label := String.intercalate " " <| items.toList.map fun item =>
       if item.raw.getKind == ``Parser.Command.identPrec then item.raw[0].getId.simpMacroScopes.toString
       else item.raw.isStrLit?.getD (item.raw.reprint.getD "")
     let some template := format | do
-      Lean.Elab.Command.elabNotation stx
+      Lean.Elab.Command.elabNotation (if transparent then original else stx)
       captureSource (stx.setArg 0 mkNullNode) "notation" .anonymous
         (doc?.map (·.getDocString) |>.getD "") "" label
+        (rendersTransparently := transparent)
       return
     let vars := items.filterMap fun item =>
       if item.raw.getKind == ``Parser.Command.identPrec then some item.raw[0].getId else none
@@ -225,8 +235,6 @@ all notation options are forwarded to Lean's own elaborator unchanged. -/
         pure (if typed.kind == rule.kind && typed.pattern == rule.pattern then none else some typed)
       catch _ => pure none
     -- Preserve Lean's original macro, unexpander, parsing, and elaboration behavior.
-    let original ← `($[$doc?:docComment]? @[$rest,*] $attrKind:attrKind
-      notation $[: $prec?]? $[(name := $name?)]? $[(priority := $prio?)]? $items* => $rhs)
     Lean.Elab.Command.elabNotation original
     let names ← vars.mapM fun n => liftCoreM (previewName n.eraseMacroScopes)
     let mut preview := ""

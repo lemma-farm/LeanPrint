@@ -21,6 +21,9 @@ structure SourceEntry where
   doc : String := ""
   writtenAs : String := ""
   label : String := ""
+  /-- The author marked this notation as Lean syntax only. Automatic document
+  inventories omit it; its exact source remains available to explicit hosts. -/
+  rendersTransparently : Bool := false
   deriving Inhabited
 
 def SourceEntry.declarationName (entry : SourceEntry) : Name :=
@@ -50,7 +53,7 @@ def sourceEntryAt? (env : Environment) (file : String) (startByte : Nat) : Optio
 
 def captureSource (stx : Syntax) (kind : String) (name : Name := .anonymous)
     (doc := "") (writtenAs := "") (label := "")
-    (generatedName : Name := .anonymous) : CommandElabM Unit := do
+    (generatedName : Name := .anonymous) (rendersTransparently : Bool := false) : CommandElabM Unit := do
   -- Lean expands infix/prefix/postfix into notation before elaboration. Recover
   -- the author's command from the native expansion stack, not synthetic tokens.
   let stx := (← read).macroStack.foldl (fun current expansion =>
@@ -67,7 +70,7 @@ def captureSource (stx : Syntax) (kind : String) (name : Name := .anonymous)
   let file ← getFileName
   let module := (← getEnv).mainModule.toString
   let entry : SourceEntry := {
-    kind, name, generatedName, module, file, source, doc, writtenAs, label
+    kind, name, generatedName, module, file, source, doc, writtenAs, label, rendersTransparently
     line := (map.toPosition range.start).line
     endLine := (map.toPosition range.stop).line
     offset := range.start.byteIdx

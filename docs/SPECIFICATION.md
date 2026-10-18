@@ -92,6 +92,14 @@ A declaration records its kind, owner, displayed title/name, parameters, body/st
 
 Selection-time scoped notation and active instances remain attached to an occurrence. A complete paper may additionally use a separately captured final global annotation/view context, which the host can reuse for singleton and batch rendering. An incremental host's captured context is immutable until that host explicitly replaces it. Authored notes and convention explanations are document blocks, never inferred mathematical declarations.
 
+Source commands and mathematical document items are separate inventories.
+`@[renders_transparently]` marks native Lean notation used only for convenient
+source syntax: it adds no display rule and no standalone mathematical item.
+Its elaborated uses retain the existing expression presentation; its exact
+source remains in reference exports and explicit source requests. The marker
+and `renders_as` are mutually exclusive. Unmarked notation is not silently
+reclassified, and mathematical definitions are never suppressed by this rule.
+
 ### Serialization and validation
 
 Every exported artifact has an explicit schema version. Consumers reject unsupported versions and malformed required structure with a diagnostic. Validation checks uniqueness/referential integrity, in-scope binder use where represented, source-range validity, selected-entry coverage and completeness. JSON object ordering is not a semantic input. Deterministic serialization makes cache keys and review diffs meaningful.

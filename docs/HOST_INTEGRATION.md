@@ -88,6 +88,17 @@ let result ← LeanPrint.Compiler.compileSourceEntry source "editor/command-42"
 `SourceEntry.declarationName` is the kernel identity, including generated
 instance names. `SourceEntry.name` keeps the historical authored-name identity.
 
+`SourceEntry.rendersTransparently` records an explicit
+`@[renders_transparently]` notation annotation. Such a command remains available
+for source inspection, but introduces no separate mathematical document item or
+display rule. A host composing a mathematical view command by command should
+omit notation entries with this flag before calling `compileSourceEntry`.
+Expressions using the notation still compile normally in their captured Lean
+context, with existing mathematical notation and references preserved. Do not
+filter by source text or hide the definitions those expressions refer to.
+An explicit `compileSourceEntry` request continues to return the literal source
+entry, including for a transparent notation; it is the source-inspection API.
+
 The lookup uses the captured `SourceEntry.offset`; doc comments are retained
 separately, so their start is not necessarily the captured source's start.
 `compileSourceEntry` recognizes registered `Coe`/`CoeOut` instances whose map is
@@ -102,7 +113,8 @@ For a whole source file, call `Compiler.compileSourceDocument contexts title`
 in `CommandElabM`, passing `PresentationContext` values captured after successive
 commands. It preserves authored curation, sections, notes and notation snapshots;
 otherwise it includes local source declarations, excluding registered LeanPrint
-presentation callbacks from automatic selection. Explicit selections remain
+presentation callbacks and explicitly transparent notation commands from
+automatic selection. Explicit selections remain
 authoritative. Unsupported presentations
 retain literal Lean source and diagnostics. The PDF CLI uses this same API.
 Hosts keep ownership of frontend execution, scheduling and file IO.
