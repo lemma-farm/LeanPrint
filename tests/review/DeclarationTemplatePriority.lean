@@ -67,6 +67,23 @@ end
   contains r"0\text{-dimensional Euclidean space over }\mathbb R"
 #template_display (EuclideanSpace ℂ (Fin 2))
   contains r"2\text{-dimensional Euclidean space over }\mathbb C"
+#template_display (fun ι : Type => EuclideanSpace ℝ ι)
+  contains r"\text{Euclidean space over }\mathbb R\text{ indexed by }\iota"
+#template_display (EuclideanSpace ℝ ℕ)
+  contains r"\text{Euclidean space over }\mathbb R\text{ indexed by }\mathbb{N}"
+
+@[tex_notation r"E_{@ι@}"]
+def IndexedSpace (ι : Type) := EuclideanSpace ℝ ι
+
+run_cmd liftTermElabM do
+  let info ← getConstInfoDefn ``IndexedSpace
+  let (definition, _) ← ((LeanPrint.definitionBody (mkConst ``IndexedSpace) info.value).run {}).run {}
+  let .ok lhs := definition.getObjValAs? String "lhs" | throwError "Missing indexed alias lhs"
+  let .ok body := definition.getObjVal? "body" | throwError "Missing indexed alias body"
+  let .ok rhs := body.getObjValAs? String "tex" | throwError "Missing indexed alias RHS"
+  unless lhs == "E_{\\iota}" &&
+      rhs == "\\text{Euclidean space over }\\mathbb R\\text{ indexed by }\\iota" do
+    throwError "The indexed alias leaked its implementation: {lhs} := {rhs}"
 
 run_cmd liftTermElabM do
   let info ← getConstInfoDefn ``Space

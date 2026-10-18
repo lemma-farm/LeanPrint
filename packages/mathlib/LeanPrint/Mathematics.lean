@@ -626,9 +626,11 @@ def_latex_binop And " \\wedge " 35 .right
   let .const n _ := f | failure
   match n with
   | ``EuclideanSpace =>
+    guard ((← lookup n).isNone)
     let #[scalar, ix] ← explicitArgs raw ks | failure
-    let some fs := cargs? ix ``Fin | failure
-    return rowTex tex!"{← textOf fs[0]!}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
+    if let some #[dimension] := cargs? ix ``Fin then
+      return rowTex tex!"{← textOf dimension}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
+    return rowTex tex!"\\text\{Euclidean space over }{← textOf scalar}\\text\{ indexed by }{← textOf ix}"
   | ``SchwartzMap =>
     let #[x, y] ← explicitArgs raw ks | failure
     return applied (atom "\\mathcal S")
@@ -1541,7 +1543,7 @@ private def positiveRealBinderPresentation? (e : Expr) :
   unless ← matchesCanonicalInstance args[2]! (mkConst ``canonicalRealZero) do return none
   if (← lookup (e.getAppFn.constName?.getD .anonymous)).isSome ||
       (← hasMatchingNotation e) then return none
-  return some { binder := id, replacement := some tex!"{← textOf args[3]!}\\in \\mathbb R_\{>0}" }
+  return some { binder := id, replacement := some tex!"{← textOf args[3]!}\\in {← textOf args[0]!}_\{>0}" }
 
 @[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := fun e => do
   if let some id ← membershipBinder? e then return some { binder := id }

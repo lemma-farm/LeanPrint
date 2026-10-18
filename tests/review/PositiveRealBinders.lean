@@ -16,7 +16,7 @@ def customOrder (x : ℝ) (order : LT ℝ) (_h : @LT.lt ℝ order 0 x) : Prop :=
 theorem positiveWitness : ∃ lower upper : ℝ, 0 < lower ∧ lower = upper := by
   exact ⟨1, 1, zero_lt_one, rfl⟩
 
-private def check (name : Name) (recognized : Bool) : TermElabM Unit := do
+private def check (name : Name) (recognized : Bool) (domain : String := "\\mathbb R") : TermElabM Unit := do
   forallTelescope (← getConstInfo name).type fun xs _ => do
     let condition ← inferType xs.back!
     let (presentation, _) ← ((MathPresentation.mathematicalRestrictionBinder condition).run {}).run {}
@@ -26,7 +26,7 @@ private def check (name : Name) (recognized : Bool) : TermElabM Unit := do
       unless presentation.binder == xs[0]!.fvarId! do
         throwError "Positive-real abbreviation changed its variable in {name}"
       let shown := (presentation.replacement.map (·.plain)).getD ""
-      unless shown.contains "\\mathbb R_{>0}" do
+      unless shown.contains (domain ++ "_{>0}") do
         throwError "Positive-real abbreviation omitted its real domain in {name}"
 
 run_elab do
@@ -41,5 +41,12 @@ run_elab do
     throwError "Positive witness lost its domain or the second real witness"
   unless !bindings[0]!.originalBinding.sources.isEmpty do
     throwError "Positive-real abbreviation omitted the original comparison evidence"
+
+section
+attribute [local tex_name "K"] Real
+run_elab check ``positive true "K"
+end
+
+run_elab check ``positive true
 
 end PositiveRealBinders
