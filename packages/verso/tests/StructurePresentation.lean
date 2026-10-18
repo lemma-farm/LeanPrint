@@ -16,11 +16,13 @@ def main : IO Unit := do
       !tex.contains "Inherited fields" && !tex.contains "PrintInheritance" &&
       !tex.contains "unknown_condition" do
     throw <| IO.userError "Parent reference repeated inherited fields or lost its own fields"
-  unless tex.contains "\\PrintLogicRow{Extends}{\\(Parent\\)\\allowbreak\\enspace \\PrintLogicLabel{with old fields}\\enspace \\((x)\\)}" &&
+  unless tex.contains "\\PrintRow{Extends}{\\(Parent\\)}" &&
+      tex.contains "\\PrintLogicRow{with old fields}{\\((x)\\)}" &&
       tex.contains "\\PrintLogicRow{New fields}{}" &&
-      !tex.contains "\\PrintRow{Extends}" && !tex.contains "\\PrintRow{with old fields}" &&
+      !tex.contains "\\PrintWithMarginLabel{New fields}{" &&
+      !tex.contains "\\PrintLogicRow{Extends}" && !tex.contains "\\PrintRow{with old fields}" &&
       !tex.contains "\\PrintInheritedLabel" do
-    throw <| IO.userError "Parent summary and field labels must use ordinary body prose"
+    throw <| IO.userError "Old and new field introductions must remain in the mathematical prose"
   let paths := rendered.trace.filterMap fun event => (event.getObjValAs? String "path").toOption
   unless paths.contains "block/0/declaration/parent/0/type" &&
       paths.contains "block/0/declaration/parent/0/components" &&
@@ -34,4 +36,21 @@ def main : IO Unit := do
   unless generic.any (fun
       | .para #[.text "extra: A condition added by the child."] => true | _ => false) do
     throw <| IO.userError "Generic Verso lost the ordinary field name/description introduction"
+  let receiverJson ← IO.ofExcept <| Json.parse
+    (← IO.FS.readFile "tests/contract/valid-v6-parent-receiver.json")
+  let receiverPlan ← IO.ofExcept <| decodePlan receiverJson
+  let receiverRendered ← IO.ofExcept <| LeanPrintVerso.TeXBody.renderWithTrace receiverPlan
+  unless receiverRendered.asString.contains "\\PrintRow{Extends}{\\(Parent\\)\\enspace \\PrintLogicLabel{as}\\enspace \\(data\\)" &&
+      receiverRendered.trace.any (fun event =>
+        (event.getObjValAs? String "path").toOption == some "block/0/declaration/parent/0/receiver" &&
+        (event.getObjValAs? String "tex").toOption == some "data") do
+    throw <| IO.userError "Native Verso lost the authored parent receiver or its formula trace"
+  let receiverGeneric := LeanPrintVerso.Generic.declarationBlocksWith
+    (g := Verso.Genre.Manual) (fun f => .text f.tex) (fun f => .para #[.text f.tex])
+    (receiverPlan.blocks.flatMap PlannedBlock.declarations)[0]!
+  unless receiverGeneric.any (fun
+      | .para inlines => inlines.any (fun | .text " as " => true | _ => false) &&
+        inlines.any (fun | .text "data" => true | _ => false)
+      | _ => false) do
+    throw <| IO.userError "Generic Verso lost the authored parent receiver"
   IO.println "Native parent references: plain parent summary, own fields and selected trace pass"

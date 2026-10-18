@@ -42,6 +42,6 @@ set_option LeanPrint.showScalarTypes false in
 
 -- Non-scalar type information is retained under the scalar-only policy.
 set_option LeanPrint.showScalarTypes false in
-#scalar_display ((0 : Fin 5)) equals r"{0}_{([5])}"
+#scalar_display ((0 : Fin 5)) equals r"{0}_{(\{0,\ldots,4\})}"
 
 end TheoremPresentation

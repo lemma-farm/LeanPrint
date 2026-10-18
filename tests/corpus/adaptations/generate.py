@@ -22,6 +22,7 @@ PINS = {
     "tests/AnalysisRelations.lean": "45c1a932b6bdab155e90155a3f0b6dfe2efd78ce3e5adbbfbb810a3656f9cf46",
     "tests/ClassicalAnalysis.lean": "9d475c067dd330a292c4aeb5cbc8574aeacd553c12e91ccced302375d0350b48",
     "tests/ExplicitTypes.lean": "3ad6072dcb8d3f7b4f75c1d49df70badf48c0a07e454a2c003de764ea18200e5",
+    "tests/FiniteAverages.lean": "5d3af7bd61ef038ac4422c9408b7a5a564a80ed9fcee2df3c333a48f22c364d1",
     "tests/FormulaGrouping.lean": "0cf0533d8cbd1866de79070f73e8e88b75c9c70739c86e140c7a503a13cfc90b",
     "tests/LinearConstructions.lean": "a072a9ba21232337321e73ebcf0dac256958cd1db3baf0e731b5c6bc9145dfc7",
     "tests/Renderer.lean": "d782acc4430693acad612efe58db93cb40308339da510a55722ef69ab6154ac3",
@@ -30,6 +31,8 @@ PINS = {
     "tests/SpaceHierarchy.lean": "6e5ddecb06b04480c01e48af0f08f4de29a26f269ad39bac4df36ff3645c4f25",
     "tests/TemplateGrouping.lean": "0688d0a1095a501a591016d6f4c91fe70bba0ef375ec8eb45df9143626aa345b",
     "tests/BasicStructures.lean": "056c3d8f68bee7b912a29dc25683a6976704e8e9a35b168a199af9f64a84b70c",
+    "tests/ReusableNotation.lean": "baa55d46ef611ca03646032a59354f289e02bacc2cb604201e4fe484ee529237",
+    "tests/NaturalPresentation.lean": "c24b90fc3397311f5e986551a800b556b3df5157c1cd53f0a1f1467b390d196b",
 }
 
 # New typed ingress/output shapes replace only the archived assertion boundary.
@@ -63,6 +66,8 @@ MANUAL = {
          "keep the hidden case split explicit in the registered first-use explanation"),
     ],
     "tests/BasicStructures.lean": [
+        (90, r'\text{a proposition}', r'\text{Propositions}',
+         "name Prop as the collection in type expressions while preserving individual binder prose"),
         (114, 'Pi.single i (1 : ℝ) j', 'Pi.single (M := fun _ : Fin 4 => ℝ) i (1 : ℝ) j',
          "name the current Mathlib family explicitly; kernel-equivalent to the old codomain adapter and preserves j=i"),
         (120, '#basic (ℝ →ᵇ ℝ)', 'open scoped BoundedContinuousFunction\n#basic (ℝ →ᵇ ℝ)',
@@ -73,6 +78,12 @@ MANUAL = {
          "typed visible fallback for an unregistered constant"),
     ],
     "tests/Renderer.lean": [
+        (64, '[N]', r'\\{0,\\ldots,N - 1\\}',
+         "use the requested explicit zero-based finite ordinal instead of an undeclared abbreviation"),
+        (65, '[0]', r'\\varnothing',
+         "the zero finite ordinal is empty"),
+        (67, '[N + 1]', r'\\{0,\\ldots,(N + 1) - 1\\}',
+         "group the compound cardinal before the integer enumeration endpoint subtraction"),
         (127, r'2 \\cdot 3 + 7', r'2 \\cdot\\allowbreak\\; 3 + 7',
          "retain the same multiplication with the reviewed physical break opportunity"),
         (215, 'contains "\\\\PrintUnsupported"', 'contains "\\\\LeanCode{LinearMap.trace"',
@@ -85,6 +96,16 @@ MANUAL = {
         (223, 'attribute [tex_name "w"] Parcel.value',
          'attribute [tex_name "w"] Parcel.value\nattribute [tex "An extensible record"] Parcel',
          "select Parcel after its projection annotation without changing the structure"),
+    ],
+    "tests/FiniteAverages.lean": [
+        (30, r'i\\in [7]', r'i\\in \\{0,\\ldots,6\\}',
+         "use the explicit zero-based ordinal as the averaging domain"),
+        (50, r'[3^{k}]^{d}', r'\\{0,\\ldots,3^{k} - 1\\}^{d}',
+         "use the explicit coordinate range in the finite Cartesian power"),
+        (52, r'[7]^{2}', r'\\{0,\\ldots,6\\}^{2}',
+         "use the explicit seven-element coordinate range in the finite Cartesian power"),
+        (55, r'[0]^{0}', r'\\varnothing^{0}',
+         "retain the zero-fold power of the empty coordinate range"),
     ],
     "tests/SpaceHierarchy.lean": [
         (77, 'groups.toList.map (·.tex)', 'groups.toList.map (·.tex.plain)',
@@ -101,10 +122,19 @@ MANUAL = {
       (((gapBindings[1]!.getObjValAs? String "bindingTex").toOption.getD "").splitOn "real normed vector space").length == 1 do
     throwError "Dependent gap lost ordered E/x bindings or falsely consolidated a space: {gapTree}"''',
          "the callback only consolidates spaces; the public logical export retains E then x across the dependency gap"),
-        (93, 'complex inner product space', 'complex inner-product space',
-         "match the reviewed grammatical label while preserving complex scalar and inner-product structure"),
-        (96, 'real inner product space', 'real inner-product space',
-         "match the reviewed grammatical label while preserving real scalar and inner-product structure"),
+    ],
+    "tests/ReusableNotation.lean": [
+        (34, r'i\\in [2]', r'i\\in \\{0,\\ldots,1\\}',
+         "retain the two explicit zero-based row indices of the finite matrix"),
+        (35, r'j\\in [3]', r'j\\in \\{0,\\ldots,2\\}',
+         "retain the three explicit zero-based column indices of the finite matrix"),
+    ],
+    "tests/NaturalPresentation.lean": [
+        (1, 'import LeanPrint.AnalysisPresentation',
+         'import LeanPrint.AnalysisPresentation\nimport LeanPrint.Compiler',
+         "check presentation wording at the actual shared compiler/planner boundary"),
+        (28, 'contains "The following hold"', 'contains "the following hold"',
+         "assert the exact lowercase continuation authored by the shared scope planner"),
     ],
     "tests/TemplateGrouping.lean": [
         (25, r'\\exp(x \\cdot y)', r'\\exp(x \\cdot\\allowbreak\\; y)',
@@ -113,6 +143,27 @@ MANUAL = {
 }
 
 MANUAL_BLOCKS = {
+    "tests/NaturalPresentation.lean": [
+        (13, r'''    return (LeanPrint.Document.logicalTree j).compress
+''', r'''    let type := j.setObjVal! "logical" (LeanPrint.Document.logicalTree j)
+    -- This synthetic transport contains the exact exported test expression.
+    -- Grammar belongs to the shared plan; source binder evidence stays in j.
+    let declaration := Json.mkObj [
+      ("name", toJson "NaturalPresentation.expression"), ("title", toJson "Expression wording"),
+      ("kind", toJson "theorem"), ("section", toJson ""), ("doc", toJson ""),
+      ("leanType", toJson ""), ("hasSorry", toJson false), ("newPage", toJson false),
+      ("htmlMacros", Json.null), ("type", type)]
+    let raw := Json.mkObj [
+      ("schema", toJson (2 : Nat)), ("mode", toJson "pretty"), ("title", toJson "Wording test"),
+      ("preamble", toJson ""), ("glyphs", Json.null), ("declarations", toJson #[declaration])]
+    let compiled ← match LeanPrint.Compiler.compileLegacyDocument raw with
+      | .ok compiled => pure compiled
+      | .error error => throwError "Expression planning failed: {error}"
+    let some planned := compiled.declarations[0]?
+      | throwError "Expression planning lost the test declaration"
+    return planned.displayBody.toJson.compress
+''', "retain every wording assertion while checking the canonical shared presentation plan"),
+    ],
     "tests/QuantifiedBounds.lean": [
         (73, r'''  let p := (bindings[0]!.getObjVal? "type").toOption.getD Json.null
   let logical := (p.getObjVal? "logical").toOption.getD Json.null

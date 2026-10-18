@@ -106,6 +106,17 @@ The `avg` binder denotes the normalized integral with respect to its measure. -/
       return ← nonAmbientOperation "\\operatorname{dist}" #[x, y]
     return applied (atom "\\operatorname{dist}")
       (LatexData.intercalate "," #[← latexPP x, ← latexPP y])
+  | ``EDist.edist, #[x, y] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "d_{\\mathrm{ext}}" #[x, y]
+    return applied (atom "d_{\\mathrm{ext}}")
+      (LatexData.intercalate "," #[← latexPP x, ← latexPP y])
+  | ``Metric.ediam, #[s] =>
+    let nonAmbient ← nonAmbientPresentationInstances raw ks
+    if !nonAmbient.isEmpty then
+      return ← nonAmbientOperation "\\operatorname{diam}" #[s]
+    return applied (atom "\\operatorname{diam}") (← latexPP s)
   | ``iteratedFDeriv, #[scalar, order, g] =>
     let op := ((atom "D").sub (← latexPP scalar)).sup (← latexPP order)
     return applied op (← latexPP g)

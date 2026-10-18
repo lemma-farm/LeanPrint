@@ -222,10 +222,14 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
   | "scope" =>
     let label ← requiredString j "label" path
     let assumptions ← requiredBool j "assumptions" path
-    let kind := if assumptions then ScopeKind.assumption
-      else if label == "For every" then .universal
-      else if label == "There exists" || label == "There exist" then .existential
-      else .custom
+    let kind ← match optional j "scopeKind" with
+      | some value => fromJson? (α := ScopeKind) value
+      | none => pure <| if assumptions then ScopeKind.assumption
+        else if label == "For every" then .universal
+        else if label == "There exists" || label == "There exist" then .existential
+        else .custom
+    unless (kind == .assumption) == assumptions do
+      fail path "scope kind disagrees with assumption boundary"
     let continuation := (← optionalString j "continuation" path).getD ""
     let rawBindings ← requiredArray j "bindings" path
     let rawBindings := rawBindings.map (archivedScopeBinding assumptions)
@@ -234,7 +238,9 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
     else rawBindings
     let bs ← bindings (toJson rawBindings) declaration s!"{path}.bindings"
     let body ← logical (← member j "body" path) declaration s!"{path}.body"
-    let header : ScopeHeader := {kind, label, continuation, inferContinuation := false}
+    let header : ScopeHeader := {
+      kind, label, continuation
+      inferContinuation := (optional j "scopeKind").isSome }
     if assumptions then
       let premiseInputs ← match optional j "premises" with
         | some value => array value s!"{path}.premises"
@@ -306,8 +312,11 @@ private def parent (j : Json) (declaration path : String) : Except String Parent
     | some value => if value.isEmpty then pure none else
         pure (some (← formula (toJson value) declaration s!"{path}.componentsTex"))
     | none => pure none
+  let receiver ← match optional j "receiver" with
+    | none | some .null => pure none
+    | some value => pure (some (← formula value declaration s!"{path}.receiver"))
   let fs ← fields (← member j "fields" path) declaration s!"{path}.fields" true
-  return { name, type, components, fields := fs }
+  return { name, type, components, receiver, fields := fs }
 
 private def parents (j : Json) (declaration path : String) : Except String (Array Parent) := do
   let values ← array j path
@@ -348,7 +357,8 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
     let d ← member j "definition" path
     context ← bindings (← member d "parameters" s!"{path}.definition") id s!"{path}.definition.parameters"
     let lhs ← formula (← member d "lhs" s!"{path}.definition") id s!"{path}.definition.lhs"
-    signature := some lhs
+    -- Old exports did not distinguish authored notation from a generated name.
+    if (← optionalBool j "hasNotation" path).getD true then signature := some lhs
     let value ← member d "body" s!"{path}.definition"
     body ← expressionLogical value id s!"{path}.definition.body"
     let presentation ← match optional d "presentation" with
@@ -376,7 +386,8 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
     if let some value := optional j "fieldPresentation" then
       fieldPresentation ← fields value id s!"{path}.fieldPresentation"
     let lhs ← formula (← member j "lhs" path) id s!"{path}.lhs"
-    signature := some lhs
+    -- Old exports did not distinguish authored notation from a generated name.
+    if (← optionalBool j "hasNotation" path).getD true then signature := some lhs
     body := .formula lhs
   | .literal => fail path "literal declarations belong to reference ingress"
   let result : Core.Declaration := {
@@ -478,7 +489,7 @@ private def declarationUses (decl : Core.Declaration) (trigger : String) : Bool 
     | none => logicalUses decl.body trigger || decl.signature.any (formulaUses · trigger)
   let fields := decl.fieldPresentation ++ decl.fields
   context || body || fields.any (fun f => formulaUses f.binding trigger || logicalUses f.type trigger) ||
-    decl.parents.any (fun p => formulaUses p.type trigger || p.fields.any
+    decl.parents.any (fun p => formulaUses p.type trigger || p.receiver.any (formulaUses · trigger) || p.fields.any
       (fun f => formulaUses f.binding trigger || logicalUses f.type trigger))
 
 /-- An authored note can occur before the first declaration or after the last.

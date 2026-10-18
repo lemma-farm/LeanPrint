@@ -112,7 +112,7 @@ structure Binding where
   deriving Inhabited, ToJson, FromJson
 
 inductive ScopeKind where
-  | universal | existential | assumption | custom
+  | universal | existential | comprehension | assumption | custom
   deriving Inhabited, BEq, ToJson, FromJson
 
 structure ScopeHeader where
@@ -155,8 +155,19 @@ structure Parent where
   name : String
   type : Formula
   components : Option Formula := none
+  /-- Authored alias for the actual inherited constructor-field receiver. -/
+  receiver : Option Formula := none
   fields : Array Field := #[]
-  deriving Inhabited, ToJson, FromJson
+  deriving Inhabited, FromJson
+
+/-- Optional receiver aliases first appeared in contract 6. Omitting an absent
+alias preserves the exact evidence shape of earlier contracts. -/
+def Parent.toJson (parent : Parent) : Json := Json.mkObj ([
+  ("name", Lean.toJson parent.name), ("type", Lean.toJson parent.type),
+  ("components", Lean.toJson parent.components), ("fields", Lean.toJson parent.fields)] ++
+  parent.receiver.toList.map (fun receiver => ("receiver", Lean.toJson receiver)))
+
+instance : ToJson Parent := ⟨Parent.toJson⟩
 
 inductive DeclarationKind where
   | theorem | definition | structure | literal
@@ -213,8 +224,9 @@ structure Declaration where
   htmlMacros : Json := Json.mkObj []
   context : Array Binding := #[]
   body : Logical
-  /-- Optional declaration metadata. The default definition introduction uses
-  `Definition.lhs`; this separate signature remains available as evidence. -/
+  /-- Opts into a notation row when present. A definition's row uses
+  `Definition.lhs`; a distinct signature remains evidence. Absence never hides
+  the declaration's mathematical body. -/
   signature : Option Formula := none
   definition : Option Definition := none
   relationship : Option ProjectionRelationship := none

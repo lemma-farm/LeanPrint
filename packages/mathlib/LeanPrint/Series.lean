@@ -75,7 +75,7 @@ private def variationalObjective (e : Expr) : LatexPrinterM Tex := do
         let exponent ← textOf args.back!
         return "\\left(\\begin{aligned}&" ++ left ++ "\\\\&{}+" ++ right ++
           "\\end{aligned}\\right)^{" ++ exponent ++ "}"
-  textOf e
+  limitOperand e
 
 /-- Constrained extrema are displayed as an optimization problem. All binders
 and constraints remain in their original order, at normal mathematical size.

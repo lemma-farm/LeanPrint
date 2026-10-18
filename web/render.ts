@@ -27,6 +27,10 @@ export const escapeHtml = (value: string): string => String(value).replace(/[&<>
 
 const HTML_ANNOTATION = /\\(?:htmlData|htmlId|htmlClass|htmlStyle|href)\b/;
 
+const continuedScopeLabel = (label: string): string => ({
+  'For every': 'for every', 'There exists': 'there exists', 'There exist': 'there exist',
+} as Record<string, string>)[label] ?? label;
+
 function safeHref(value: string): string {
   const href = value.trim();
   if (!href || /[\s{}\\<>"']/.test(href) || /^(?:javascript|data|vbscript):/i.test(href)
@@ -208,16 +212,17 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     return renderPart(expr, display);
   };
   const prose = (value: string): string => {
-    const tokens = /(`[^`]+`|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))/g;
+    const tokens = /(`[^`]+`|(?<!\\)\*\*(?=\S)[\s\S]*?\*\*|(?<!\\)\$\$(?:\\.|[^\\])*?\$\$|(?<![\\$])\$(?!\$)(?:\\.|[^\\$])*?\$(?!\$))/g;
     return value.split(tokens).map((part, i) => {
       if (i % 2 === 0) return escapeHtml(part).replace(/\n\n+/g, '</p><p>');
       if (part.startsWith('`')) return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+      if (part.startsWith('**')) return `<strong>${prose(part.slice(2, -2))}</strong>`;
       const display = part.startsWith('$$');
       const tex = part.slice(display ? 2 : 1, display ? -2 : -1);
       return options.renderMath(mathGlyphs(tex), display, {...currentMacros});
     }).join('');
   };
-  const logical = (node: any, path: string, inline = false): string => {
+  const logical = (node: any, path: string, inline = false, continued = false): string => {
     switch (node?.kind) {
       case 'formula':
         return `<div class="formula">${math(node.expr, !inline, `${path}/expr`)}</div>`;
@@ -239,13 +244,15 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
         trace.push({kind: 'scope', path, label: node.label, continuation: node.continuation,
           binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
-        const continuation = node.continuation ? ` <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
+        const conditionList = continued && node.body?.kind === 'group' && node.body.role === 'sequence';
+        const continuation = node.continuation
+          ? `${conditionList ? '<span class="scope-separator">,</span>' : ''} <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
         // A compact quantified sentence still needs a grammatical boundary.
         // Explicit continuations ("such that", "satisfying", …) own that boundary.
-        const separator = node.continuation ? '' : node.joinNextScope
+        const separator = conditionList ? '<span class="scope-separator">:</span>' : node.continuation ? '' : node.joinNextScope
           ? '<span class="scope-separator">;</span>' : node.compactBody
           ? '<span class="scope-separator">,</span>' : '';
-        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`)}</div></section>`;
+        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(continued ? continuedScopeLabel(node.label) : node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`, false, node.joinNextScope)}</div></section>`;
       }
       case 'group': {
         if (!['sequence', 'alternatives', 'equivalence'].includes(node.role) || !Array.isArray(node.children) || !node.children.length)
@@ -302,6 +309,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       body = context(d.contextRows, `${path}/context`) + introduction;
       for (const [i, parent] of d.parents.entries()) {
         body += `<section class="structure-parent"><p class="parent-heading logic-word">Extends ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
+        if (parent.receiver) body += ` as ${math(parent.receiver, false, `${path}/parent/${i}/receiver`)}`;
         if (parent.components) body += ` with old fields ${math(parent.components, false, `${path}/parent/${i}/components`)}`;
         body += '</p>';
         if (parent.fields.length) {
@@ -365,7 +373,7 @@ const CONTAINMENT_CSS = `.attached-declarations>.declaration-attachments{margin-
 
 // Logic belongs to the mathematical statement; editorial context labels retain
 // the host's muted sans-serif treatment.
-const LOGICAL_PROSE_CSS = `.logic-word,.logic-continuation,.logic-group>.logic-label{font-family:serif;font-size:1em;font-weight:400;color:inherit}.logic-assumption>.logic-continuation{color:inherit}`;
+const LOGICAL_PROSE_CSS = `.logic-word,.logic-continuation,.logic-group>.logic-label{font-family:serif;font-size:1em;font-weight:400;color:inherit}.logic-assumption>.logic-continuation{color:inherit}.field-introduction,.field-doc{color:#696970}`;
 
 // KaTeX supplies unbreakable atoms with legal breaks between top-level
 // relations and binary operators. Permit those breaks in display formulas too;

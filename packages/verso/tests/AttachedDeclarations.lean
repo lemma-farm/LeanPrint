@@ -16,7 +16,8 @@ def main : IO Unit := do
   let tex := rendered.asString
   unless rendered.nextDeclarationOffset == 2 && rendered.nextHeadingOffset == 1 &&
       (tex.splitOn "\\PrintHeading{").length == 2 &&
-      tex.contains "\\PrintAttachmentHeading{Underlying structure}" &&
+      tex.contains "\\PrintWithMarginLabel{Coercions}{" &&
+      !tex.contains "\\PrintAttachmentHeading" &&
       !tex.contains "\\begin{PrintAttachment}" &&
       !tex.contains "instCoeOut" do
     throw <| IO.userError "Attachment became a separately numbered or generated-name heading"

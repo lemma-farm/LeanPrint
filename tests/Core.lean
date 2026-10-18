@@ -515,6 +515,18 @@ private def blankIntroduction := {editorialPlan with blocks := #[.declaration {
   documentedPlan with introduction := {signature := some {tex := ""}} }]}
 #guard (validatePlannedDocument blankIntroduction).toOption.isNone
 
+/- Absence of authored notation suppresses only the introduction, never the
+mathematical definition or its parameters. -/
+#guard (planDeclaration (presentedDefinition false none)).introduction.signature.isNone
+#guard (planDeclaration (presentedDefinition true none)).introduction.signature.isNone
+#guard (planDeclaration (presentedDefinition true none)).introduction.label.isEmpty
+#guard match (planDeclaration (presentedDefinition false none)).displayBody with
+  | .formula formula => formula.equation.any (fun eq => eq.lhs.tex == "S" && eq.rhs.tex == "raw value")
+  | _ => false
+#guard match (planDeclaration (presentedDefinition true none)).displayBody with
+  | .formula formula => formula.tex == "raw value"
+  | _ => false
+
 def main : IO Unit := do
   let document := plan {sample with blocks := sample.blocks ++ #[
   .declaration mixedDefinition] ++ assumptionDocument.blocks ++ fractionalDocument.blocks ++ #[.declaration {

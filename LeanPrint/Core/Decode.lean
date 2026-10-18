@@ -62,9 +62,14 @@ private def field (version : Nat) (json : Json) : Except String PlannedField := 
 
 private def parent (version : Nat) (original : Parent) (json : Json) : Except String PlannedParent := do
   let fields ← (← array json "fields").mapM (field version)
+  let receiver ← if version >= 6 then
+    match (json.getObjVal? "receiver").toOption with
+    | none => pure none
+    | some value => some <$> fromJson? value
+    else pure none
   let displayed : Parent := {
     name := ← required json "name", type := ← required json "type",
-    components := ← required json "components", fields := original.fields }
+    components := ← required json "components", fields := original.fields, receiver }
   unless equivalentJson (toJson displayed) (toJson original) do
     throw "Planned parent contradicts its original parent evidence"
   unless fields.isEmpty || equivalentJson (toJson (fields.map (·.original))) (toJson original.fields) do
@@ -73,6 +78,8 @@ private def parent (version : Nat) (original : Parent) (json : Json) : Except St
 
 private def declaration (version : Nat) (json : Json) : Except String PlannedDeclaration := do
   let original : Declaration ← required json "logicalEvidence"
+  unless version >= 6 || !original.requiresV6 do
+    throw "Comprehensions and parent receiver aliases require contract version 6"
   let parents ← array json "parents"
   unless parents.size == original.parents.size do throw "Planned parent inventory contradicts source evidence"
   let parents ← parents.mapIdxM fun i value => parent version original.parents[i]! value
@@ -160,6 +167,7 @@ private def checkDeclaration (decl : PlannedDeclaration) : Except String Unit :=
   let mut fieldScope ← validateFields decl.original.fields scope
   for parent in decl.parents do
     validateFormula parent.original.type fieldScope
+    if let some receiver := parent.original.receiver then validateFormula receiver fieldScope
     for i in [:parent.original.fields.size] do
       fieldScope ← validateFields #[parent.original.fields[i]!] fieldScope
       if let some shown := parent.fields[i]? then checkLogical shown.body fieldScope
@@ -188,7 +196,7 @@ counts and node keys must agree with the canonical typed value. -/
 def decodePlan (json : Json) : Except String PlannedDocument := do
   unless (← required (α := Nat) json "schema") == 3 do throw "Expected LeanPrint schema 3"
   let version ← required (α := Nat) json "contractVersion"
-  unless [1, 2, 3, 4, 5].contains version do throw "Unsupported schema-3 contract version"
+  unless [1, 2, 3, 4, 5, 6].contains version do throw "Unsupported schema-3 contract version"
   let diagnostics ← required (α := Json) json "diagnostics"
   unless (← required (α := Nat) diagnostics "version") == 1 do throw "Unsupported diagnostic contract version"
   let result : PlannedDocument := {
@@ -202,7 +210,8 @@ def decodePlan (json : Json) : Except String PlannedDocument := do
   -- Reconstructing v1 verifies its duplicate declaration index and historical
   -- fragment keys against the same authoritative block tree.
   let canonical := if version == 1 then result.toJsonV1 else if version == 2 then result.toJsonV2
-    else if version == 3 then result.toJsonV3 else if version == 4 then result.toJsonV4 else result.toJsonV5
+    else if version == 3 then result.toJsonV3 else if version == 4 then result.toJsonV4
+    else if version == 5 then result.toJsonV5 else result.toJsonV6
   unless equivalentJson canonical json do
     throw "Schema-3 plan has missing, conflicting or noncanonical contract fields"
   return result

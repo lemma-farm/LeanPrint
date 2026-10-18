@@ -144,6 +144,7 @@ def validateDeclaration (decl : Declaration) : Except String Unit := do
   let mut fieldScope ← validateFields decl.fields scope
   for parent in decl.parents do
     validateFormula parent.type fieldScope
+    if let some receiver := parent.receiver then validateFormula receiver fieldScope
     fieldScope ← validateFields parent.fields fieldScope
     if let some components := parent.components then validateFormula components fieldScope
   for field in decl.fieldPresentation do

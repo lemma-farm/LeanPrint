@@ -47,9 +47,6 @@ private def linearLattice (type lattice : Expr) : MetaM Bool := withoutModifying
     isDefEq lattice expected
   catch _ => return false
 
-latex_pp_const_rule Complex := do
-  guard ((← lookup ``Complex).isNone)
-  pure <| atom "\\mathbb C"
 latex_pp_const_rule Empty := do
   guard ((← lookup ``Empty).isNone)
   pure <| atom "\\varnothing"

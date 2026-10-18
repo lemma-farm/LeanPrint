@@ -31,11 +31,11 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
     """Index existing block declaration objects without cloning or replanning.
 
     Contract v1 carries a redundant flat index and must prove exact value
-    consistency. Contracts v2/v3 have only the canonical ordered block tree.
+    consistency. Later contracts have only the canonical ordered block tree.
     """
     if plan.get('schema') != 3:
         raise RenderError('Expected LeanPrint plan schema 3')
-    if type(plan.get('contractVersion')) is not int or plan['contractVersion'] not in (1, 2, 3):
+    if type(plan.get('contractVersion')) is not int or plan['contractVersion'] not in (1, 2, 3, 4, 5, 6):
         raise RenderError('Unsupported LeanPrint plan contract version')
     if not isinstance(plan.get('blocks'), list):
         raise RenderError('Plan blocks must be an array')
@@ -46,7 +46,12 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
             kind = block.get('kind')
             if kind == 'declaration':
                 declarations.append(block['value'])
-            elif kind in ('section', 'inclusion'):
+            elif kind == 'attachedDeclarations':
+                if plan['contractVersion'] < 5:
+                    raise RenderError('Attached declarations require contract version 5')
+                declarations.append(block['owner'])
+                declarations.extend(item['declaration'] for item in block['attachments'])
+            elif kind in ('section', 'inclusion', 'editorialGroup'):
                 if not isinstance(block.get('children'), list):
                     raise RenderError('Nested block children must be an array')
                 visit(block['children'])
@@ -56,19 +61,45 @@ def declarations_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(plan.get('declarations'), list) or not _same_json(plan['declarations'], declarations):
             raise RenderError('Flat declaration index contradicts ordered blocks')
     elif 'declarations' in plan:
-        raise RenderError('Contract versions 2/3 must not serialize a duplicate declaration index')
+        raise RenderError('Later contracts must not serialize a duplicate declaration index')
+
+    def comprehension(value: Any) -> bool:
+        if isinstance(value, list):
+            return any(comprehension(item) for item in value)
+        if not isinstance(value, dict):
+            return False
+        header = value.get('header')
+        return (isinstance(header, dict) and header.get('kind') == 'comprehension'
+                or any(comprehension(item) for key, item in value.items()
+                       if key not in ('evidence', 'sources')))
+
     for declaration in declarations:
-        if plan['contractVersion'] == 3:
-            _introduction(declaration, 3)
+        if plan['contractVersion'] >= 3:
+            _introduction(declaration, plan['contractVersion'])
         elif 'introduction' in declaration:
             raise RenderError('Declaration introduction requires contract version 3')
         fields = declaration['fields'] + [field for parent in declaration['parents']
                                           for field in parent['fields']]
         for field in fields:
-            if plan['contractVersion'] == 3:
-                _field_presentation(field, 3)
+            if plan['contractVersion'] >= 3:
+                _field_presentation(field, plan['contractVersion'])
             elif 'presentation' in field:
                 raise RenderError('Field presentation requires contract version 3')
+        evidence = declaration.get('logicalEvidence', {})
+        if plan['contractVersion'] < 6 and comprehension(evidence):
+            raise RenderError('Comprehensions require contract version 6')
+        for i, parent in enumerate(declaration['parents']):
+            originals = evidence.get('parents', [])
+            original = originals[i] if i < len(originals) else {}
+            if 'receiver' not in parent and 'receiver' not in original:
+                continue
+            if plan['contractVersion'] < 6:
+                raise RenderError('Parent receiver aliases require contract version 6')
+            if not isinstance(parent.get('receiver'), dict) or not isinstance(original.get('receiver'), dict):
+                raise RenderError('Parent receiver aliases require matching formulas, not null')
+            shown = {key: value for key, value in parent['receiver'].items() if key != 'nodeKey'}
+            if not _same_json(shown, original['receiver']):
+                raise RenderError('Parent receiver contradicts retained evidence')
     return declarations
 
 
@@ -294,7 +325,10 @@ def _declaration(d: dict[str, Any], index: int, glyphs: dict[str, str],
     elif kind == 'structure':
         for i, parent in enumerate(d['parents']):
             out += r'\begin{PrintInheritance}' + '\n'
-            out += _row('Extends', _inline(parent['type'], trace, f'{path}/parent/{i}/type', glyphs), glyphs)
+            content = _inline(parent['type'], trace, f'{path}/parent/{i}/type', glyphs)
+            if parent.get('receiver'):
+                content += ' as ' + _inline(parent['receiver'], trace, f'{path}/parent/{i}/receiver', glyphs)
+            out += _row('Extends', content, glyphs)
             if parent.get('components'):
                 out += _row('with fields', _inline(parent['components'], trace, f'{path}/parent/{i}/components', glyphs), glyphs)
             out += r'\PrintInheritedLabel{Inherited fields}' + '\n'
@@ -370,12 +404,23 @@ def render_tex_with_trace(plan: dict[str, Any]) -> tuple[str, list[dict[str, Any
             count += 1
             page_break = r'\clearpage' + '\n' if d.get('newPage') and count > 1 else ''
             return page_break + _declaration(d, count, glyphs, trace, path + '/declaration', plan['contractVersion'])
+        if kind == 'attachedDeclarations':
+            values = [value['owner'], *(item['declaration'] for item in value['attachments'])]
+            out = ''
+            for i, declaration in enumerate(values):
+                count += 1
+                out += _declaration(declaration, count, glyphs, trace, f'{path}/attached/{i}', plan['contractVersion'])
+            return out
         if kind == 'section':
             section_index += 1
             title = r'\PrintSection{' + str(section_index) + '}{' + _text(value['title'], glyphs) + '}\n'
             return title + ''.join(block(c, f'{path}/child/{i}') for i, c in enumerate(value['children']))
         if kind == 'inclusion':
             return ''.join(block(c, f'{path}/child/{i}') for i, c in enumerate(value['children']))
+        if kind == 'editorialGroup':
+            heading = r'\PrintComment{' + _text(value['title'], glyphs) + '}\n'
+            note = r'\PrintComment{' + _prose(value['note'], glyphs) + '}\n' if value['note'] else ''
+            return heading + note + ''.join(block(c, f'{path}/child/{i}') for i, c in enumerate(value['children']))
         if kind == 'paragraph':
             return r'\PrintComment{' + _prose(value['text'], glyphs) + '}\n'
         if kind == 'formula':

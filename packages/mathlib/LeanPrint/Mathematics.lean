@@ -35,6 +35,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 
 open Lean Meta LeanTeX LeanPrint
+
+attribute [latex_pp app] LeanPrint.declarationApplication
+
 namespace MathPresentation
 
 /- These dictionaries are resolved while the presentation profile is built,
@@ -45,6 +48,8 @@ the concrete operations depicted by bars and the Real scalar dot. -/
 @[instance_reducible] private noncomputable def canonicalRealENorm : ENorm ℝ := inferInstance
 @[instance_reducible] private noncomputable def canonicalComplexENorm : ENorm ℂ := inferInstance
 @[instance_reducible] private noncomputable def canonicalRealInner : Inner ℝ ℝ := inferInstance
+@[instance_reducible] private noncomputable def canonicalRealLT : LT ℝ := inferInstance
+@[instance_reducible] private noncomputable def canonicalRealZero : ℝ := 0
 
 private def matchesCanonicalInstance (candidate canonical : Expr) : MetaM Bool :=
   withoutModifyingState do
@@ -82,7 +87,19 @@ def canonicalInnerPresentationInstance (raw : Array Expr) : MetaM Bool := do
 
 /-- The finite ordinal, with its actual zero-based Lean indexing. -/
 latex_pp_app_rules (const := Fin)
-  | _, #[n] => return atomTex tex!"[{← textOf n}]"
+  | _, #[n] => do
+    let size? := n.rawNatLit? <|> do
+      let #[ty, literal, inst] ← cargs? n ``OfNat.ofNat | none
+      guard (ty.isConstOf ``Nat && inst == mkApp (mkConst ``instOfNatNat) literal)
+      literal.rawNatLit?
+    if let some size := size? then
+      if size == 0 then return atom "\\varnothing"
+      if size == 1 then return atom "\\{0\\}"
+      return atom ("\\{0,\\ldots," ++ toString (size - 1) ++ "\\}")
+    -- This is an integer enumeration endpoint, not truncated Nat subtraction;
+    -- as usual, the increasing range is empty when its endpoint is negative.
+    let endpoint := (← latexPP n).protectRight 66 |>.render.1
+    return atomTex ("\\{0,\\ldots," ++ endpoint ++ " - 1\\}")
 
 /-- A finite tuple index is a Cartesian power, with the same zero-based
 coordinates as `Fin`. Dependent functions keep their original domain. -/
@@ -90,8 +107,8 @@ private def summationDomain (type : Expr) : LatexPrinterM Tex := do
   if let .forallE _ source target _ := type.consumeMData then
     if !target.hasLooseBVars then
       if let some #[dimension] := cargs? source.consumeMData ``Fin then
-        if let some #[size] := cargs? target.consumeMData ``Fin then
-          return tex!"[{← textOf size}]^\{{← textOf dimension}}"
+        if let some #[_] := cargs? target.consumeMData ``Fin then
+          return tex!"{← textOf target}^\{{← textOf dimension}}"
   textOf type
 
 /-- Shared layout for a finite sum or average. Atomic summands already carry
@@ -561,10 +578,21 @@ partial def predicateLayout (e : Expr) : LatexPrinterM PredicateLayout := do
   return .leaf tex
 
 -- Scalar types and standard relations.
-latex_pp_const_rule Real := pure <| atom "\\mathbb R"
-latex_pp_const_rule NNReal := pure <| atom "\\mathbb R_{\\geq0}"
-latex_pp_const_rule ENNReal := pure <| atom "[0,\\infty]"
-latex_pp_const_rule Real.pi := pure <| atom "\\pi"
+latex_pp_const_rule Real := do
+  guard ((← lookup ``Real).isNone)
+  pure <| atom "\\mathbb R"
+latex_pp_const_rule Complex := do
+  guard ((← lookup ``Complex).isNone)
+  pure <| atom "\\mathbb C"
+latex_pp_const_rule NNReal := do
+  guard ((← lookup ``NNReal).isNone)
+  pure <| atom "\\mathbb R_{\\geq0}"
+latex_pp_const_rule ENNReal := do
+  guard ((← lookup ``ENNReal).isNone)
+  pure <| atom "[0,\\infty]"
+latex_pp_const_rule Real.pi := do
+  guard ((← lookup ``Real.pi).isNone)
+  pure <| atom "\\pi"
 latex_pp_const_rule Filter.atTop := pure <| atom "+\\infty"
 latex_pp_const_rule Filter.atBot := pure <| atom "-\\infty"
 
@@ -600,7 +628,7 @@ def_latex_binop And " \\wedge " 35 .right
   | ``EuclideanSpace =>
     let #[scalar, ix] ← explicitArgs raw ks | failure
     let some fs := cargs? ix ``Fin | failure
-    return (← latexPP scalar).sup (← latexPP fs[0]!)
+    return rowTex tex!"{← textOf fs[0]!}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
   | ``SchwartzMap =>
     let #[x, y] ← explicitArgs raw ks | failure
     return applied (atom "\\mathcal S")
@@ -1015,7 +1043,11 @@ def aeBinderSuffix (mu : Expr) : LatexPrinterM Tex := do
   let printed ← textOf e
   if printed.plain.length < 200 && (printed.plain.splitOn "\\begin{aligned}").length == 1 then
     return none
-  return some { predicate := xs.back!, label := "Consists of", binderSuffix := "" }
+  return some {
+    predicate := xs.back!
+    label := "Consists of"
+    binderSuffix := ""
+    kind := .comprehension }
 
 @[print_predicate_scope] def mathematicalPredicateScope : PredicateScopeCallback := fun e => do
   let some xs := cargs? e ``Filter.Eventually | return none
@@ -1024,6 +1056,7 @@ def aeBinderSuffix (mu : Expr) : LatexPrinterM Tex := do
   return some {
     predicate := xs[xs.size - 2]!
     label := "For almost every"
+    kind := .universal
     binderSuffix := ← aeBinderSuffix mu }
 
 def restrictedIntegral (mu f : Expr) : LatexPrinterM LatexData := do
@@ -1345,7 +1378,11 @@ print_glyph "ℝ" := "\\ensuremath{\\mathbb R}"
 
 namespace MathPresentation
 latex_pp_rules (kind := sort)
-  | .sort l => return atom (if l.isZero then "\\text{a proposition}" else "\\text{a set}")
+  | .sort l => do
+    match ← normalizeLevel l with
+    | .zero => return atom "\\text{Propositions}"
+    | .succ _ => return atom "\\text{Sets}"
+    | _ => failure
 end MathPresentation
 
 namespace MathPresentation
@@ -1363,7 +1400,11 @@ private def bindingSuffix (t : Expr) : LatexPrinterM Tex := do
       "\\to " ++ (← textOf xs[1]!)
   if let some xs := cargs? t ``Set then
     return "\\subseteq " ++ (← textOf xs[0]!)
-  if t.isSort then return if t.isProp then "\\text{ a proposition}" else "\\text{ a set}"
+  if let .sort l := t.consumeMData then
+    match ← normalizeLevel l with
+    | .zero => return "\\text{ a proposition}"
+    | .succ _ => return "\\text{ a set}"
+    | _ => return " : " ++ (← textOf t)
   if ← isProp t then return " : " ++ (← textOf t)
   let ty ← whnf t
   if ty.isForall then return " : " ++ (← textOf t)
@@ -1422,6 +1463,23 @@ def membershipBinder? (e : Expr) : MetaM (Option FVarId) := do
   let some operand := e.getAppArgs.back? | return none
   return operand.fvarId?
 
+/-- A canonical set membership can introduce precisely its two tuple members.
+The set and its carrier must already be defined before those members. -/
+private def pairMembershipBinders? (e : Expr) : MetaM (Option (Array FVarId)) := do
+  let some args := cargs? e.consumeMData ``Membership.mem | return none
+  unless args.size == 5 do return none
+  if (← setBuilderMembership? e).isSome then return none
+  let canonical ← mkAppOptM ``Set.instMembership #[some args[0]!]
+  unless ← withoutModifyingState (isDefEq args[2]! canonical) do return none
+  let some pair := cargs? args[4]!.consumeMData ``Prod.mk | return none
+  unless pair.size == 4 do return none
+  let some first := pair[2]!.consumeMData.fvarId? | return none
+  let some second := pair[3]!.consumeMData.fvarId? | return none
+  if first == second then return none
+  for id in #[first, second] do
+    if args[0]!.containsFVar id || args[3]!.containsFVar id then return none
+  return some #[first, second]
+
 /-- Recognize positivity on the entire domain of a function witness. The
 arguments must be precisely the newly quantified data, in order: a bound on
 some arguments or a guarded domain is not an unconditional positive codomain.
@@ -1445,9 +1503,53 @@ private def positiveFunctionBinder? (e : Expr) : MetaM (Option FVarId) := do
     unless value.getAppArgs == xs && !(xs.any fun x => x.fvarId! == id) do return none
     return some id
 
+/-- Regularity introduces only the exact function variable. A condition on an
+application or a slice does not describe the whole function's regularity. -/
+private def regularityBinderPresentation? (e : Expr) :
+    LatexPrinterM (Option RestrictionPresentation) := do
+  if e.isMData then return none
+  let name := e.getAppFn.constName?.getD .anonymous
+  unless [``ContDiff, ``ContDiffOn, ``Continuous, ``ContinuousOn].contains name do return none
+  if (← lookup name).isSome || (← hasMatchingNotation e) then return none
+  let args := e.getAppArgs
+  let onSet := name == ``ContDiffOn || name == ``ContinuousOn
+  let some g := args[args.size - (if onSet then 2 else 1)]? | return none
+  let some id := g.consumeMData.fvarId? | return none
+  let .forallE _ domain target _ ← whnf (← inferType g) | return none
+  if target.hasLooseBVars then return none
+  let replacement ← if onSet then
+      -- The function still has the ambient domain, including points outside S.
+      pure ((← renderBinding g) ++ "\\text{ with }" ++ (← textOf e))
+    else if name == ``ContDiff then
+      let order := args[args.size - 2]!
+      pure tex!"{← textOf g}\\in C^\{{← textOf order}}_\{{← textOf args[0]!}}({← textOf domain};{← textOf target})"
+    else
+      pure tex!"{← textOf g}\\in C({← textOf domain};{← textOf target})"
+  return some { binder := id, replacement := some replacement }
+
+/-- Positive-real notation uses the actual standard order and zero. Authored
+type evidence stays in its original comparison rather than being abbreviated. -/
+private def positiveRealBinderPresentation? (e : Expr) :
+    LatexPrinterM (Option RestrictionPresentation) := do
+  if (e.find? fun
+      | .mdata md _ => md.getBool `LeanPrint.explicitType false
+      | _ => false).isSome then return none
+  let some (name, args) := comparisonParts? e | return none
+  unless name == ``LT.lt && args[0]!.isConstOf ``Real do return none
+  let some id := args[3]!.fvarId? | return none
+  unless ← matchesCanonicalInstance args[1]! (mkConst ``canonicalRealLT) do return none
+  unless ← matchesCanonicalInstance args[2]! (mkConst ``canonicalRealZero) do return none
+  if (← lookup (e.getAppFn.constName?.getD .anonymous)).isSome ||
+      (← hasMatchingNotation e) then return none
+  return some { binder := id, replacement := some tex!"{← textOf args[3]!}\\in \\mathbb R_\{>0}" }
+
 @[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := fun e => do
-  if let some id ← membershipBinder? e then return some id
-  positiveFunctionBinder? e
+  if let some id ← membershipBinder? e then return some { binder := id }
+  if let some ids ← pairMembershipBinders? e then
+    return some { binder := ids.back!, binders := ids, replacement := some (← textOf e) }
+  if let some presentation ← positiveRealBinderPresentation? e then return some presentation
+  if let some id ← positiveFunctionBinder? e then return some { binder := id }
+  regularityBinderPresentation? e
 end MathPresentation
 
 namespace MathPresentation
@@ -1620,27 +1722,37 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
       i := i + 1
     unless ps.isEmpty do
       let mut binderText ← groupedBindings xs
+      let mut membershipDomain := false
       -- A membership of exactly the introduced variable/pair already supplies
       -- the ambient space. More complicated expressions retain explicit types.
       if let some aa := cargs? ps[0]! ``Membership.mem then
         let receiver := aa.back!.consumeMData
-        let covers := if xs.size == 1 then receiver == xs[0]! else
+        let pair ← pairMembershipBinders? ps[0]!
+        let predicate ← setBuilderMembership? ps[0]!
+        let covers := if xs.size == 1 then receiver == xs[0]! else if predicate.isSome then
           match cargs? receiver ``Prod.mk with
           | some parts => parts.size == 4 && xs.size == 2 && parts[2]! == xs[0]! && parts[3]! == xs[1]!
           | none => false
+        else pair.any (fun ids => ids == xs.map (·.fvarId!))
         if covers then
-          if (← setBuilderMembership? ps[0]!).isSome then
+          if predicate.isSome then
             -- The displayed predicate no longer introduces its variables.
             -- Retain the original receiver and its actual ambient type.
             binderText := (← textOf receiver) ++ "\\in " ++ (← textOf (← inferType receiver))
           else
             binderText ← textOf ps[0]!
             ps := ps.extract 1 ps.size
-      if xs.size == 1 && !ps.isEmpty && ps[0]!.getAppFn.isConstOf ``IsCompact then
+            membershipDomain := true
+      if xs.size == 1 && !ps.isEmpty && ps[0]!.getAppFn.isConstOf ``IsCompact &&
+          ps[0]!.getAppArgs.back?.any (fun s => s.consumeMData == xs[0]!) then
         binderText := "\\text{compact }" ++ binderText
         ps := ps.extract 1 ps.size
-        if !ps.isEmpty && (ps[0]!.getAppFn.isConstOf ``Set.Subset ||
-            ((comparisonParts? ps[0]!).any fun (_, aa) => aa[0]!.getAppFn.isConstOf ``Set)) then
+        -- Compactness qualifies this set, never an image or a containing set.
+        if !membershipDomain && !ps.isEmpty &&
+            (((cargs? ps[0]! ``Set.Subset).any fun aa =>
+              aa.size == 3 && aa[1]!.consumeMData == xs[0]!) ||
+            ((comparisonParts? ps[0]!).any fun (_, aa) =>
+              aa[0]!.getAppFn.isConstOf ``Set && aa[2]!.consumeMData == xs[0]!)) then
           binderText := "\\text{compact }" ++ (← textOf ps[0]!)
           ps := ps.extract 1 ps.size
       -- Unary mathematical classes qualify the introduced object as nouns.

@@ -748,7 +748,7 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertIn(r"\PrintMeasured{", tex)
         if self.native:
             text = self.pdf_text(pdf)
-            self.assertRegex(text, r"positive_definite[^\n]*count")
+            self.assertRegex(text, r"positive_definite[^\n]*count\s*∈\s*N\b")
             self.assertEqual(text.count("positive_definite"), 1)
             self.assertNotIn("A repetitive description.", text)
             # Same field identity and formulas, a deliberately long caption.
@@ -766,7 +766,7 @@ class LegacyLayoutPorts(unittest.TestCase):
             self.assertNotIn("Overfull", log)
             lines = self.pdf_text(long_pdf).splitlines()
             captions = [i for i, line in enumerate(lines) if "CAPTIONEND" in line]
-            formulas = [i for i, line in enumerate(lines) if re.search(r"\bcount\s*:", line)]
+            formulas = [i for i, line in enumerate(lines) if re.search(r"\bcount\s*∈\s*N\b", line)]
             self.assertTrue(captions, lines)
             self.assertEqual(len(formulas), 1, lines)
             self.assertGreater(formulas[0], max(captions),

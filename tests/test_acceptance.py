@@ -1238,6 +1238,18 @@ class CorpusTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "disagrees"):
             _plan_declarations({"contractVersion": 1, "blocks": blocks,
                                 "declarations": [second, first]})
+        attached = [{"kind": "section", "children": [
+            {"kind": "attachedDeclarations", "owner": first,
+             "attachments": [{"caption": "Underlying structure", "declaration": second}]}]}]
+        for version in (4, 5, 6):
+            self.assertEqual(_plan_declarations({"contractVersion": version, "blocks": attached}),
+                             [first, second])
+            with self.assertRaisesRegex(ValueError, "must not duplicate"):
+                _plan_declarations({"contractVersion": version, "blocks": attached,
+                                    "declarations": [first, second]})
+        with self.assertRaisesRegex(ValueError, "attachment"):
+            _plan_declarations({"contractVersion": 6, "blocks": [
+                {"kind": "attachedDeclarations", "owner": first, "attachments": [{}]}]})
 
     def test_named_navier_proof_fallback_preserves_its_source_arguments(self) -> None:
         with tempfile.TemporaryDirectory(prefix="leanprint-fallback-source-") as temporary:
@@ -1570,6 +1582,27 @@ class CorpusTests(unittest.TestCase):
         self.assertFalse(reviewed(new.replace("H^1", "H^2")))
         self.assertFalse(_reviewed_kdv_parent_alias(
             declaration, "toKdVData", "typeTex", old, new, True))
+        receiver = {"tex": r"\mathit{data}", "references": ["parent-id"],
+                    "fragments": [{"kind": "reference", "target": {"bindingId": "parent-id"},
+                                   "children": [{"kind": "text", "tex": r"\mathit{data}"}]}]}
+        plan = {"contractVersion": 6, "blocks": [{"kind": "declaration", "value": {
+            "name": declaration,
+            "parents": [{"name": "AnalysisDefsTargets.KdV.KdVData", "fields": [],
+                         "components": {"tex": "(u,D_xu)"}, "receiver": receiver}],
+            "logicalEvidence": {"parents": [{"fields": [
+                {"name": name} for name in ("u", "Dxu", "weakDerivative")]}],
+                "fields": [{"name": "toKdVData", "parent": True, "binderId": "parent-id"}]},
+            "fields": [{"name": "regularity", "body": {"kind": "formula", "expr": {
+                "tex": r"\mathit{data}\text{ has }H^1\text{ regularity}"}}}]}}]}
+        self.assertEqual(_compare_parent_alias(plan, "kdv-targets")["status"], "pass")
+        for key in ("receiver", "references", "fragments"):
+            changed = deepcopy(plan)
+            parent = changed["blocks"][0]["value"]["parents"][0]
+            (parent if key == "receiver" else parent["receiver"]).pop(key)
+            self.assertEqual(_compare_parent_alias(changed, "kdv-targets")["status"], "fail")
+        changed = deepcopy(plan)
+        changed["blocks"][0]["value"]["parents"][0]["receiver"]["references"] = ["other-parent"]
+        self.assertEqual(_compare_parent_alias(changed, "kdv-targets")["status"], "fail")
 
     def test_coarse_combined_typed_marker_and_layout_is_exact(self) -> None:
         target = "coarse-de-giorgi-mathlib"
@@ -1657,6 +1690,37 @@ class CorpusTests(unittest.TestCase):
         changed_rhs["tex"] = tex
         changed_rhs["fragments"].pop()
         self.assertEqual(_compare_navier_corrected_lambda(changed)["status"], "fail")
+
+    def test_scope_translation_includes_prop_definitions_and_proof_fields(self) -> None:
+        old_scope = {"kind": "scope", "label": "For every",
+                     "bindings": [{"id": "x", "bindingTex": "x : X"}],
+                     "body": {"kind": "formula", "expr": {"tex": "P(x)"}}}
+        shown_scope = {"kind": "scope", "label": "For every",
+                       "bindings": [{"id": "x", "tex": "x : X"}],
+                       "body": {"kind": "formula", "expr": {"tex": "P(x)"}}}
+        legacy = {"declarations": [
+            {"name": "statement", "kind": "definition",
+             "definition": {"isProp": True, "body": {"logical": old_scope}}},
+            {"name": "record", "kind": "structure", "fields": [
+                {"name": "condition", "isProp": True, "type": {"logical": old_scope}},
+                {"name": "function", "isProp": False, "type": {"logical": old_scope}}]}]}
+        plan = {"contractVersion": 3, "blocks": [
+            {"kind": "declaration", "value": {
+                "name": "statement", "displayBody": shown_scope}},
+            {"kind": "declaration", "value": {"name": "record", "fields": [
+                {"name": "condition", "body": shown_scope},
+                {"name": "function", "body": {"kind": "formula", "expr": {"tex": "f : X → X"}}}]}}]}
+        row, checked = _compare_scope_translation(legacy, plan, "fixture")
+        self.assertEqual((row["status"], checked), ("pass", 2))
+        for declaration, field in ((0, False), (1, True)):
+            changed = deepcopy(plan)
+            target = changed["blocks"][declaration]["value"]
+            target = target["fields"][0] if field else target
+            target["body" if field else "displayBody"] = {"kind": "formula", "expr": {"tex": "P(x)"}}
+            self.assertEqual(_compare_scope_translation(legacy, changed, "fixture")[0]["status"], "fail")
+        renamed = deepcopy(plan)
+        renamed["blocks"][1]["value"]["fields"][0]["name"] = "other"
+        self.assertEqual(_compare_scope_translation(legacy, renamed, "fixture")[0]["status"], "fail")
 
     def test_nested_scope_gate_rejects_lost_assumptions_math_and_binder_order(self) -> None:
         def formula(tex: str, reference: str) -> dict:
@@ -1975,6 +2039,16 @@ def _block_declarations(blocks: list) -> list[dict]:
             if not isinstance(value, dict):
                 raise ValueError("Declaration block has no object value")
             found.append(value)
+        if block.get("kind") == "attachedDeclarations":
+            owner, attachments = block.get("owner"), block.get("attachments")
+            if not isinstance(owner, dict) or not isinstance(attachments, list):
+                raise ValueError("Attached declaration block has no owner or attachment array")
+            found.append(owner)
+            for attachment in attachments:
+                value = attachment.get("declaration") if isinstance(attachment, dict) else None
+                if not isinstance(value, dict):
+                    raise ValueError("Declaration attachment has no object value")
+                found.append(value)
         children = block.get("children", [])
         if not isinstance(children, list):
             raise ValueError("Document block children are not an array")
@@ -1983,7 +2057,7 @@ def _block_declarations(blocks: list) -> list[dict]:
 
 
 def _plan_declarations(plan: dict) -> list[dict]:
-    """Validate v1 duplicate index or v2/v3 blocks-only transport."""
+    """Validate v1 duplicate index or v2–6 blocks-only transport."""
     blocks = plan.get("blocks")
     if not isinstance(blocks, list):
         raise ValueError("No ordered blocks array")
@@ -1992,9 +2066,9 @@ def _plan_declarations(plan: dict) -> list[dict]:
         copied = plan.get("declarations")
         if not isinstance(copied, list) or copied != actual:
             raise ValueError("Version 1 declaration index disagrees with blocks")
-    elif plan.get("contractVersion") in (2, 3):
+    elif plan.get("contractVersion") in (2, 3, 4, 5, 6):
         if "declarations" in plan:
-            raise ValueError("Versions 2/3 must not duplicate declarations outside blocks")
+            raise ValueError("Versions 2–6 must not duplicate declarations outside blocks")
     else:
         raise ValueError(f"Unknown contractVersion {plan.get('contractVersion')!r}")
     return actual
@@ -2078,9 +2152,9 @@ def _compare_plan(plan: dict, target: str, legacy_path: Path | None = None) -> l
     results: list[dict] = []
     if plan.get("schema") != 3:
         return [issue("plan-schema", "fail", f"Expected schema 3, got {plan.get('schema')!r}", target)]
-    if plan.get("contractVersion") not in (1, 2, 3):
+    if plan.get("contractVersion") not in (1, 2, 3, 4, 5, 6):
         return [issue("plan-contract", "fail",
-                      f"Expected contractVersion 1, 2 or 3, got {plan.get('contractVersion')!r}", target)]
+                      f"Expected contractVersion 1–6, got {plan.get('contractVersion')!r}", target)]
     try:
         actual = _plan_declarations(plan)
     except ValueError as exc:
@@ -2747,32 +2821,43 @@ def _scope_semantic_errors(old_logical: Any, new_logical: Any) -> list[str]:
 
 def _compare_scope_translation(legacy: dict | Path, plan: dict,
                                target: str) -> tuple[dict | None, int]:
-    """Check an actual legacy logical tree reaches the consumed plan in order."""
+    """Check quantified theorem, proposition-definition and proof-field chains."""
     old = (iter_json_array(legacy, "declarations") if isinstance(legacy, Path)
            else legacy.get("declarations", []))
     new = _plan_declarations(plan)
     checked = 0
     errors = []
     for index, (before, after) in enumerate(zip(old, new)):
-        if before.get("kind") != "theorem":
-            continue
-        old_type = before.get("type") or {}
-        if not isinstance(old_type, dict):
-            continue
-        labels = _scope_labels(old_type.get("logical"))
-        if len(labels) < 2:
-            continue
-        checked += 1
-        consumed = _scope_labels(after.get("displayBody"))
-        if consumed[:len(labels)] != labels:
-            errors.append(f"{index}:{before.get('name')} {labels!r} became {consumed!r}")
-        for error in _scope_semantic_errors(old_type.get("logical"), after.get("displayBody")):
-            errors.append(f"{index}:{before.get('name')} {error}")
+        candidates = []
+        if before.get("kind") == "theorem":
+            candidates.append(("type", (before.get("type") or {}).get("logical"),
+                               after.get("displayBody")))
+        definition = before.get("definition") or {}
+        if before.get("kind") == "definition" and definition.get("isProp"):
+            body = definition.get("presentation") or definition.get("body") or {}
+            candidates.append(("definition", body.get("logical"), after.get("displayBody")))
+        shown_fields = {field.get("name"): field for field in after.get("fields", [])}
+        for field in before.get("fieldPresentation") or before.get("fields", []):
+            if field.get("isProp") and not field.get("parent"):
+                shown = shown_fields.get(field.get("name"), {})
+                candidates.append(("field." + field["name"],
+                                   (field.get("type") or {}).get("logical"), shown.get("body")))
+        for path, original, consumed_body in candidates:
+            labels = _scope_labels(original)
+            if not labels:
+                continue
+            checked += 1
+            location = f"{index}:{before.get('name')}.{path}"
+            consumed = _scope_labels(consumed_body)
+            if consumed[:len(labels)] != labels:
+                errors.append(f"{location} {labels!r} became {consumed!r}")
+            for error in _scope_semantic_errors(original, consumed_body):
+                errors.append(f"{location} {error}")
     if not checked:
         return None, 0
     return issue("nested-scope-parity", "fail" if errors else "pass",
                  "; ".join(errors[:8]) if errors else
-                 f"Preserved {checked} real nested theorem chains, ordered bindings, "
+                 f"Preserved {checked} quantified theorem/definition/field chains, ordered bindings, "
                  "and complete assumption propositions/references", target), checked
 
 
@@ -2803,7 +2888,7 @@ def _compare_ckn_inherited_view(plan_path: Path, legacy_path: Path) -> dict:
     except json.JSONDecodeError as exc:
         return issue("ckn-inheritance", "fail", f"Audit emitted invalid JSON: {exc}", target)
     if (evidence.get("declaration") != "CKNChallenge.LocalWeakNSESolution" or
-            evidence.get("passed") != 50 or evidence.get("contractVersion") not in (1, 2, 3)):
+            evidence.get("passed") != 50 or evidence.get("contractVersion") not in (1, 2, 3, 4, 5, 6)):
         return issue("ckn-inheritance", "fail", f"Unexpected audit result: {evidence!r}", target)
     return issue("ckn-inheritance", "pass",
                  "50 independent source, receiver, proof-field and exact-display assertions", target)
@@ -2864,6 +2949,18 @@ def _compare_parent_alias(plan: dict, target: str) -> dict:
     names = tuple(field.get("name") for field in evidence_parents[0].get("fields", []))
     if parent.get("name") != parent_name or actual_components != components or names != parent_names:
         return issue(gate, "fail", "Inherited component tuple or field identities changed", target)
+    expected_receiver = {"ckn-targets": "data", "kdv-targets": r"\mathit{data}"}.get(target)
+    receiver = parent.get("receiver")
+    if expected_receiver is not None:
+        parent_fields = [field for field in declaration.get("logicalEvidence", {}).get("fields", [])
+                         if field.get("parent")]
+        binder_id = parent_fields[0].get("binderId") if len(parent_fields) == 1 else None
+        if (not isinstance(receiver, dict) or receiver.get("tex") != expected_receiver or
+                not binder_id or receiver.get("references") != [binder_id] or
+                not receiver.get("fragments")):
+            return issue(gate, "fail", "Authored parent alias lacks its visible receiver binding/navigation", target)
+    elif receiver is not None:
+        return issue(gate, "fail", "Parent acquired an unauthored receiver alias", target)
     if field_name is not None:
         fields = [field for field in declaration.get("fields", [])
                   if field.get("name") == field_name]
@@ -3204,7 +3301,7 @@ def check_generated(output_root: Path) -> list[dict]:
         results.append(_migration_fidelity(results[target_start:], target))
     if not nested_scope_count:
         results.append(issue("nested-scope-parity", "blocked",
-                             "No generated legacy theorem with two nested logical scopes was checked"))
+                             "No generated quantified theorem, proposition definition or proof field was checked"))
     return results
 
 

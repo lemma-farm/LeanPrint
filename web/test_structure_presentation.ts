@@ -40,3 +40,22 @@ test('explicit inherited expansion and older packets remain renderable', () => {
   assert.match(html, /data-field-id="Child.extra"/);
   assert.equal(plan.coverage.counts.fallback, 1);
 });
+
+test('authored parent receivers render with their original reference identity', () => {
+  const plan = JSON.parse(fs.readFileSync(new URL(
+    '../tests/contract/valid-v6-parent-receiver.json', import.meta.url), 'utf8'));
+  const declaration = plan.blocks[0].value;
+  const receiver = declaration.parents[0].receiver;
+  receiver.fragments = [{kind: 'reference', target: {id: '77', declaration: null,
+    bindingId: 'receiver/data', occurrence: null}, children: [{kind: 'text', tex: 'data'}]}];
+  declaration.logicalEvidence.parents[0].receiver.fragments = structuredClone(receiver.fragments);
+  const before = JSON.stringify(plan);
+  const {html, trace} = renderPlan(plan, {
+    renderMath: katexRenderer(katex), interactiveReferences: true,
+  });
+  assert.match(html, /class="parent-heading logic-word">Extends [\s\S]*? as [\s\S]*?data-lean-ref="77"/);
+  assert.ok(trace.some(event => event.path === 'block/0/declaration/parent/0/receiver'
+    && event.tex === 'data'));
+  assert.match(html, /receiver\/data/);
+  assert.equal(JSON.stringify(plan), before);
+});

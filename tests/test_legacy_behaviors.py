@@ -158,7 +158,16 @@ class LegacyBehaviorPorts(unittest.TestCase):
         parent = declaration["parents"][0]
         self.assertEqual(parent["type"]["tex"], "B")
         self.assertEqual(parent["components"]["tex"], "w")
-        self.assertEqual([field["body"]["expr"]["tex"] for field in parent["fields"]], ["L", "U"])
+        self.assertEqual(parent["fields"], [], "Default inheritance references the named parent")
+        original = declaration["logicalEvidence"]["parents"][0]["fields"]
+        self.assertEqual([field["name"] for field in original], ["lower", "upper"])
+        self.assertEqual([field["type"]["formula"]["value"]["tex"] for field in original], ["L", "U"])
+        expanded = self.probe["inheritedFieldsExpanded"]
+        self.assertEqual(expanded["logicalEvidence"], declaration["logicalEvidence"])
+        self.assertEqual(expanded["fields"], [])
+        expanded_fields = expanded["parents"][0]["fields"]
+        self.assertEqual([field["name"] for field in expanded_fields], ["lower", "upper"])
+        self.assertEqual([field["body"]["expr"]["tex"] for field in expanded_fields], ["L", "U"])
 
     def test_native_record_uses_actual_fields(self):
         """Port of test_document.GenericRenderer.test_native_record_uses_actual_fields."""
@@ -264,9 +273,17 @@ class LegacyBehaviorPorts(unittest.TestCase):
         dependent = desc(self.renderer, "dependentPattern")["body"]
         self.assertEqual(binding_name_tex(dependent["bindings"][0]), "(n,i)")
         self.assertEqual(dependent["bindings"][0]["typeTex"], r"\mathcal D")
-        dependent_field = desc(self.renderer, "DependentPayload")["fields"][1]
+        payload = desc(self.renderer, "DependentPayload")
+        dependent_field = payload["fields"][1]
         self.assertEqual(dependent_field["body"]["expr"]["tex"],
-                         r"\mathit{index}\in [\mathit{size}]")
+                         r"\mathit{index}\in \{0,\ldots,\mathit{size} - 1\}")
+        original = payload["logicalEvidence"]["fields"]
+        self.assertEqual([field["name"] for field in original], ["size", "index"])
+        self.assertTrue(original[0]["binderId"])
+        index_type = original[1]["type"]["formula"]["value"]
+        self.assertEqual(index_type["tex"], r"\{0,\ldots,\mathit{size} - 1\}")
+        self.assertEqual(index_type["references"], [original[0]["binderId"]])
+        self.assertIn("index : Fin size", payload["source"]["text"])
 
     def test_pattern_can_fold_earlier_independent_binder(self):
         """Port of test_document.GenericRenderer.test_pattern_can_fold_an_earlier_independent_binder."""
@@ -446,7 +463,33 @@ class LegacyBehaviorPorts(unittest.TestCase):
         self.assertIn("toNSEData", [f["name"] for f in local["logicalEvidence"]["fields"]])
         self.assertEqual(len(local["parents"]), 1)
         self.assertEqual(local["parents"][0]["name"], "CKNChallenge.NSEData")
-        self.assertEqual(len(local["parents"][0]["fields"]), 8)
+        self.assertEqual(local["parents"][0]["fields"], [])
+        self.assertEqual(local["parents"][0]["components"]["tex"], "(u,D_xu,p,f)")
+        self.assertEqual([field["name"] for field in local["fields"]],
+                         ["energyRegularity", "equations", "energyInequality"])
+        inherited = local["logicalEvidence"]["parents"][0]["fields"]
+        self.assertEqual([field["name"] for field in inherited],
+                         ["isOpenSpace", "isOpenTime", "ordConnectedTime", "u", "Dxu", "p", "f",
+                          "weakDerivative"])
+        original_data = desc(self.ckn, "CKNChallenge.NSEData")
+        self.assertEqual([field["name"] for field in original_data["logicalEvidence"]["fields"]],
+                         [field["name"] for field in inherited])
+
+        def mathematical_text(value):
+            if isinstance(value, list):
+                return [tex for item in value for tex in mathematical_text(item)]
+            if isinstance(value, dict):
+                return ([value["tex"]] if isinstance(value.get("tex"), str) else []) + [
+                    tex for key, item in value.items() if key not in {"evidence", "fragments", "provenance"}
+                    for tex in mathematical_text(item)]
+            return []
+
+        for actual, original in zip(inherited, original_data["logicalEvidence"]["fields"]):
+            self.assertEqual(actual["isProp"], original["isProp"], actual["name"])
+            self.assertEqual(actual["doc"], original["doc"], actual["name"])
+            self.assertEqual(mathematical_text(actual["type"]), mathematical_text(original["type"]),
+                             actual["name"])
+        self.assertIn("extends NSEData Ω I where", local["source"]["text"])
 
     def test_native_definition_keeps_default_name(self):
         """Port of test_document.GenericRenderer.test_native_definition_keeps_lets_and_default_name."""

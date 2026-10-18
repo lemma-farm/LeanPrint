@@ -37,7 +37,7 @@ or `array` beginnings. This KaTeX version otherwise prints or rejects those
 hints. Canonical formula TeX, navigation fragments, and native PDF input keep
 the original option. KaTeX centers the resulting inner alignment vertically;
 the browser cannot exactly reproduce LaTeX's requested top or bottom baseline.
-The current schema-3 contract supports versions 1–5. Version 3 has ordered declarations in
+The current schema-3 contract supports versions 1–6. Version 3 has ordered declarations in
 `blocks`, no duplicated flat index, and explicit field presentation and
 declaration introduction records. The renderer displays those selected records;
 source docs and formulas remain metadata. Versions 1 and 2 retain their historical
@@ -62,6 +62,16 @@ Use `mountLeanPrint` for such an object packet; `mountDeclaration` still accepts
 exactly one declaration. A host that compiles each occurrence independently can
 instead place its singleton relationship mount in an owner subsection using the
 typed association. Update accepted contract versions and the renderer together.
+
+Version 6 adds comprehension scopes in retained logical evidence and optional
+parent `receiver` formulas. Shared planning supplies “such that” from the semantic
+scope kind; the browser renders the selected continuation without inferring it
+from labels or TeX. An authored parent receiver displays as “Extends Data as data”
+and retains its actual constructor-field identity. Display and evidence must
+agree, and references must resolve in the original record telescope. Absent
+receivers omit the key entirely, including in v6; versions 1–5 reject the new
+scope kind and any receiver key. Producers emit v6 only when these additions are
+used. Update host version negotiation and both renderers before sending v6 packets.
 
 For a preinstalled compatible KaTeX tree, set `KATEX_MODULE` to the absolute
 path of its `dist/katex.js` and `KATEX_CSS` to its `dist/katex.min.css`.

@@ -127,6 +127,9 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
       logicalBlocksWith mkInline mkBlock field.body
   for parent in d.parents do
     out := out.push (.para (#[.text "Extends ", mkInline parent.original.type] ++
+      (match parent.original.receiver with
+      | some receiver => #[.text " as ", mkInline receiver]
+      | none => #[]) ++
       match parent.original.components with
       | some components => #[.text " with old fields ", mkInline components]
       | none => #[]))

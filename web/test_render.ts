@@ -109,6 +109,34 @@ test('joined logical scopes retain a visible clause separator', () => {
     declarations: [d]}, {renderMath: tex => `<span>${tex}</span>`});
   assert.match(html, /<span class="scope-separator">;<\/span>/);
   assert.equal((html.match(/class="scope-separator"/g) ?? []).length, 1);
+  assert.match(html, /class="logic-word">for every<\/span>/);
+});
+
+test('joined quantified condition introductions flow without altering authored labels', () => {
+  const d = declaration('Moments', {});
+  d.displayBody.label = 'There exists';
+  d.displayBody.continuation = 'such that';
+  d.displayBody.compactBody = false;
+  d.displayBody.joinNextScope = true;
+  d.displayBody.body = {
+    kind: 'scope', label: 'For every', continuation: 'the following hold', assumptions: false,
+    compactBody: false, joinNextScope: false,
+    bindings: [{id: 'Moments.y', formula: {tex: 'y : Y'}}],
+    body: {kind: 'group', role: 'sequence', label: '', children: [formula('A(y)'), formula('B(y)')]},
+  } as any;
+  const plan = completeFixturePlan({schema: 3, contractVersion: 1, title: 'Moments',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]});
+  const before = JSON.stringify(plan);
+  const {html, trace} = renderCanonicalPlan(plan, {renderMath: tex => `<span>${tex}</span>`});
+  assert.match(html, /such that<\/span><\/p>[\s\S]*?class="logic-word">for every<\/span>/);
+  assert.match(html, /y : Y<\/span><span class="scope-separator">,<\/span> <span class="logic-continuation">the following hold<\/span><span class="scope-separator">:<\/span>/);
+  assert.doesNotMatch(html, /such that<\/span><span class="scope-separator">;/);
+  assert.equal((html.match(/the following hold/g) ?? []).length, 1);
+  assert.equal(trace.filter(event => event.kind === 'scope')[1].label, 'For every');
+  assert.equal(JSON.stringify(plan), before);
+  (d.displayBody.body as any).label = 'NASA convention';
+  const custom = renderPlan(plan, {renderMath: tex => `<span>${tex}</span>`}).html;
+  assert.match(custom, /class="logic-word">NASA convention<\/span>/);
 });
 
 test('unresolved formula requires explicit source fallback and escapes it', () => {
@@ -290,9 +318,23 @@ test('escaped display delimiters stay prose while explicit inline math is typese
   assert.ok(html.includes('escaped \\$$x$$.'));
 });
 
+test('documentation emphasis preserves nested code, mathematical rendering and escaping', () => {
+  const d = declaration('Documentation', {});
+  d.doc = '**Coarse ellipticity `P3`** with **$x > 0$**; `<script>**literal**</script>`.';
+  const original = d.doc;
+  const {html} = renderPlan({schema: 3, contractVersion: 1, title: 'Documentation', assets: {htmlMacros: {}},
+    blocks: [{kind: 'declaration', value: d}], declarations: [d]}, {
+    renderMath: tex => `<span class="math-token">${tex}</span>`,
+  });
+  assert.ok(html.includes('<strong>Coarse ellipticity <code>P3</code></strong>'));
+  assert.ok(html.includes('<strong><span class="math-token">x > 0</span></strong>'));
+  assert.ok(html.includes('<code>&lt;script&gt;**literal**&lt;/script&gt;</code>'));
+  assert.equal(d.doc, original);
+});
+
 test('unsupported plan contract versions fail before projection', () => {
   const d = declaration('Version', {});
-  assert.throws(() => renderPlan({schema: 3, contractVersion: 6, title: 'Version',
+  assert.throws(() => renderPlan({schema: 3, contractVersion: 7, title: 'Version',
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
     {renderMath: tex => tex}), /contract version/);
   assert.throws(() => renderPlan({schema: 3, title: 'Version',
@@ -380,7 +422,10 @@ test('compact quantified sentences punctuate the binder but not an explicit conn
     assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
     {renderMath: (tex: string) => `<span>${tex}</span>`}).html;
   d.displayBody.continuation = '';
-  assert.match(render(), /class="scope-separator">,</);
+  const sentence = render();
+  assert.match(sentence, /<span>x : X<\/span><span class="scope-separator">,</);
   d.displayBody.continuation = 'such that';
-  assert.doesNotMatch(render(), /class="scope-separator"/);
+  const continued = render();
+  assert.match(continued, /<span>x : X<\/span> <span class="logic-continuation">such that<\/span>/);
+  assert.doesNotMatch(continued, /class="scope-separator"/);
 });

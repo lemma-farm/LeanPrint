@@ -43,12 +43,7 @@ latex_pp_rules (kind := const)
     guard expanded.isLambda
     latexPP expanded
 
-@[latex_pp_app any] def annotatedApplication : LatexAppPrinter := fun f raw kinds => do
-  if let some expanded ← presentationExpansion? (mkAppN f raw) then
-    return ← latexPP expanded
-  let .const name _ := f | failure
-  let some view ← lookup name | failure
-  renderTemplateApplication view f raw kinds
+attribute [latex_pp app] declarationApplication
 
 def obj (xs : List (String × Json)) : Json := Json.mkObj xs
 def str (s : String) : Json := toJson s
@@ -254,8 +249,13 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
     let references := (Lean.collectFVars {} e).fvarIds.map (·.name.toString)
     j := j.setObjVal! "references" (toJson references)
     if let some identify ← restrictionBinder.get then
-      if let some id ← identify e then
-        j := j.setObjVal! "restrictsBinder" (str id.name.toString)
+      if let some restriction ← identify e then
+        j := j.setObjVal! "restrictsBinder" (str restriction.binder.name.toString)
+        unless restriction.binders.isEmpty do
+          j := j.setObjVal! "restrictsBinders" (toJson (restriction.binders.map (·.name.toString)))
+        if let some replacement := restriction.replacement then
+          j := j.setObjVal! "restrictedBindingTex" (str replacement.plain)
+            |>.setObjVal! "restrictedBindingFragments" (texFragmentsJson replacement)
     if let some group ← sequencePresentation.get then
       if let some groups ← group e then
         let items ← groups.mapM fun item => do
@@ -311,6 +311,7 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
         return ← withLocalDeclD name type fun x => do
           let binderTex := (← renderTex x) ++ " " ++ scope.binderSuffix
           return obj [("kind", str "scope"), ("label", str scope.label),
+            ("scopeKind", toJson scope.kind),
             ("id", str x.fvarId!.name.toString),
             ("bindingTex", str binderTex.plain),
             ("bindingFragments", texFragmentsJson binderTex),
@@ -323,7 +324,12 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
     | .fvar id =>
       let d ← id.getDecl
       return obj [("kind", str "var"), ("name", str d.userName.toString), ("id", str id.name.toString)]
-    | .sort l => return obj [("kind", str "sort"), ("name", str (if l.isZero then "Prop" else "Type"))]
+    | .sort l =>
+      let name := match l.normalize with
+        | .zero => "Prop"
+        | .succ _ => "Type"
+        | _ => "Sort"
+      return obj [("kind", str "sort"), ("name", str name)]
     | .app .. =>
       if let some m ← recordMatch? e then
         return ← withRecordFields m fun bound body => do
@@ -502,6 +508,22 @@ def contextParameters (xs : Array Expr) : LatexPrinterM (Array Json) := do
       i := i + 1
   return displayed
 
+private def sameDeclaredNotation (left right : View) : Bool :=
+  left.kind == right.kind && left.tex == right.tex && left.arity == right.arity &&
+    left.templateArguments == right.templateArguments &&
+    left.parameterNames == right.parameterNames && left.precedence == right.precedence
+
+/-- A direct forwarding alias can reuse a short name or an authored notation.
+Detect that ambiguity from declaration identities and metadata, not rendered TeX. -/
+private def aliasNameCollision (fn value : Expr) : CoreM Bool := do
+  unless fn.getAppArgs == value.getAppArgs do return false
+  let left := fn.getAppFn.constName!
+  let right := value.getAppFn.constName!
+  match ← lookup left, ← lookup right with
+  | none, none => return left.getString! == right.getString!
+  | some l, some r => return sameDeclaredNotation l r
+  | _, _ => return false
+
 /-- Use the declaration's actual telescope to form its displayed signature. -/
 partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     (aliasTargets : List Name := [])
@@ -514,13 +536,11 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     withParameterNames fn.getAppFn.constName! params do
     withInitialBinderPatterns value params fun value => do
     let lhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
-    -- Namespace shortening can make an alias equation look like `f := f`.
-    -- Expand only this collision, not arbitrary named concepts on a RHS.
+    -- Disambiguate forwarding aliases without overriding the notation of an
+    -- arbitrary expression that happens to produce the same mathematical text.
     if let .const target _ := value.getAppFn then
       if target != fn.getAppFn.constName! then
-        let collision ← withOptions (fun o => o.setBool `LeanTeX.navigation false) do
-          let left ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
-          return left == (← render value)
+        let collision ← aliasNameCollision fn value
         if collision && !aliasTargets.contains target then
           if (← lookup target).isNone then
             if let some expanded ← unfoldDefinition? value (ignoreTransparency := true) then
@@ -540,6 +560,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
           withInitialBinderPatterns (lam.bindingBody!.instantiate1 x) #[x] fun body => do
             let binderTex := (← renderBinding x) ++ scope.binderSuffix
             return obj [("kind", str "scope"), ("label", str scope.label),
+              ("scopeKind", toJson scope.kind),
               ("id", str x.fvarId!.name.toString),
               ("bindingTex", str binderTex.plain),
               ("bindingFragments", texFragmentsJson binderTex),
@@ -670,7 +691,7 @@ def declaration (n : Name) : LatexPrinterM Json := do
             localEnv := views.addEntry localEnv (`localName ++ xs[i]!.fvarId!.name, alias)
         let parentVars := ((xs.extract ctor.numParams xs.size).zipIdx.filter fun (_, i) =>
           (isSubobjectField? env n si.fieldNames[i]!).isSome)
-        let mut parents : Array (Expr × Name × Array (Name × Name × Expr) × String) := #[]
+        let mut parents : Array (Expr × Name × Array (Name × Name × Expr) × String × Option Expr) := #[]
         for (x, fieldIndex) in parentVars do
           let parentType ← inferType x
           let parentName := parentType.getAppFn.constName!
@@ -694,7 +715,7 @@ def declaration (n : Name) : LatexPrinterM Json := do
           if !componentsTex.isEmpty && alias.isNone then
             localEnv := views.addEntry localEnv (`localName ++ x.fvarId!.name,
               {kind := "symbol", tex := componentsTex})
-          parents := parents.push (x, parentName, components, componentsTex)
+          parents := parents.push (x, parentName, components, componentsTex, alias.map fun _ => x)
         let mut unpackType := Expr.sort .zero
         for x in xs.extract ctor.numParams xs.size do
           let type ← inferType x
@@ -704,15 +725,18 @@ def declaration (n : Name) : LatexPrinterM Json := do
               break
         withEnv localEnv <| withParameterNames n (xs.extract 0 ctor.numParams) <|
           withExplicitUnpacks unpackType do
-          let parentData ← parents.mapM fun (x, parentName, components, componentsTex) => do
+          let parentData ← parents.mapM fun (x, parentName, components, componentsTex, receiver) => do
             let inherited ← components.mapM fun (owner, field, value) => do
               let type ← inferType value
               return obj [("name", str field.toString), ("declarationName", str (owner ++ field).toString), ("nameTex", str (← render value)),
                 ("type", ← expression type (!(← isProp type))), ("isProp", toJson (← isProp type)),
                 ("parent", toJson false),
                 ("doc", str (← doc (owner ++ field)))]
-            return obj [("name", str parentName.toString), ("type", ← expression (← inferType x)),
+            let parent := obj [("name", str parentName.toString), ("type", ← expression (← inferType x)),
               ("componentsTex", str componentsTex), ("fields", toJson inherited)]
+            if let some receiver := receiver then
+              return parent.setObjVal! "receiver" (← expression receiver)
+            return parent
           let params ← contextParameters (xs.extract 0 ctor.numParams)
           let fields ← (xs.extract ctor.numParams xs.size).mapIdxM fun i x => do
             let field := si.fieldNames[i]!

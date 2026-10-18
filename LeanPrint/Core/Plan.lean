@@ -84,8 +84,34 @@ private def scopeLabel (policy : Policy) (header : ScopeHeader) (count : Nat) : 
   match header.kind with
   | .universal => policy.universal
   | .existential => if count == 1 then policy.existentialSingular else policy.existentialPlural
+  | .comprehension => "Consists of"
   | .assumption => policy.assumption
   | .custom => ""
+
+private def introducesConditions (kind : ScopeKind) : Bool :=
+  kind == .existential || kind == .comprehension
+
+private def scopeContinuation (kind : ScopeKind) (heading : String := "") : String :=
+  let introduction := if introducesConditions kind then "such that" else ""
+  if heading.isEmpty then introduction else
+    (if introduction.isEmpty then "" else introduction ++ " ") ++ heading.toLower
+
+private def quantifiedIntroduction (kind : ScopeKind) : Bool :=
+  kind == .universal || kind == .existential
+
+/-- Offer two short quantified clauses as one flowing introduction. Their order,
+labels and binding identities remain separate; backends still measure the fit.
+Do not carry joining across an assumption, a local definition or a branch. -/
+private def joinsScope (header : ScopeHeader) (bindings : Array Binding)
+    (body : Logical) (child : PlannedLogical) : Bool :=
+  match body, child with
+  | .scope next nextBindings _, .scope _ false _ _ remainder _ _ =>
+    quantifiedIntroduction header.kind && quantifiedIntroduction next.kind &&
+      !bindings.isEmpty && !nextBindings.isEmpty && bindings.size + nextBindings.size <= 4 &&
+      match remainder with
+      | .formula _ | .group .sequence .. => true
+      | _ => false
+  | _, _ => false
 
 private def bindingUses (binding : Binding) (id : BinderId) : Bool :=
   binding.type.references.contains id || binding.display.references.contains id ||
@@ -132,26 +158,22 @@ partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogic
     if !assumption && continuation.isEmpty && header.inferContinuation then
       match child with
       | .group .sequence label children =>
-        if children.size > 1 && !label.isEmpty then
-          continuation := (if header.kind == .existential then "such that " else "") ++ label.toLower
+        if children.size > 1 then
+          continuation := scopeContinuation header.kind label
           child := .group .sequence "" children
-      | .formula _ | .scope .. =>
-        if header.kind == .existential then continuation := "such that"
+      | .formula _ | .scope .. | .assumption .. =>
+        continuation := scopeContinuation header.kind
       | _ => pure ()
     -- Older exports can record both the continuation and its child heading.
     -- They express the same introduction; keep one visible copy while the
     -- sequence and every mathematical child remain unchanged.
     if !assumption then
       if let .group .sequence label children := child then
-        let repeated := (if header.kind == .existential then "such that " else "") ++ label.toLower
+        let repeated := scopeContinuation header.kind label
         if children.size > 1 && !label.isEmpty && continuation == repeated then
           child := .group .sequence "" children
     let compact := match child with | .formula _ => true | _ => false
-    -- Joining adjacent universal blocks is harmless typography. An alternation
-    -- ∃ x, ∀ y or ∀ x, ∃ y is a dependency boundary and must remain visible.
-    let join := match body with
-      | .scope next _ _ => !assumption && header.kind == .universal && next.kind == .universal
-      | _ => false
+    let join := joinsScope header bindings body child
     return .scope (scopeLabel policy header bindings.size) assumption
       (bindings.map (fun b => bindingPlan b (if assumption then .assumption else .introduction)))
       continuation child compact join
@@ -180,8 +202,9 @@ structure FieldPresentation where
   deriving Inhabited, ToJson, FromJson
 
 /-- Selected introduction, separate from retained declaration metadata.
-For definitions the default signature is their mathematical `Definition.lhs`;
-a distinct `Declaration.signature` remains evidence. No textual equality is used. -/
+A declaration signature opts in to a notation row. For definitions that row
+uses `Definition.lhs`; a distinct `Declaration.signature` remains evidence.
+Absent notation never removes the definition body. No textual equality is used. -/
 structure DeclarationIntroduction where
   signature : Option Formula := none
   lead : Option Formula := none
@@ -300,10 +323,12 @@ def planDeclaration (decl : Declaration) (policy : Policy := {})
     definitionLabel := if decl.definition.any (·.isProp) then "means:" else ""
     introduction := {
       signature := if decl.relationship.isSome then none else
-        match decl.definition with | some definition => some definition.lhs | none => decl.signature
+        match decl.definition with
+        | some definition => decl.signature.map (fun _ => definition.lhs)
+        | none => decl.signature
       lead := none
-      label := if decl.relationship.isNone && presentation.isNone && decl.definition.any (·.isProp)
-        then "means:" else "" }
+      label := if decl.signature.isSome && decl.relationship.isNone && presentation.isNone &&
+          decl.definition.any (·.isProp) then "means:" else "" }
     fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
       else "New fields"
     fields := fields.map (planField · policy)
@@ -347,6 +372,11 @@ private def sourceMetadata (decl : Declaration) : Json :=
 
 private def originalJson (d : Declaration) (version : Nat) : Json :=
   let json := Lean.toJson d
+  let json := if version >= 6 then json else
+    json.setObjVal! "parents" (Json.arr (d.parents.map fun parent =>
+      match Lean.toJson parent with
+      | .obj fields => Json.mkObj (fields.toList.filter (·.1 != "receiver"))
+      | other => other))
   if version >= 4 then json else
     match json with
     | .obj fields => Json.mkObj (fields.toList.filter (·.1 != "relationship"))
@@ -374,16 +404,34 @@ private def declarationJson (d : PlannedDeclaration) (version : Nat) : Json :=
   ("lhs", Lean.toJson (d.original.definition.map (·.lhs))),
   ("isProp", Lean.toJson (d.original.definition.map (·.isProp) |>.getD false)),
   ("presentation", Lean.toJson d.presentation), ("fields", Json.arr (d.fields.map (fieldJson · version))),
-  ("parents", Json.arr (d.parents.map fun p => Json.mkObj [
+  ("parents", Json.arr (d.parents.map fun p => Json.mkObj ([
     ("name", Lean.toJson p.original.name), ("type", Lean.toJson p.original.type),
-    ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map (fieldJson · version)))])),
+    ("components", Lean.toJson p.original.components), ("fields", Json.arr (p.fields.map (fieldJson · version)))] ++
+    if version >= 6 then p.original.receiver.toList.map (fun receiver => ("receiver", Lean.toJson receiver)) else []))),
   ("source", Lean.toJson d.original.source), ("writtenAs", Lean.toJson d.original.writtenAs),
   ("sourceMetadata", sourceMetadata d.original),
   ("logicalEvidence", originalJson d.original version)] ++
     if version >= 3 then [("introduction", Lean.toJson d.introduction)] else [])) key fragmentKeys
 
+private partial def Logical.requiresV6 : Logical → Bool
+  | .formula _ => false
+  | .scope header _ body => header.kind == .comprehension || body.requiresV6
+  | .assumption header _ premises body =>
+    header.kind == .comprehension || premises.any Logical.requiresV6 || body.requiresV6
+  | .letBindings _ body => body.requiresV6
+  | .group _ _ children => children.any Logical.requiresV6
+
+def Declaration.requiresV6 (d : Declaration) : Bool :=
+  d.body.requiresV6 || d.definition.any (fun definition =>
+    definition.body.requiresV6 || definition.presentation.any Logical.requiresV6) ||
+  (d.fields ++ d.fieldPresentation).any (fun field => field.type.requiresV6) ||
+  d.parents.any (fun parent => parent.receiver.isSome || parent.fields.any (fun field => field.type.requiresV6))
+
+def PlannedDeclaration.contractVersion (d : PlannedDeclaration) : Nat :=
+  if d.original.requiresV6 then 6 else if d.original.relationship.isSome then 4 else 3
+
 def PlannedDeclaration.toJson (d : PlannedDeclaration) : Json :=
-  declarationJson d (if d.original.relationship.isSome then 4 else 3)
+  declarationJson d d.contractVersion
 
 instance : ToJson PlannedDeclaration := ⟨PlannedDeclaration.toJson⟩
 
@@ -427,8 +475,10 @@ private partial def blockJson (version : Nat) : PlannedBlock → Json
 /-- New composition shapes require a new contract; standalone relationships
 keep version 4 and ordinary declarations keep version 3. -/
 partial def PlannedBlock.contractVersion : PlannedBlock → Nat
-  | .attachedDeclarations .. => 5
-  | .declaration value => if value.original.relationship.isSome then 4 else 3
+  | .attachedDeclarations owner attachments =>
+    attachments.foldl (fun version item => max version item.declaration.contractVersion)
+      (max 5 owner.contractVersion)
+  | .declaration value => value.contractVersion
   | .section _ _ _ children | .editorialGroup _ _ _ children | .inclusion _ children =>
     children.foldl (fun version child => max version child.contractVersion) 3
   | _ => 3
@@ -519,6 +569,7 @@ private def declarationFallback (decl : PlannedDeclaration) : Bool :=
   | .theorem | .definition => common || logicalFallback decl.displayBody
   | .structure => common || decl.fields.any (fun f => logicalFallback f.body) ||
       decl.parents.any (fun p => formulaFallback p.original.type || p.original.components.any formulaFallback ||
+        p.original.receiver.any formulaFallback ||
         p.fields.any (fun f => logicalFallback f.body))
   | .literal => introduction || decl.original.writtenAs.any formulaFallback
 
@@ -570,6 +621,8 @@ def PlannedDocument.toJsonV3 (doc : PlannedDocument) : Json := documentJson doc 
 def PlannedDocument.toJsonV4 (doc : PlannedDocument) : Json := documentJson doc 4
 
 def PlannedDocument.toJsonV5 (doc : PlannedDocument) : Json := documentJson doc 5
+
+def PlannedDocument.toJsonV6 (doc : PlannedDocument) : Json := documentJson doc 6
 
 /-- Version-1 canonical reconstruction for strict backwards-compatible reading.
 New producers should use `toJson`; this retains the historical duplicate index. -/
@@ -681,6 +734,7 @@ private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except
     for parent in decl.parents do
       validateFormulaPresentation parent.original.type
       if let some components := parent.original.components then validateFormulaPresentation components
+      if let some receiver := parent.original.receiver then validateFormulaPresentation receiver
       for field in parent.fields do validateLogicalPresentation field.body
   | .literal => pure ()
 

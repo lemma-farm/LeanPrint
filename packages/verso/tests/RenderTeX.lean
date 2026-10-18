@@ -43,6 +43,48 @@ private def sample : PlannedDocument := plan {
 
 private def output := renderWithTrace sample
 
+private def compactScope (continuation : String) : PlannedDocument := plan {
+  title := "Quantified sentence", blocks := #[.declaration {
+    id := "Sample.compact", title := "Compact", kind := .theorem,
+    body := .scope {kind := .universal, continuation, inferContinuation := false}
+      #[binder] (.formula {tex := "P(x)", references := #["x"]}) }] }
+
+#guard match render (compactScope "") with
+  | .ok tex => tex.contains "\\PrintLogicLabel{For every}\\enspace \\(x : \\mathbb{N}\\),\\quad \\(P(x)\\)" &&
+    !tex.contains "\\(x : \\mathbb{N}\\):\\quad"
+  | .error _ => false
+
+#guard match render (compactScope "such that") with
+  | .ok tex => tex.contains "\\(x : \\mathbb{N}\\)\\enspace \\PrintLogicLabel{such that}\\quad \\(P(x)\\)" &&
+    !tex.contains "\\PrintLogicLabel{such that},"
+  | .error _ => false
+
+private def momentsScope (childLabel : String) : PlannedDocument := plan {
+  title := "Moment bounds", blocks := #[.declaration {
+    id := "Sample.moments", title := "Moments", kind := .theorem,
+    body := .scope {kind := .existential} #[{
+        id := "C", name := "C", type := {tex := "\\mathbb R"},
+        display := {tex := "C \\geq 1", references := #["C"]} }]
+      (.scope {kind := .universal, label := childLabel} #[{
+          id := "epsilon", name := "epsilon", type := {tex := "\\mathbb R"},
+          display := {tex := "\\varepsilon \\in \\mathbb R", references := #["epsilon"]} }]
+        (.group .sequence "The following hold" #[
+          .formula {tex := "a(\\varepsilon) \\leq C", references := #["epsilon", "C"]},
+          .formula {tex := "b(\\varepsilon) \\leq C", references := #["epsilon", "C"]}])) }] }
+
+#guard match renderWithTrace (momentsScope "") with
+  | .ok result => result.asString.contains
+      "\\PrintLogicLabel{such that}\\enspace \\PrintLogicLabel{for every}\\enspace \\(\\varepsilon \\in \\mathbb R\\),\\enspace \\PrintLogicLabel{the following hold}:" &&
+    !result.asString.contains "\\PrintLogicLabel{such that};" &&
+    result.trace.any (fun event => (event.getObjValAs? String "label").toOption == some "For every") &&
+    (result.trace.filter fun event => (event.getObjValAs? String "kind").toOption == some "formula").size == 4
+  | .error _ => false
+
+#guard match render (momentsScope "NASA convention") with
+  | .ok tex => tex.contains "\\PrintLogicLabel{such that}\\enspace \\PrintLogicLabel{NASA convention}" &&
+    !tex.contains "nASA convention"
+  | .error _ => false
+
 #guard output.isOk
 #guard match output with
   | .ok result =>

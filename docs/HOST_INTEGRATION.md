@@ -67,7 +67,8 @@ request. Hosts using that legacy API can supply the same
 Resolve `resolvedName : Lean.Name` with Lean at the host's actual elaboration
 snapshot. The result contains a typed `Compilation` (`document`, `planned`) and
 the selected `PlannedDeclaration`. `toJson` emits the existing canonical schema
-3, contract version 3 (version 4 for projection relationships), with exactly one
+3, contract version 3 (version 4 for projection relationships, or 6 for
+comprehension scopes and authored parent receiver aliases), with exactly one
 top-level declaration block. It does not
 require registering `#render`, compiling the whole document, writing a file, or
 starting another Lean process. Existing tagged declarations do not leak into
@@ -148,12 +149,16 @@ IDs, not by choosing an arbitrary matching Lean name.
 
 LiveVerso migration: its current anonymous-command branch builds a literal plan
 directly. Route captured instance commands through `compileSourceEntry`, and update
-the browser bundle/accepted contract versions to include **4 and 5**. This repository
+the browser bundle/accepted contract versions to include **4, 5 and 6**. This repository
 does not modify LiveVerso or upstream Verso. Hosts may offer a source-only view
 using the retained source; LeanPrint never silently discards instance occurrences.
 
-Structure presentation refers to each parent by its type and component tuple;
-inherited fields are named in the “with old fields” tuple and are not expanded
+Structure presentation refers to each parent by its type and component tuple.
+An authored receiver alias is carried as `Parent.receiver` and displayed as
+“Extends Data as data”. It refers to the actual inherited constructor field.
+The alias is optional; absent aliases serialize no receiver key. Contract 6
+requires matching display/evidence formulas and validates their binder references.
+Inherited fields are named in the “with old fields” tuple and are not expanded
 by default. The child's own fields follow under “New fields”, using the same
 field renderer as a structure without parents. Select `fieldDescriptions := .display` to show each field as “name: description”, followed by its mathematical
 content; `.preferDescription` deliberately omits names when prose is available.
@@ -205,7 +210,7 @@ It should not suppress repeated-looking text or reconstruct introductions from
 the raw evidence in its renderer. Host composition still owns narrative order,
 panels and surrounding document structure; physical layout belongs to the
 appropriate adapter. See [the planning contract](EXTENDING.md#build-a-typed-presentation)
-for v3 and backward-reader behavior.
+for v3 editorial selection, v6 semantic scope/receiver data and strict backward-reader behavior.
 
 The proven extractor still uses the historical JSON bridge internally. This is
 an implementation detail behind the typed API, not a payload the host should

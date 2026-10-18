@@ -57,18 +57,19 @@ private def inheritedField : Field :=
   { id := "ExtendedParcel.toBase", name := "toBase",
     binding := shown "toBase", type := .formula (shown "B"), parent := true }
 
-private def inheritedFields : PlannedDeclaration :=
+private def inheritedFields (policy : Policy) : PlannedDeclaration :=
   planDeclaration {
     id := "ExtendedParcel", title := "Extended parcel", kind := .structure,
     body := .formula (shown "ExtendedParcel"),
     parents := #[parentBundle], fields := #[inheritedField]
-  }
+  } policy
 
 def main (args : List String) : IO UInt32 := do
   let some target := args.head? | IO.eprintln "Expected output path"; return 2
   let data := Json.mkObj ((probes.toList.map fun (name, source) =>
     (name, (planLogical source).toJson)) ++
     [("groupedFields", groupedFields.toJson),
-     ("inheritedFields", inheritedFields.toJson)])
+     ("inheritedFields", (inheritedFields {}).toJson),
+     ("inheritedFieldsExpanded", (inheritedFields {expandInheritedFields := true}).toJson)])
   IO.FS.writeFile target (data.pretty ++ "\n")
   return 0

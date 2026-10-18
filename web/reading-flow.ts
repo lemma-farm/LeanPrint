@@ -1,7 +1,9 @@
-/** Keep mathematical sentences in normal inline flow. Only standalone formula
- * blocks own overflow; nested logical and reference wrappers are not viewports. */
+/** Keep mathematical sentences in normal inline flow. A scope contains atoms
+ * that cannot wrap; inline logical and reference wrappers remain transparent. */
 export const READING_FLOW_CSS = `
 .logic-binders,.logic-body,.equation-parts,.math-with-fragments{overflow:visible}
+.logic-scope,.logic-assumption{overflow-x:auto}
+.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body>.logic-group{flex-basis:100%}
 .math-with-fragments{vertical-align:baseline}
 .logic-scope.compact-body{display:block}
 .logic-scope.compact-body>.logic-binders,

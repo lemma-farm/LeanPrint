@@ -21,6 +21,30 @@ try {
   const plan = fixturePlan([{id: 'Estimate', displayBody: {kind: 'formula', expr: {tex,
     fragments: [{kind: 'reference', target: {id: '7', declaration: 'Example.estimate'},
       children: [{kind: 'text', tex}]}]}}}]);
+  // The inherited KdV weak-derivative condition exposed an unbreakable text
+  // atom in a compact scope. A long binder also needs the same fallback.
+  const weakDerivative = String.raw`D_xu(\cdot,t)\text{ is the weak derivative of }u(\cdot,t)\text{ in }\mathbb R`;
+  const compact = fixturePlan([{id: 'KdVData.weakDerivative', displayBody: {
+    kind: 'scope', label: 'For every', bindings: [{id: 't', formula: {tex: 't \\in \\mathbb R'}}],
+    compactBody: true, body: {kind: 'formula', expr: {tex: weakDerivative,
+      fragments: [{kind: 'reference', target: {id: '8', declaration: 'KdV.weakDerivative'},
+        children: [{kind: 'text', tex: weakDerivative}]}]}}
+  }}, {id: 'WideBinder', displayBody: {
+    kind: 'scope', label: 'For every', bindings: [{id: 'f', formula: {
+      tex: String.raw`f\in\operatorname{AnIndivisibleMathematicalSpaceWhoseNameExceedsTheNarrowHost}`}}],
+    body: {kind: 'formula', expr: {tex: 'f=f'}}
+  }}]);
+  const moments = fixturePlan([{id: 'MomentBounds', displayBody: {
+    kind: 'scope', label: 'There exists', continuation: 'such that', joinNextScope: true,
+    bindings: [{id: 'C', formula: {tex: 'C \\geq 1'}}], body: {
+      kind: 'scope', label: 'For every', continuation: 'the following hold',
+      bindings: [{id: 'epsilon', formula: {tex: '\\varepsilon \\in \\mathbb R'}}],
+      body: {kind: 'group', role: 'sequence', label: '', children: [
+        {kind: 'formula', expr: {tex: 'a(\\varepsilon) \\leq C'}},
+        {kind: 'formula', expr: {tex: 'b(\\varepsilon) \\leq C'}},
+      ]}
+    }
+  }}]);
   browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE,
     args: ['--no-sandbox']});
   const page = await browser.newPage();
@@ -48,6 +72,54 @@ try {
     assert.deepEqual(result.activations, ['Example.estimate']);
     assert.equal(result.markers, 1);
     assert.equal(result.traceTex, tex);
+    await page.setContent('<div id="mount"></div>');
+    await page.addScriptTag({path: bundle});
+    const compactResult = await page.evaluate(plan => {
+      const activations = [];
+      const mounted = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan,
+        {onActivate: target => activations.push(target.declaration)});
+      const root = mounted.root;
+      root.querySelector('[data-lean-ref="8"]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+      const overflowing = [...root.querySelectorAll('.logic-scope')]
+        .filter(e => e.scrollWidth > e.clientWidth + 2);
+      const reachable = overflowing.every(scope => {
+        scope.scrollLeft = scope.scrollWidth;
+        return [...scope.querySelectorAll('.katex-html')].every(math =>
+          math.getBoundingClientRect().right <= scope.getBoundingClientRect().right + 2);
+      });
+      return {pageWidth: document.documentElement.scrollWidth, viewport: innerWidth,
+        overflowing: overflowing.length, reachable, activations,
+        formulas: mounted.trace.filter(e => e.kind === 'formula').map(e => e.tex)};
+    }, compact);
+    assert.ok(compactResult.pageWidth <= compactResult.viewport + 2,
+      `A compact scope escapes the ${width}px viewport`);
+    if (width === 360)
+      assert.ok(compactResult.overflowing > 0, 'The wide atom must exercise the scroll fallback');
+    assert.equal(compactResult.reachable, true, 'The end of an indivisible formula remains reachable');
+    assert.deepEqual(compactResult.activations, ['KdV.weakDerivative']);
+    assert.ok(compactResult.formulas.includes(weakDerivative));
+    await page.setContent('<div id="mount"></div>');
+    await page.addScriptTag({path: bundle});
+    const introduction = await page.evaluate(plan => {
+      const mounted = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan);
+      const root = mounted.root;
+      const headers = [...root.querySelectorAll('.logic-binders')];
+      const group = root.querySelector('.logic-group').getBoundingClientRect();
+      return {pageWidth: document.documentElement.scrollWidth, viewport: innerWidth,
+        headers: headers.map(header => header.getBoundingClientRect().top),
+        listBelow: group.top >= Math.max(...headers.map(header => header.getBoundingClientRect().bottom)) - 2,
+        branches: root.querySelectorAll('.logic-branch').length,
+        labels: mounted.trace.filter(event => event.kind === 'scope').map(event => event.label),
+        formulas: mounted.trace.filter(event => event.kind === 'formula').map(event => event.tex)};
+    }, moments);
+    assert.ok(introduction.pageWidth <= introduction.viewport + 2);
+    assert.equal(introduction.listBelow, true, 'Joined introductions must retain a block condition list');
+    assert.equal(introduction.branches, 2);
+    assert.deepEqual(introduction.labels, ['There exists', 'For every']);
+    assert.equal(introduction.formulas.length, 4);
+    if (width === 700)
+      assert.ok(Math.abs(introduction.headers[0] - introduction.headers[1]) < 2,
+        'A short quantified introduction should share one header line');
   }
   console.log('Reference-aware wrapping, atomic fractions and navigation passed at 700px and 360px.');
 } finally {

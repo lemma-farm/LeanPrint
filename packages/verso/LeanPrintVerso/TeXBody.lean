@@ -170,6 +170,7 @@ private def joinedBindings (glyphs : Json) (bindings : Array PlannedBinding)
 The scope pieces let an enclosing scope join adjacent introductions without
 visiting the child again or recording its formula a second time. -/
 private structure ScopePieces where
+  /-- Sentence form used only after an enclosing introduction. -/
   inlineHead : TeX
   remainder : TeX
 
@@ -188,11 +189,19 @@ formula stays on that line; TeX then sizes the line from its actual box. -/
 private def measuredItem (candidate fitted expanded : TeX) : TeX :=
   cmd "PrintMeasuredItem" #[candidate, fitted, expanded]
 
+private def continuedScopeLabel : String → String
+  | "For every" => "for every"
+  | "There exists" => "there exists"
+  | "There exist" => "there exist"
+  | label => label
+
 private def inlineScopeHead (glyphs : Json) (label : String)
-    (bindings : TeX) (continuation : String) : TeX :=
+    (bindings : TeX) (continuation : String) (conditionList : Bool := false) : TeX :=
   seq #[logicalLabel glyphs label, .raw "\\enspace ", bindings,
     if continuation.isEmpty then .empty else
-      seq #[.raw "\\enspace ", logicalLabel glyphs continuation]]
+      seq #[.raw (if conditionList then ",\\enspace " else "\\enspace "),
+        logicalLabel glyphs continuation],
+    if conditionList then .raw ":" else .empty]
 
 private partial def logical (options : Options) (glyphs : Json) (node : PlannedLogical)
     (path : String) : RenderM RenderedLogical := do
@@ -230,17 +239,21 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       .environment "PrintScope" #[] #[] #[printedBody.block]]
     let remainder := seq #[.raw "\\nobreak\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
-    let pieces : ScopePieces := ⟨inlineHead, remainder⟩
+    let conditionList := match body with | .group .sequence .. => true | _ => false
+    let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList
+    let pieces : ScopePieces := ⟨continuedHead, remainder⟩
     if options.compactRows && compactBody && !bindings.isEmpty then
       if let some inline := printedBody.oneLine then
-        let compact := seq #[inlineHead, .raw ":\\quad ", inline]
+        let separator := if continuation.isEmpty then ",\\quad " else "\\quad "
+        let compact := seq #[inlineHead, .raw separator, inline]
         let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
         return ⟨measured compact fitted framed, some compact, none, some pieces⟩
     if options.compactRows && joinNextScope then
       if let some child := printedBody.scope then
         -- A joined introduction is still two clauses. Keep their boundary
         -- visible when physical width permits the one-line alternative.
-        let candidate := seq #[inlineHead, .raw ";\\enspace ", child.inlineHead]
+        let separator := if continuation.isEmpty then ";\\enspace " else "\\enspace "
+        let candidate := seq #[inlineHead, .raw separator, child.inlineHead]
         let fitted := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"), child.remainder]
         let expanded := seq #[head, .raw "\\nobreak\n", printedBody.block]
         return ⟨measured candidate fitted expanded, none, none, some pieces⟩
@@ -292,7 +305,8 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       items := items.push (.raw "\\item ")
       let child ← logical options glyphs children[i]! s!"{path}/child/{i}"
       items := items.push (child.item.getD child.block)
-    return {block := seq #[(if label.isEmpty then .empty else logicalRow glyphs label .empty),
+    return {block := seq #[(if label.isEmpty then .empty else
+      seq #[logicalRow glyphs label .empty, .raw "\\PrintKeepNext\n"]),
       .environment env #[] #[] items]}
 
 private def contextRows (glyphs : Json) (rows : Array ContextRow)
@@ -382,9 +396,7 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     ("id", toJson value.original.id), ("occurrenceKey", toJson key)]
   let numberText := if number < 10 then "0" ++ toString number else toString number
   let mut output : Array TeX := #[]
-  if let some caption := attachmentCaption then
-    output := output.push <| line <| cmd "PrintAttachmentHeading" #[escapedText glyphs caption]
-  else unless grouped do
+  if attachmentCaption.isNone && !grouped then
     output := output.push <| line <| cmd "PrintHeading"
       #[.raw numberText, escapedText glyphs value.original.title]
   output := output.push <| line <| anchorLabel (declarationLabel value options) options
@@ -424,9 +436,11 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     if let some lead := value.introduction.lead then
       output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
     let rendered ← logical options glyphs value.displayBody (path ++ "/displayBody")
-    output := output.push <| if value.introduction.label.isEmpty then rendered.block else
+    let label := if attachmentCaption.isSome && value.original.relationship.isSome then
+      "Coercions" else attachmentCaption.getD value.introduction.label
+    output := output.push <| if label.isEmpty then rendered.block else
       line <| cmd "PrintWithMarginLabel"
-        #[escapedText glyphs value.introduction.label, rendered.block]
+        #[escapedText glyphs label, rendered.block]
   | .structure =>
     output := output.push (← contextRows glyphs value.contextRows (path ++ "/context"))
     if let some lead := value.introduction.lead then
@@ -436,11 +450,13 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     for i in [:value.parents.size] do
       let parent := value.parents[i]!
       let mut summary ← formulaInline glyphs parent.original.type s!"{path}/parent/{i}/type"
+      if let some receiver := parent.original.receiver then
+        summary := seq #[summary, .raw "\\enspace ", logicalLabel glyphs "as",
+          .raw "\\enspace ", ← formulaInline glyphs receiver s!"{path}/parent/{i}/receiver"]
+      let mut body := #[row glyphs "Extends" summary]
       if let some components := parent.original.components then
-        summary := seq #[summary, .raw "\\allowbreak\\enspace ",
-          logicalLabel glyphs "with old fields", .raw "\\enspace ",
-          ← formulaInline glyphs components s!"{path}/parent/{i}/components"]
-      let mut body := #[logicalRow glyphs "Extends" summary]
+        body := body.push <| logicalRow glyphs "with old fields"
+          (← formulaInline glyphs components s!"{path}/parent/{i}/components")
       if !parent.fields.isEmpty then
         body := body.push <| logicalRow glyphs "Inherited fields" .empty
       for j in [:parent.fields.size] do
@@ -449,7 +465,8 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     if !value.fields.isEmpty then
       output := output.push <| logicalRow glyphs value.fieldsLabel .empty
       for i in [:value.fields.size] do
-        output := output.push (← field options glyphs value.fields[i]! s!"{path}/field/{i}")
+        let rendered ← field options glyphs value.fields[i]! s!"{path}/field/{i}"
+        output := output.push rendered
   output := output.push <| anchorLabel (declarationEndLabel value options) options
   return line <| cmd "KeepIfFits" #[seq output]
 
@@ -546,6 +563,8 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \definecolor{muted}{HTML}{696970}
 \definecolor{rule}{HTML}{D6D6DC}
 \definecolor{leanname}{HTML}{1765A3}
+\newlength{\PrintRowSep}
+\setlength{\PrintRowSep}{3pt}
 \newsavebox{\PrintInlineBox}
 % TeX makes the physical choice after measuring the actual font and line width.
 % A tall formula keeps its expanded layout even when its width would fit.
@@ -555,8 +574,8 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \else #3\fi}
 \newcommand{\PrintMeasuredItem}[3]{\sbox{\PrintInlineBox}{#1}%
   \ifdim\wd\PrintInlineBox<\linewidth #2\else #3\fi}
-\newcommand{\PrintFieldInline}[1]{\par\addvspace{3pt}\noindent #1\par}
-\newcommand{\PrintConditionGap}{\par\addvspace{6pt}}
+\newcommand{\PrintFieldInline}[1]{\PrintRow{}{#1}}
+\newcommand{\PrintConditionGap}{\par\addvspace{\PrintRowSep}}
 % A planned definition label belongs to the first visible body row. Keeping
 % the pending label local makes measuring an alternative side-effect free.
 \let\PrintPendingMargin\empty
@@ -586,13 +605,14 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \providecommand{\PrintSectionMark}[1]{}
 \newcommand{\PrintSection}[2]{\par\Needspace{8\baselineskip}\addvspace{20pt}\PrintSectionMark{#2}\noindent\llap{\small\sffamily\color{muted}#1\hspace{5mm}}{\fontsize{15}{18}\selectfont\sffamily\bfseries #2\par}\nobreak\vspace{5pt}{\color{rule}\hrule}\nobreak\vspace{5pt}}
 \newcommand{\PrintIdentity}[2]{\par\nobreak\noindent\llap{\scriptsize\sffamily\color{muted}#1\hspace{5mm}}{\small #2}\par\nobreak}
-\newcommand{\PrintAttachmentHeading}[1]{\par\Needspace{5\baselineskip}\addvspace{5pt}\noindent\textbf{#1}\par\nobreak\vspace{3pt}}
 \newcommand{\PrintComment}[1]{{\small\color{muted}#1\par}\nobreak\vspace{4pt}}
 % Context labels may occupy the gutter; logical labels are body text. Both row
 % kinds share the handling of pending introduction captions and list markers.
 % Immediately after \item, starting a paragraph attaches its marker to the
 % first visible row. A bottom-aligned gutter box shares that row's baseline.
 \makeatletter
+% A following list must preserve a semantic heading's nonbreaking boundary.
+\newcommand{\PrintKeepNext}{\nobreak\@nobreaktrue}
 \newcommand{\PrintGutter}[1]{\llap{\parbox[b]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}}
 \newcommand{\PrintInlineRowLabel}[1]{\if\relax\detokenize{#1}\relax\else{\sffamily\footnotesize\color{muted}#1}\enspace\fi}
 \newcommand{\PrintLogicLabel}[1]{{\normalfont\normalsize #1}}
@@ -600,13 +620,13 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \ifnum#1=0 \PrintInlineRowLabel{#2}\else\PrintLogicLabel{#2}\enspace\fi\fi}
 \newcommand{\PrintBodyRow}[3]{%
   \if@inlabel
-    \nointerlineskip\noindent
+    \noindent
     \ifx\PrintPendingMargin\empty\else
       \PrintInlineRowLabel{\PrintPendingMargin}\let\PrintPendingMargin\empty
     \fi
     \begingroup\raggedright\PrintBodyLabel{#1}{#2}#3\par\endgroup
   \else
-    \par\addvspace{3pt}\noindent
+    \par\addvspace{\PrintRowSep}\noindent
     \ifx\PrintPendingMargin\empty
       \ifnum#1=0 \PrintGutter{#2}\fi
       \begingroup\raggedright
@@ -620,14 +640,14 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \newcommand{\PrintLogicRow}[2]{\PrintBodyRow{1}{#1}{#2}}
 \makeatother
 % An explicit document asset may provide its own PrintDisplay.
-\providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\par\noindent\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}
+\providecommand{\PrintDisplay}[1]{\begingroup\setbox0=\hbox{$\displaystyle #1$}\ifdim\wd0>\dimexpr\linewidth-\mathindent\relax\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{0pt}\setlength{\abovedisplayshortskip}{0pt}\setlength{\belowdisplayshortskip}{0pt}\begin{dmath*}[indentstep=1.5em,compact]#1\end{dmath*}\else\ifhmode\else\noindent\fi\hspace*{\mathindent}\(\displaystyle #1\)\par\fi\endgroup}
 \newcommand{\PrintFieldBoundary}{\par\addvspace{5pt}\Needspace{3\baselineskip}{\color{rule}\hrule height .35pt}\nobreak\vspace{3pt}}
-\newcommand{\PrintFieldCaption}[1]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
-\newcommand{\PrintFieldDescription}[2]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1:} #2\par\nobreak}
+\newcommand{\PrintFieldCaption}[1]{\PrintRow{}{{\small\color{leanname}\mdseries\sffamily #1}}\nobreak}
+\newcommand{\PrintFieldDescription}[2]{\PrintRow{}{{\small\color{leanname}\mdseries\sffamily #1:} {\color{muted}#2}}\nobreak}
 \newsavebox{\PrintCompactBox}
 \newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}
 \setlistdepth{32}
-\newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=.7pt,innerleftmargin=6pt,innerrightmargin=0pt,innertopmargin=0pt,innerbottommargin=0pt,skipabove=0pt,skipbelow=0pt]{PrintScopeFrame}
+\newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=.7pt,innerleftmargin=6pt,innerrightmargin=0pt,innertopmargin=\PrintRowSep,innerbottommargin=0pt,skipabove=\PrintRowSep,skipbelow=0pt]{PrintScopeFrame}
 \newcount\PrintScopeDepth
 \makeatletter
 \newcommand{\PrintScopeNeedspace}{\if@inlabel\else\ifnum\PrintScopeDepth=0\Needspace{4\baselineskip}\fi\fi}
@@ -635,17 +655,20 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 % Only the outer scope needs a breakable frame. Logical nesting stays in the
 % plan, but repeated quantifiers/antecedents do not consume another column of
 % page width; actual alternatives still indent through PrintConditions.
+% Nested scopes are paragraph groups, not empty list items. List defaults must
+% not add an unrelated paragraph gap or suppress the first line's baseline.
 \newenvironment{PrintScope}{%
   \ifnum\PrintScopeDepth>0
-    \def\PrintCloseScope{\end{list}}%
-    \begin{list}{}{\setlength{\leftmargin}{0pt}\setlength{\rightmargin}{0pt}\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{0pt}}\item\relax
+    \def\PrintCloseScope{\par}%
+    \par
   \else
     \def\PrintCloseScope{\end{PrintScopeFrame}}%
     \begin{PrintScopeFrame}%
   \fi\advance\PrintScopeDepth by 1\relax
+  \PrintKeepNext
 }{\PrintCloseScope}
 \newenvironment{PrintStatement}{\par\addvspace{5pt}}{\par\addvspace{3pt}}
-\newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{0pt}\setlength{\itemsep}{0pt}}}{\end{list}}
+\newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{\PrintRowSep}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{\PrintRowSep}}}{\end{list}}
 "###
 
 /-- Project an already planned document to embeddable native Verso TeX.

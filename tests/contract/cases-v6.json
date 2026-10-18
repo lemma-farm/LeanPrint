@@ -1,0 +1,190 @@
+[
+  {
+    "name": "valid-v6-comprehension",
+    "base": "valid-v6-comprehension.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "comprehension-requires-v6-not-v1",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "name": "comprehension-requires-v6-not-v2",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "name": "comprehension-requires-v6-not-v3",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "name": "comprehension-requires-v6-not-v4",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "name": "comprehension-requires-v6-not-v5",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 5
+      }
+    ]
+  },
+  {
+    "name": "unknown-scope-kind-v6",
+    "base": "valid-v6-comprehension.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/logicalEvidence/body/scope/header/kind",
+        "value": "future"
+      }
+    ]
+  },
+  {
+    "name": "valid-v6-parent-receiver",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": true,
+    "operations": []
+  },
+  {
+    "name": "parent-receiver-requires-v6",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 5
+      }
+    ]
+  },
+  {
+    "name": "receiver-contradicts-evidence",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/receiver/tex",
+        "value": "other"
+      }
+    ]
+  },
+  {
+    "name": "receiver-display-missing",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/parents/0/receiver"
+      }
+    ]
+  },
+  {
+    "name": "receiver-evidence-missing",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "delete": "/blocks/0/value/logicalEvidence/parents/0/receiver"
+      }
+    ]
+  },
+  {
+    "name": "receiver-reference-out-of-scope",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/receiver/references",
+        "value": [
+          "missing"
+        ]
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/parents/0/receiver/references",
+        "value": [
+          "missing"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "receiver-null-is-not-absence",
+    "base": "valid-v6-parent-receiver.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/blocks/0/value/parents/0/receiver",
+        "value": null
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/parents/0/receiver",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v6-absent-receiver-is-omitted",
+    "base": "valid-v3-parent-reference.json",
+    "valid": true,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 6
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship",
+        "value": null
+      }
+    ]
+  },
+  {
+    "name": "v5-rejects-null-receiver",
+    "base": "valid-v3-parent-reference.json",
+    "valid": false,
+    "operations": [
+      {
+        "set": "/contractVersion",
+        "value": 5
+      },
+      {
+        "set": "/blocks/0/value/logicalEvidence/relationship",
+        "value": null
+      },
+      {
+        "set": "/blocks/0/value/parents/0/receiver",
+        "value": null
+      }
+    ]
+  }
+]

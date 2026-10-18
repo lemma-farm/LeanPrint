@@ -1,0 +1,548 @@
+{
+  "title": "Parent references",
+  "schema": 3,
+  "diagnostics": {
+    "version": 1,
+    "entries": [
+      {
+        "severity": "information",
+        "selectionKey": null,
+        "occurrenceKey": null,
+        "message": "The input did not record a complete selection inventory; completeness cannot be established.",
+        "code": "coverage.selection_unknown"
+      }
+    ]
+  },
+  "coverage": {
+    "version": 1,
+    "unavailable": [],
+    "selectionKnown": false,
+    "selected": [],
+    "rendered": [
+      {
+        "selectionKey": "",
+        "occurrenceKey": "document/0/Child",
+        "declarationId": "Child"
+      }
+    ],
+    "omitted": [],
+    "fallback": [],
+    "counts": {
+      "unavailable": 0,
+      "selected": null,
+      "rendered": 1,
+      "omitted": 0,
+      "fallback": 0
+    },
+    "accountingComplete": false
+  },
+  "contractVersion": 6,
+  "blocks": [
+    {
+      "value": {
+        "writtenAs": null,
+        "title": "Child",
+        "sourceMetadata": {
+          "version": 1,
+          "reason": "Source availability was not recorded",
+          "owner": null,
+          "availability": "unknown"
+        },
+        "sourceKind": "",
+        "source": null,
+        "signature": null,
+        "selectionKey": "",
+        "section": "",
+        "presentation": null,
+        "parents": [
+          {
+            "type": {
+              "tex": "Parent",
+              "source": null,
+              "references": [],
+              "provenance": "unknown",
+              "nodeKey": "document/0/Child/parents/0/type",
+              "leanFallback": null,
+              "fragments": [],
+              "evidence": null,
+              "equation": null,
+              "display": false
+            },
+            "name": "Parent",
+            "fields": [],
+            "components": {
+              "tex": "(x)",
+              "source": null,
+              "references": [
+                "inherited/x"
+              ],
+              "provenance": "unknown",
+              "nodeKey": "document/0/Child/parents/0/components",
+              "leanFallback": null,
+              "fragments": [],
+              "evidence": null,
+              "equation": null,
+              "display": false
+            },
+            "receiver": {
+              "tex": "data",
+              "leanFallback": null,
+              "fragments": [],
+              "equation": null,
+              "provenance": "unknown",
+              "references": [
+                "receiver/data"
+              ],
+              "display": false,
+              "source": null,
+              "evidence": null,
+              "nodeKey": "document/0/Child/parents/0/receiver"
+            }
+          },
+          {
+            "type": {
+              "tex": "R(x)",
+              "source": null,
+              "references": [
+                "inherited/x"
+              ],
+              "provenance": "unknown",
+              "nodeKey": "document/0/Child/parents/1/type",
+              "leanFallback": null,
+              "fragments": [],
+              "evidence": null,
+              "equation": null,
+              "display": false
+            },
+            "name": "DependentParent",
+            "fields": [],
+            "components": null
+          }
+        ],
+        "occurrenceKey": "document/0/Child",
+        "nodeKey": "document/0/Child",
+        "newPage": false,
+        "name": "Child",
+        "logicalEvidence": {
+          "writtenAs": null,
+          "title": "Child",
+          "sourceKind": "",
+          "sourceAbsence": {
+            "unknown": {
+              "reason": "Source availability was not recorded"
+            }
+          },
+          "source": null,
+          "signature": null,
+          "selectionKey": "",
+          "section": "",
+          "parents": [
+            {
+              "type": {
+                "tex": "Parent",
+                "source": null,
+                "references": [],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "name": "Parent",
+              "fields": [
+                {
+                  "type": {
+                    "formula": {
+                      "value": {
+                        "tex": "X",
+                        "source": null,
+                        "references": [],
+                        "provenance": "unknown",
+                        "leanFallback": null,
+                        "fragments": [],
+                        "evidence": null,
+                        "equation": null,
+                        "display": false
+                      }
+                    }
+                  },
+                  "sources": [],
+                  "parent": false,
+                  "name": "x",
+                  "isProp": false,
+                  "id": "Parent.x",
+                  "doc": "",
+                  "binding": {
+                    "tex": "x : X",
+                    "source": null,
+                    "references": [
+                      "inherited/x"
+                    ],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  },
+                  "binderId": "inherited/x"
+                },
+                {
+                  "type": {
+                    "formula": {
+                      "value": {
+                        "tex": "",
+                        "source": null,
+                        "references": [
+                          "inherited/x"
+                        ],
+                        "provenance": "unknown",
+                        "leanFallback": "unknown_condition x",
+                        "fragments": [],
+                        "evidence": null,
+                        "equation": null,
+                        "display": false
+                      }
+                    }
+                  },
+                  "sources": [],
+                  "parent": false,
+                  "name": "condition",
+                  "isProp": true,
+                  "id": "Parent.condition",
+                  "doc": "",
+                  "binding": {
+                    "tex": "P(x)",
+                    "source": null,
+                    "references": [
+                      "inherited/x"
+                    ],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  },
+                  "binderId": "inherited/proof"
+                }
+              ],
+              "components": {
+                "tex": "(x)",
+                "source": null,
+                "references": [
+                  "inherited/x"
+                ],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "receiver": {
+                "tex": "data",
+                "leanFallback": null,
+                "fragments": [],
+                "equation": null,
+                "provenance": "unknown",
+                "references": [
+                  "receiver/data"
+                ],
+                "display": false,
+                "source": null,
+                "evidence": null
+              }
+            },
+            {
+              "type": {
+                "tex": "R(x)",
+                "source": null,
+                "references": [
+                  "inherited/x"
+                ],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "name": "DependentParent",
+              "fields": [],
+              "components": null
+            }
+          ],
+          "owner": null,
+          "nodeKey": "",
+          "newPage": false,
+          "leanType": "",
+          "kind": "structure",
+          "id": "Child",
+          "htmlMacros": {},
+          "hasSorry": false,
+          "fields": [
+            {
+              "id": "Child.toParent",
+              "binderId": "receiver/data",
+              "name": "toParent",
+              "doc": "",
+              "isProp": false,
+              "binding": {
+                "tex": "data : Parent",
+                "leanFallback": null,
+                "fragments": [],
+                "equation": null,
+                "provenance": "unknown",
+                "references": [
+                  "receiver/data"
+                ],
+                "display": false,
+                "source": null,
+                "evidence": null
+              },
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "Parent",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "equation": null,
+                    "provenance": "unknown",
+                    "references": [],
+                    "display": false,
+                    "source": null,
+                    "evidence": null
+                  }
+                }
+              },
+              "parent": true,
+              "sources": []
+            },
+            {
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "Q",
+                    "source": null,
+                    "references": [],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  }
+                }
+              },
+              "sources": [],
+              "parent": false,
+              "name": "extra",
+              "isProp": true,
+              "id": "Child.extra",
+              "doc": "A condition added by the child.",
+              "binding": {
+                "tex": "Q",
+                "source": null,
+                "references": [],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "binderId": null
+            }
+          ],
+          "fieldPresentation": [
+            {
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "Q(x)",
+                    "source": null,
+                    "references": [
+                      "inherited/x"
+                    ],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  }
+                }
+              },
+              "sources": [],
+              "parent": false,
+              "name": "extra",
+              "isProp": true,
+              "id": "Child.extra",
+              "doc": "A condition added by the child.",
+              "binding": {
+                "tex": "Q",
+                "source": null,
+                "references": [],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "binderId": null
+            }
+          ],
+          "evidence": null,
+          "doc": "",
+          "definition": null,
+          "context": [],
+          "body": {
+            "formula": {
+              "value": {
+                "tex": "Child",
+                "source": null,
+                "references": [],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              }
+            }
+          },
+          "relationship": null
+        },
+        "lhs": null,
+        "leanType": "",
+        "kind": "structure",
+        "isProp": false,
+        "introduction": {
+          "signature": null,
+          "lead": null,
+          "label": ""
+        },
+        "id": "Child",
+        "htmlMacros": {},
+        "hasSorry": false,
+        "fieldsLabel": "New fields",
+        "fields": [
+          {
+            "sources": [],
+            "presentation": {
+              "description": "A condition added by the child.",
+              "caption": "extra"
+            },
+            "name": "extra",
+            "isProp": true,
+            "inlineCandidate": true,
+            "id": "Child.extra",
+            "evidence": {
+              "type": {
+                "formula": {
+                  "value": {
+                    "tex": "Q(x)",
+                    "source": null,
+                    "references": [
+                      "inherited/x"
+                    ],
+                    "provenance": "unknown",
+                    "leanFallback": null,
+                    "fragments": [],
+                    "evidence": null,
+                    "equation": null,
+                    "display": false
+                  }
+                }
+              },
+              "sources": [],
+              "parent": false,
+              "name": "extra",
+              "isProp": true,
+              "id": "Child.extra",
+              "doc": "A condition added by the child.",
+              "binding": {
+                "tex": "Q",
+                "source": null,
+                "references": [],
+                "provenance": "unknown",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              },
+              "binderId": null
+            },
+            "doc": "A condition added by the child.",
+            "body": {
+              "nodeKey": "document/0/Child/fields/0/body",
+              "kind": "formula",
+              "expr": {
+                "tex": "Q(x)",
+                "source": null,
+                "references": [
+                  "inherited/x"
+                ],
+                "provenance": "unknown",
+                "nodeKey": "document/0/Child/fields/0/body/expr",
+                "leanFallback": null,
+                "fragments": [],
+                "evidence": null,
+                "equation": null,
+                "display": false
+              }
+            },
+            "binderId": null
+          }
+        ],
+        "equation": null,
+        "doc": "",
+        "displayBody": {
+          "nodeKey": "document/0/Child/displayBody",
+          "kind": "formula",
+          "expr": {
+            "tex": "Child",
+            "source": null,
+            "references": [],
+            "provenance": "unknown",
+            "nodeKey": "document/0/Child/displayBody/expr",
+            "leanFallback": null,
+            "fragments": [],
+            "evidence": null,
+            "equation": null,
+            "display": false
+          }
+        },
+        "definitionLabel": "",
+        "contextRows": [],
+        "context": [],
+        "body": {
+          "nodeKey": "document/0/Child/body",
+          "kind": "formula",
+          "expr": {
+            "tex": "Child",
+            "source": null,
+            "references": [],
+            "provenance": "unknown",
+            "nodeKey": "document/0/Child/body/expr",
+            "leanFallback": null,
+            "fragments": [],
+            "evidence": null,
+            "equation": null,
+            "display": false
+          }
+        }
+      },
+      "kind": "declaration"
+    }
+  ],
+  "assets": {
+    "texPreamble": "",
+    "htmlMacros": {},
+    "glyphs": {}
+  }
+}

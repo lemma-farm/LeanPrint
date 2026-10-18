@@ -171,7 +171,7 @@ test('definition introduction precedence is explicit with distinct original sign
   assert.deepEqual(d.logicalEvidence, evidence);
 });
 
-for (const file of ['cases-v3.json', 'cases-v4.json'])
+for (const file of ['cases-v3.json', 'cases-v4.json', 'cases-v6.json'])
 for (const fixture of read(file)) test(`shared editorial contract: ${fixture.name}`, () => {
   const value = mutateContractFixture(read(fixture.base), fixture.operations);
   if (fixture.valid) {

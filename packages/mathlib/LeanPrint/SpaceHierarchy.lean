@@ -10,7 +10,7 @@ private def textOf (e : Expr) : LatexPrinterM Tex := return (← latexPP e).rend
 /-- Indefinite articles for the controlled mathematical noun phrases below.
 Scalar adjectives such as “real” and “complex” belong to the whole phrase. -/
 private def indefinitePhrase (phrase : String) : String :=
-  (if phrase == "inner-product space" then "an " else "a ") ++ phrase
+  (if phrase == "inner product space" then "an " else "a ") ++ phrase
 
 @[latex_pp_app any] def measurableOrUniform : LatexAppPrinter := fun f args _ => do
   let name := f.constName?.getD .anonymous
@@ -48,7 +48,7 @@ spaces; its name alone is not evidence that the norm separates points. -/
       isDefEq args[3]! parent
   let adjective := if name == ``NormedSpace then
       (if separated then "normed vector space" else "seminormed vector space")
-    else if separated then "inner-product space" else "space with a positive semidefinite inner product"
+    else if separated then "inner product space" else "space with a positive semidefinite inner product"
   return (LatexData.ofText ((← textOf carrier) ++ "\\text{ is " ++ indefinitePhrase adjective ++
     " over }" ++ (← textOf args[0]!)) 0 (.NonAssoc 0) (.NonAssoc 0))
 
@@ -130,7 +130,7 @@ private def describe (bound : Array (Expr × Bool)) (carrierIndex : Nat) :
   let description := if scalar.isNone then
       (if complete then "complete " else "") ++
       (if separated then "normed additive group" else "seminormed additive group")
-    else if inner then (if complete then "Hilbert space" else "inner-product space")
+    else if inner then (if complete then "Hilbert space" else "inner product space")
     else if !separated then
       (if complete then "complete " else "") ++ "seminormed vector space"
     else if complete then "Banach space" else "normed vector space"

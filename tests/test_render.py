@@ -129,7 +129,7 @@ def test_bad_formula():
     else:
         raise AssertionError('unresolved formula was accepted')
 
-    plan['contractVersion'] = 4
+    plan['contractVersion'] = 7
     try:
         render_tex_with_trace(plan)
     except RenderError as error:

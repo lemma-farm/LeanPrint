@@ -30,7 +30,7 @@ private def binding (j : Json) :=
 private def assumptions (j : Json) := flag j "isProp" || flag j "instance"
 private def relation (j : Json) := text (field j "fn") "name"
 private def restricted (b p : Json) : Bool :=
-  !(text b "id").isEmpty && !assumptions b &&
+  !(text b "id").isEmpty && !assumptions b && (array (field p "restrictsBinders")).isEmpty &&
     (text p "restrictsBinder" == text b "id" ||
       ((["Membership.mem", "LT.lt", "LE.le", "GT.gt", "GE.ge", "Eq", "Ne"].contains (relation p)) &&
         (args p).any (fun a => kind a == "var" && text a "id" == text b "id")))
@@ -77,14 +77,19 @@ private def binderData (e : Json) : Json := obj <| ["name", "id", "nameTex", "bi
     (key, if key == "type" || key == "value" then formulaData value else value)
 private def restrictedBinding (b p : Json) : Json := Id.run do
   let operands := args p
+  let replacement := !flag b "bindingRestricted" &&
+    text p "restrictsBinder" == text b "id" && !(text p "restrictedBindingTex").isEmpty
   -- Only membership of the witness itself supplies its domain. In particular,
   -- a type-ascribed operand in a comparison is not a replacement for the
   -- witness's type, and membership in a witness set does not introduce that set.
   let membership := !flag b "bindingRestricted" && relation p == "Membership.mem" &&
     operands.back?.any (fun a => kind a == "var" && text a "id" == text b "id")
-  let tex := if membership then text p "tex"
+  let tex := if replacement then text p "restrictedBindingTex"
+    else if membership then text p "tex"
     else binding b ++ "\\text{ with }" ++ text p "tex"
-  let fragments := if membership then
+  let fragments := if replacement then
+    fragmentsOrText p "restrictedBindingFragments" "restrictedBindingTex"
+  else if membership then
     fragmentsOrText p "fragments" "tex"
   else (if (fragmentsOrText b "bindingFragments" "bindingTex").isEmpty then
       #[fragmentText (binding b)] else fragmentsOrText b "bindingFragments" "bindingTex") ++
@@ -92,6 +97,31 @@ private def restrictedBinding (b p : Json) : Json := Id.run do
   return (binderData b).setObjVal! "bindingTex" (toJson tex)
     |>.setObjVal! "bindingFragments" (toJson fragments)
     |>.setObjVal! "bindingRestricted" (toJson true)
+    |>.setObjVal! "sources" (toJson ((array (field b "sources")).push p))
+
+/-- A profile-certified tuple introduces exactly adjacent original witnesses.
+Retain every identity and decline reordered, dependent, or already refined rows. -/
+private def groupedRestriction? (bindings : Array Json) (p : Json) : Option (Array Json) := do
+  let ids ← (p.getObjValAs? (Array String) "restrictsBinders").toOption
+  guard (ids.size == 2 && ids[0]! != ids[1]! && !(text p "restrictedBindingTex").isEmpty)
+  guard (text p "restrictsBinder" == ids.back!)
+  for start in [:bindings.size] do
+    let stop := start + ids.size
+    if stop > bindings.size then continue
+    let members := bindings.extract start stop
+    unless members.map (text · "id") == ids do continue
+    if members.any (fun b => assumptions b || flag b "bindingRestricted" ||
+        !(array (field b "sources")).isEmpty) then continue
+    if members.any (fun b => (referencedIds (field b "type")).any ids.contains) then continue
+    let references := referencedIds p
+    if (bindings.extract stop bindings.size).any (fun b => references.contains (text b "id")) then continue
+    let group := obj [("id", toJson ""), ("name", toJson ""), ("nameTex", toJson ""),
+      ("type", toJson ""), ("isProp", toJson false), ("instance", toJson false),
+      ("bindingTex", field p "restrictedBindingTex"),
+      ("bindingFragments", field p "restrictedBindingFragments"),
+      ("bindingRestricted", toJson true), ("sources", toJson (members.push p))]
+    return (bindings.extract 0 start).push group ++ bindings.extract stop bindings.size
+  none
 
 private partial def flatten (e : Json) (role : String) : Array Json :=
   if text e "layout" == role && role != "equivalence" then
@@ -113,13 +143,23 @@ partial def logicalTree (input : Json) : Json := Id.run do
     return obj [("kind", toJson "let"), ("bindings", bindings),
       ("body", logicalTree (field e "body"))]
   if kind e == "scope" then
-    return obj [("kind", toJson "scope"), ("label", field e "label"), ("assumptions", toJson false),
-      ("bindings", toJson #[obj [("id", field e "id"), ("nameTex", toJson ""),
+    let mut binder := obj [("id", field e "id"), ("nameTex", toJson ""),
         ("type", toJson ""), ("bindingTex", field e "bindingTex"),
         ("bindingFragments", field e "bindingFragments"),
         ("sources", field e "sources"),
-        ("isProp", toJson false), ("instance", toJson false)]]),
-      ("body", logicalTree (field e "body"))]
+        ("isProp", toJson false), ("instance", toJson false)]
+    let mut body := field e "body"
+    if text e "scopeKind" == "comprehension" then
+      while relation body == "And" do
+        let parts := args body
+        if parts.size != 2 || !restricted binder parts[0]! then break
+        binder := restrictedBinding binder parts[0]!
+        body := parts[1]!
+    let scope := obj [("kind", toJson "scope"), ("label", field e "label"),
+      ("assumptions", toJson false), ("bindings", toJson #[binder]),
+      ("body", logicalTree body)]
+    return if field e "scopeKind" == Json.null then scope else
+      scope.setObjVal! "scopeKind" (field e "scopeKind")
   -- Archived summary-only expressions have no binder tree to decompose. Their
   -- complete authored preview is the canonical formula, not an empty scope.
   if kind e == "forall" && field e "body" == Json.null then
@@ -136,6 +176,7 @@ partial def logicalTree (input : Json) : Json := Id.run do
           sources := sources.push (binderData rest)
           rest := field rest "body"
         let scope := obj [("kind", toJson "scope"), ("label", toJson (if assumptions e then "If" else "For every")),
+          ("scopeKind", toJson (if assumptions e then "assumption" else "universal")),
           ("assumptions", toJson (assumptions e)),
           ("bindings", toJson #[obj [("nameTex", toJson ""),
             ("type", if assumptions e then obj [("kind", toJson "presentation"), ("tex", field group "tex"),
@@ -163,6 +204,7 @@ partial def logicalTree (input : Json) : Json := Id.run do
         bindings := bindings.push (binderData e)
         e := field e "body"
     let scope := obj [("kind", toJson "scope"), ("label", toJson (if prop then "If" else "For every")),
+      ("scopeKind", toJson (if prop then "assumption" else "universal")),
       ("assumptions", toJson prop), ("bindings", toJson bindings), ("body", logicalTree e)]
     return if prop then scope.setObjVal! "premises" (toJson premiseTrees) else scope
   let role := text e "layout"
@@ -191,6 +233,10 @@ partial def logicalTree (input : Json) : Json := Id.run do
         while relation e == "And" do
           let parts := args e
           if parts.size != 2 then break
+          if let some grouped := groupedRestriction? bindings parts[0]! then
+            bindings := grouped
+            e := parts[1]!
+            continue
           unless bindings.any (restricted · parts[0]!) do break
           let references := referencedIds parts[0]!
           let mut target := none
@@ -201,26 +247,9 @@ partial def logicalTree (input : Json) : Json := Id.run do
           e := parts[1]!
       let body := logicalTree e
       let label := if label == "There exist" && bindings.size == 1 then "There exists" else label
-      -- A direct property (or quantified property) reads naturally after
-      -- “such that”. A condition list supplies a joinable prose continuation;
-      -- lets retain their own introduction.
-      if (label == "There exists" || label == "There exist") &&
-          ["formula", "scope"].contains (kind body) then
-        let last := bindings.size - 1
-        let current := bindings[last]!
-        let suffix := "\\text{ such that}"
-        let fragments := (fragmentsOrText current "bindingFragments" "bindingTex").push
-          (fragmentText suffix)
-        bindings := bindings.set! last (current.setObjVal! "bindingTex"
-          (toJson (binding current ++ suffix)) |>.setObjVal! "bindingFragments" (toJson fragments))
-      let continuation := if (label == "There exists" || label == "There exist") &&
-          kind body == "group" && text body "role" == "sequence" then
-        "such that " ++ (text body "label").toLower else ""
-      -- The continuation owns the heading just incorporated above. Keeping it
-      -- on the group would print the same introduction a second time.
-      let body := if continuation.isEmpty then body else body.setObjVal! "label" (toJson "")
       return obj [("kind", toJson "scope"), ("label", toJson label), ("assumptions", toJson false),
-        ("continuation", toJson continuation), ("bindings", toJson bindings), ("body", body)]
+        ("scopeKind", toJson (if relation input == "Exists" then "existential" else "custom")),
+        ("bindings", toJson bindings), ("body", body)]
   if ["sequence", "alternatives", "equivalence"].contains role then
     let children := if role == "equivalence" then args e else flatten e role
     if role == "sequence" && children.size == 1 then

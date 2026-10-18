@@ -207,7 +207,9 @@ or set `KATEX_MODULE` and `KATEX_CSS` to matching files from one KaTeX
 installation. `python3 -m unittest tests.test_install` validates that wheel
 and its renderer dependencies in an isolated temporary environment.
 
-The historical Python TeX renderer does not support contract versions 4–5,
-editorial groups, or attached declarations. Use the native Verso executable for projection relationships;
-the shared browser component supports them as well. Python remains a historical
-comparison tool, not a second implementation of the shared planner.
+The Python inspection/reference renderer reads contracts 1–6, including supplied
+editorial groups, attached declarations and parent receiver aliases. It projects
+the selected plan and performs limited compatibility checks; the Lean and browser
+decoders provide the strict contract validation. Production PDF generation uses
+the native Verso executable. Python remains a comparison tool and does not infer
+mathematical grouping, scope grammar or restricted bindings.

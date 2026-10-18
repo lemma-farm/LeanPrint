@@ -34,6 +34,8 @@ try {
   }}]);
   const structure = fixturePlan([{id: 'Example.Struct', kind: 'structure', fields: [
     {id: 'Example.Struct.value', name: 'value', body: {kind: 'formula', expr: {tex: 'x : X'}}, inlineCandidate: true},
+    {id: 'Example.Struct.positivePartSubsolution', name: 'positivePartSubsolution',
+      doc: 'The positive part is a subsolution.', body: {kind: 'formula', expr: {tex: 'P(u)'}}},
   ]}]);
   // The two conditions of CKN.singularSet exercise short-display alignment
   // and access to both ends of a wide formula in a narrow host.
@@ -166,6 +168,14 @@ try {
     check(Math.abs(name.getBoundingClientRect().top - formula.getBoundingClientRect().top) < 10
       && formula.getBoundingClientRect().left > name.getBoundingClientRect().right,
       'short formula sits beside field label');
+    const described = fieldsMount.root.querySelector('[data-field-id="Example.Struct.positivePartSubsolution"]');
+    check(getComputedStyle(described.querySelector('.field-introduction')).color === 'rgb(105, 105, 112)',
+      'field explanations use the muted comment color');
+    check(getComputedStyle(described.querySelector('.field-name')).color === 'rgb(21, 101, 169)',
+      'described field names retain their blue identity color');
+    check(getComputedStyle(described.querySelector('.field-body .katex')).color ===
+      getComputedStyle(formula.querySelector('.katex')).color,
+      'field explanations do not recolor their mathematical condition');
     fieldsMount.dispose();
     const conditionsContainer = document.querySelector('#old');
     for (const conditionPlan of conditions) {

@@ -2,6 +2,7 @@ import LeanTeX.RuleSyntax
 import LeanTeX.LatexChar
 import Lean.DeclarationRange
 import LeanPrint.Hooks
+import LeanPrint.Core.Model
 
 /-! Document-local presentation registry. This module imports Lean and LeanTeX machinery only.
 Templates must use every explicit visible argument. Structure fields always
@@ -361,6 +362,16 @@ def presentationExpansion? (e : Expr) : MetaM (Option Expr) := do
   let some value ← unfoldDefinition? e (ignoreTransparency := true) | return none
   return some (← Core.betaReduce value)
 
+/-- Authored declaration templates precede application-specific mathematical
+rules. More-specific expression rules retain native notation precedence. -/
+def declarationApplication : LatexPrinter := fun e => do
+  guard e.isApp
+  if let some expanded ← presentationExpansion? e then return ← latexPP expanded
+  let f := e.getAppFn
+  let .const name _ := f | failure
+  let some view ← lookup name | failure
+  renderTemplateApplication view f e.getAppArgs (← getParamKinds e)
+
 /-- Unnamed type abbreviations are implementation aliases, not new mathematical
 spaces. Preserve explicitly supplied notation and a definition's own signature. -/
 def unnamedTypeAbbreviation? (e : Expr) : MetaM (Option Expr) := do
@@ -580,7 +591,14 @@ def renderBinding (x : Expr) : LatexPrinterM Tex := do
 
 /-- A presentation layer may certify that a proposition can serve as a
 restricted binding for one local variable. The exporter retains the full tree. -/
-abbrev RestrictionBinderCallback := Expr → MetaM (Option FVarId)
+structure RestrictionPresentation where
+  binder : FVarId
+  /-- Ordered variables introduced together by a certified full binding. -/
+  binders : Array FVarId := #[]
+  /-- A full binding, including its domain, certified by the mathematical profile. -/
+  replacement : Option Tex := none
+
+abbrev RestrictionBinderCallback := Expr → LatexPrinterM (Option RestrictionPresentation)
 unsafe def initRestrictionBinder : IO (Hook RestrictionBinderCallback) :=
   Hook.init { name := `print_restriction, valueTypeName := ``RestrictionBinderCallback }
 @[init initRestrictionBinder] opaque restrictionBinder : Hook RestrictionBinderCallback
@@ -615,6 +633,7 @@ structure PredicateScope where
   predicate : Expr
   label : String
   binderSuffix : Tex
+  kind : Core.ScopeKind := .custom
 
 abbrev PredicateScopeCallback := Expr → LatexPrinterM (Option PredicateScope)
 unsafe def initPredicateScope : IO (Hook PredicateScopeCallback) :=

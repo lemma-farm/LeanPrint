@@ -53,7 +53,7 @@ export type PlannedBlock =
   | {kind: 'editorialGroup'; id: string; title: string; note: string; children: PlannedBlock[]}
   | {kind: 'inclusion'; id: string; children: PlannedBlock[]};
 export interface RenderPlan {
-  schema: 3; contractVersion: 1 | 2 | 3 | 4 | 5; title: string; blocks: PlannedBlock[];
+  schema: 3; contractVersion: 1 | 2 | 3 | 4 | 5 | 6; title: string; blocks: PlannedBlock[];
   assets: {texPreamble: string; htmlMacros: unknown; glyphs: unknown};
   coverage: unknown; diagnostics: unknown; declarations?: PlannedDeclaration[];
 }
@@ -97,6 +97,10 @@ const struct = (fields: Record<string, Check>, node = false): Check => (v, p) =>
   for (const key of Object.keys(v)) require(Object.hasOwn(fields, key) || (node && key === 'nodeKey'), `${p}/${key}`, 'unknown contract field');
   if (Object.hasOwn(v, 'nodeKey')) string(v.nodeKey, `${p}/nodeKey`);
 };
+const withOptional = (fields: Record<string, Check>, optional: Record<string, Check>): Check => (v, p) => {
+  object(v, p);
+  struct({...fields, ...Object.fromEntries(Object.entries(optional).filter(([key]) => Object.hasOwn(v, key)))})(v, p);
+};
 const lazy = (get: () => Check): Check => (v, p) => get()(v, p);
 const tagged = (tag: string, variants: Record<string, Check>): Check => (v, p) => {
   object(v, p); string(v[tag], `${p}/${tag}`);
@@ -137,14 +141,21 @@ const binding = struct({id: string, name: string, display: formula, type: formul
   value: nullable(formula), sources: array(json)});
 const scopeHeader = struct({kind: choice('universal', 'existential', 'assumption', 'custom'), label: string,
   continuation: string, inferContinuation: bool});
+const v6ScopeHeader = struct({kind: choice('universal', 'existential', 'comprehension', 'assumption', 'custom'), label: string,
+  continuation: string, inferContinuation: bool});
 const groupRole = choice('sequence', 'alternatives', 'equivalence');
-const logical: Check = sum({
+function logicalChecker(header: Check): Check {
+  const logical: Check = sum({
   formula: struct({value: formula}),
-  scope: struct({header: scopeHeader, bindings: array(binding), body: lazy(() => logical)}),
-  assumption: struct({header: scopeHeader, bindings: array(binding), premises: array(lazy(() => logical)), body: lazy(() => logical)}),
+  scope: struct({header, bindings: array(binding), body: lazy(() => logical)}),
+  assumption: struct({header, bindings: array(binding), premises: array(lazy(() => logical)), body: lazy(() => logical)}),
   letBindings: struct({bindings: array(binding), body: lazy(() => logical)}),
   group: struct({role: groupRole, label: string, children: array(lazy(() => logical))}),
-});
+  });
+  return logical;
+}
+const logical = logicalChecker(scopeHeader);
+const v6Logical = logicalChecker(v6ScopeHeader);
 const field = struct({id: string, binderId: nullable(string), name: string, doc: string, isProp: bool,
   binding: formula, type: logical, parent: bool, sources: array(string)});
 const parent = struct({name: string, type: formula, components: nullable(formula), fields: array(field)});
@@ -161,6 +172,12 @@ const original = struct(originalFields);
 const relationship = struct({family: choice('Coe', 'CoeOut'), owner: string, parent: string, projection: string,
   sourceType: formula, targetType: formula, map: formula});
 const v4Original = struct({...originalFields, relationship: nullable(relationship)});
+const v6Field = struct({id: string, binderId: nullable(string), name: string, doc: string, isProp: bool,
+  binding: formula, type: v6Logical, parent: bool, sources: array(string)});
+const v6Parent = withOptional({name: string, type: formula, components: nullable(formula), fields: array(v6Field)}, {receiver: formula});
+const v6Definition = struct({lhs: formula, body: v6Logical, presentation: nullable(v6Logical), isProp: bool, resultType: nullable(formula)});
+const v6Original = struct({...originalFields, body: v6Logical, definition: nullable(v6Definition),
+  fields: array(v6Field), fieldPresentation: array(v6Field), parents: array(v6Parent), relationship: nullable(relationship)});
 const plannedBinding = struct({id: string, tex: string, formula, typeTex: string, isProp: bool, role: string, originalBinding: binding}, true);
 const plannedLogical: Check = tagged('kind', {
   formula: struct({kind: choice('formula'), expr: formula}, true),
@@ -192,6 +209,9 @@ const v3DeclarationFields = {...declarationFields, introduction,
     components: nullable(formula), fields: array(v3Field)}))};
 const v3Declaration = struct(v3DeclarationFields);
 const v4Declaration = struct({...v3DeclarationFields, logicalEvidence: v4Original});
+const v6PlannedField = struct({...plannedFieldFields, evidence: v6Field, presentation: fieldPresentation});
+const v6Declaration = struct({...v3DeclarationFields, logicalEvidence: v6Original, fields: array(v6PlannedField),
+  parents: array(withOptional({name: string, type: formula, components: nullable(formula), fields: array(v6PlannedField)}, {receiver: formula}))});
 function blockChecker(declarationCheck: Check, attachments = false): Check {
   const block: Check = tagged('kind', {
     ...(attachments ? {attachedDeclarations: struct({kind: choice('attachedDeclarations'), owner: declarationCheck,
@@ -208,6 +228,7 @@ const block = blockChecker(declaration);
 const v3Block = blockChecker(v3Declaration);
 const v4Block = blockChecker(v4Declaration);
 const v5Block = blockChecker(v4Declaration, true);
+const v6Block = blockChecker(v6Declaration, true);
 const selection = struct({key: string, declarationId: nullable(string), disposition: choice('render', 'unavailable', 'omitted'), reason: nullable(string)});
 const coverageEntry = struct({selectionKey: string, declarationId: string, occurrenceKey: string});
 const coverage = struct({version: choice(1), selectionKnown: bool, selected: array(selection), rendered: array(coverageEntry),
@@ -215,7 +236,7 @@ const coverage = struct({version: choice(1), selectionKnown: bool, selected: arr
   counts: struct({selected: nullable(nat), rendered: nat, fallback: nat, unavailable: nat, omitted: nat})});
 const diagnostic = struct({severity: choice('information', 'warning', 'error'), code: string, message: string,
   selectionKey: nullable(string), occurrenceKey: nullable(string)});
-const topFields = {schema: choice(3), contractVersion: choice(1, 2, 3, 4, 5), title: string,
+const topFields = {schema: choice(3), contractVersion: choice(1, 2, 3, 4, 5, 6), title: string,
   assets: struct({texPreamble: string, htmlMacros: json, glyphs: json}), blocks: array(block), coverage,
   diagnostics: struct({version: choice(1), entries: array(diagnostic)})};
 
@@ -311,6 +332,7 @@ function checkOriginal(d: Value, p: string): void {
   if (d.source) checkSource(d.source, `${p}/source`);
   let fields = checkFields(d.fields, scope, `${p}/fields`);
   for (const parent of d.parents) {
+    if (parent.receiver) checkFormula(parent.receiver, fields, `${p}/parents/receiver`);
     checkFormula(parent.type, fields, `${p}/parents/type`); fields = checkFields(parent.fields, fields, `${p}/parents/fields`);
     if (parent.components) checkFormula(parent.components, fields, `${p}/parents/components`);
   }
@@ -366,11 +388,12 @@ function checkDeclaration(d: Value, p: string, version: number): void {
   require(d.parents.length === original.parents.length, `${p}/parents`, 'parent inventory contradicts source evidence');
   for (const [i, parent] of d.parents.entries()) {
     const evidence = original.parents[i];
-    for (const key of ['name', 'type', 'components'])
+    for (const key of ['name', 'type', 'components', ...(version >= 6 ? ['receiver'] : [])])
       require(sameJson(parent[key], evidence[key], true), `${p}/parents/${i}/${key}`, 'parent contradicts source evidence');
     require(parent.fields.length === 0 || sameJson(parent.fields.map((f: Value) => f.evidence), evidence.fields),
       `${p}/parents/${i}/fields`, 'inherited fields must be omitted or expanded completely in source order');
     checkFormula(parent.type, fields, `${p}/parents/type`, d.kind === 'structure');
+    if (parent.receiver) checkFormula(parent.receiver, fields, `${p}/parents/receiver`, d.kind === 'structure');
     for (const [j, sourceField] of evidence.fields.entries()) {
       fields = checkFields([sourceField], fields, `${p}/logicalEvidence/parents/${i}/fields/${j}`);
       if (parent.fields.length) {
@@ -411,7 +434,8 @@ function declarationFallback(d: Value, version: number): boolean {
   if (d.kind === 'literal') return !!(introductionFallback || (d.writtenAs && formulaFallback(d.writtenAs)));
   if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody));
   return !!(common || d.fields.some((f: Value) => logicalFallback(f.body)) || d.parents.some((parent: Value) =>
-    formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) || parent.fields.some((f: Value) => logicalFallback(f.body))));
+    formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) ||
+    (parent.receiver && formulaFallback(parent.receiver)) || parent.fields.some((f: Value) => logicalFallback(f.body))));
 }
 function checkCoverage(plan: Value, declarations: Value[]): void {
   const c = plan.coverage, p = '$/coverage';
@@ -448,9 +472,10 @@ export function decodePlan(value: unknown): RenderPlan {
   const plan = value as Value;
   object(plan, '$');
   require(plan.schema === 3, '$/schema', 'Expected LeanPrint plan schema 3');
-  require([1, 2, 3, 4, 5].includes(plan.contractVersion), '$/contractVersion', 'Unsupported LeanPrint plan contract version');
+  require([1, 2, 3, 4, 5, 6].includes(plan.contractVersion), '$/contractVersion', 'Unsupported LeanPrint plan contract version');
   if (plan.contractVersion !== 1) require(!Object.hasOwn(plan, 'declarations'), '$/declarations', `Contract version ${plan.contractVersion} must not serialize a duplicate declaration index`);
   struct(plan.contractVersion === 1 ? {...topFields, declarations: array(declaration)}
+    : plan.contractVersion === 6 ? {...topFields, blocks: array(v6Block)}
     : plan.contractVersion === 5 ? {...topFields, blocks: array(v5Block)}
     : plan.contractVersion === 4 ? {...topFields, blocks: array(v4Block)}
     : plan.contractVersion === 3 ? {...topFields, blocks: array(v3Block)} : topFields)(plan, '$');
