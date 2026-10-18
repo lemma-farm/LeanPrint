@@ -15,9 +15,11 @@ are excluded only from implicit selection; explicit selections remain available.
 
 Full CKN and Coarse De Giorgi PDFs were built from unchanged copies of the
 current AnalysisDefs sources against this checkout, reusing installed dependencies.
-The source-only validation project was removed afterwards. The original
-AnalysisDefs dependency pin was not changed. The generated PDFs are 4 and 21 pages;
-these are draft checks, not a rerun of the full historical corpus or browser suite.
+The source-only validation project was removed afterwards. With user approval,
+AnalysisDefs was then pinned to `1215da1` and both commands were run directly in
+the original checkout, producing PDFs beside their source files. Their extracted
+text matches the inspected drafts. The generated PDFs are 4 and 21 pages; these
+are draft checks, not a rerun of the full historical corpus or browser suite.
 
 ## PDF presentation restoration
 
