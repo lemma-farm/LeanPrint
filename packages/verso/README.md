@@ -14,12 +14,16 @@ The LeanPrint core has no dependency on Verso or any particular document genre.
 | `LeanPrintVerso.RenderTeX` | Compatibility entry for the earlier complete article API |
 
 The default `LeanPrintVerso` umbrella includes genre adapters. It does not import
-the article example or launch a PDF process. The `leanprint-tex` executable is a
-maintained example consumer with file IO, strict layout checks, and two-pass
-LuaLaTeX invocation. Its template is not required by editor/website hosts.
+the article example or launch a PDF process. The `leanprint` executable builds
+`File.pdf` from `leanprint path/to/File.lean`, discovering the enclosing Lake
+project and compiling the original source in that project's environment.
+Temporary compiler and TeX files are removed after the build. `-o FILE.pdf`
+chooses a destination. Its article template is not required by editor/website
+hosts. The saved-plan `render` subcommand and `leanprint-tex` name remain available
+for existing consumers.
 
 Build with `lake build` in this directory; build the command with
-`lake build leanprint-tex`. See [installation](../../docs/INSTALL.md),
+`lake build leanprint`. See [installation](../../docs/INSTALL.md),
 [the PDF example](../../examples/pdf/README.md), and
 [host integration](../../docs/HOST_INTEGRATION.md). No upstream Verso source
 patches, copied dispatchers, or module shadowing are required.

@@ -645,6 +645,16 @@ unsafe def initStructuralExpansion : IO (Hook StructuralExpansionCallback) :=
   Hook.init { name := `print_structural_expansion, valueTypeName := ``StructuralExpansionCallback }
 @[init initStructuralExpansion] opaque structuralExpansion : Hook StructuralExpansionCallback
 
+/-- Exact declarations registered as presentation callbacks in this environment.
+Their types or names alone do not make a declaration presentation machinery. -/
+def presentationCallbackDeclarations (env : Environment) : Array Name :=
+  #[namePrinter.snapshot env, binderPatternPrinter.snapshot env,
+    binderPatternSource.snapshot env, bindingPrinter.snapshot env,
+    restrictionBinder.snapshot env, sequencePresentation.snapshot env,
+    quantifiedChainPresentation.snapshot env, predicateScope.snapshot env,
+    definitionScope.snapshot env, binderGroupPresentation.snapshot env,
+    structuralExpansion.snapshot env].flatMap (·.map (·.declaration))
+
 /-- Capture imported and current-module annotation metadata without retaining an
 Environment. This also survives importing an exported document selection. -/
 private def captureAttributeMap (attr : ParametricAttribute View)

@@ -4,6 +4,18 @@ This is an example consumer of the supported optional `leanprint-verso` package.
 PDF remains a tested output. The example's article layout and LuaLaTeX invocation
 are not requirements of LeanPrint, LiveVerso, or a future visual-paper plugin.
 
+For a complete source file, use the installed command:
+
+```sh
+leanprint path/to/File.lean
+```
+
+It discovers the Lake project and writes `File.pdf`. This directory is only an
+example for hosts embedding the adapter themselves; ordinary PDF builds do not
+need an example driver.
+
+## Small standalone example
+
 From `packages/verso`, with the dependencies in `docs/INSTALL.md` installed:
 
 ```sh
@@ -99,5 +111,6 @@ both source input and saved plans.
 
 `preferDescription` instead uses each authored field description as its visible
 introduction, falling back to the field name when no description exists. It is
-useful for publication PDFs with prose field labels. The target host selects it
-explicitly for the CKN pretty documents; it does not change the core default.
+useful for publication PDFs with prose field labels. The source-file CLI uses
+`display`, keeping each new field's name alongside its description and formula.
+Neither choice changes the core default.

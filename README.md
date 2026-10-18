@@ -37,14 +37,27 @@ lake build
 
 Mathematical profiles and host adapters have separate Lake packages. The [installation guide](docs/INSTALL.md) describes dependencies and distinguishes the interim reference CLI from the native Verso production route. The browser uses KaTeX; PDF generation requires LuaLaTeX and the fonts/packages listed in the guide. Python and Playwright are validation dependencies.
 
-To render the bundled plan with the native CLI:
+To build a PDF from a Lean file:
+
+```sh
+leanprint path/to/File.lean
+```
+
+The command finds the enclosing Lake project, uses its dependencies and source
+annotations, and writes `File.pdf` beside the source. Use `-o other.pdf` to choose
+the destination. No driver file, export command, target registry or metadata file
+is needed. The source project must use the current LeanPrint compiler dependency;
+LuaLaTeX must be installed. Lean errors stop the build and leave the previous PDF
+untouched. Intermediate files are temporary.
+
+Build and install the command once:
 
 ```sh
 cd packages/verso
 lake update
-lake build leanprint-tex
-lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
-  --format pdf --output ../../output/sample.pdf --strict-layout
+lake build leanprint
+mkdir -p ~/.local/bin
+cp .lake/build/bin/leanprint ~/.local/bin/leanprint
 ```
 
 Native PDF provides declaration anchors; term-level navigation is currently available through browser/Manual host bindings. Full upstream Blueprint and an incremental editor UI are outside the tested capabilities. The large Navier benchmark currently produces a 293.5 MB plan; see the measured performance before treating full-document regeneration as interactive.

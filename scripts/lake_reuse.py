@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = ROOT / "packages" / "verso"
 MANIFEST = PACKAGE / "lake-manifest.json"
 NAMES = ("verso", "Cli", "illuminate", "plausible", "MD4Lean", "subverso")
-LOCAL_TARGETS = ("LeanPrint", "LeanTeX", "Main", "«leanprint-tex»")
+LOCAL_TARGETS = ("LeanPrint", "LeanTeX", "Main", "LegacyMain", "«leanprint-tex»", "leanprint")
 
 
 def preflight(lake_args: list[str], *, verbose: bool = False) -> int:

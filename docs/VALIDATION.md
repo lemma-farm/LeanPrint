@@ -1,5 +1,24 @@
 # Validation results
 
+## Direct source-file PDF command (2026-10-18)
+
+The native command is `leanprint FILE.lean`, with optional `-o FILE.pdf`.
+The real file check covered project discovery from outside the project, paths
+with spaces, an ordinary file without LeanPrint imports, default output without
+sidecar files, and preservation of the previous PDF after a Lean error.
+Both native executable names build and show the same command help.
+
+Whole-file compiler checks cover local notation, later global annotations,
+unannotated declarations, literal fallback, field descriptions, scoped-section
+coercion attachment, and authored groups/notes. Registered presentation callbacks
+are excluded only from implicit selection; explicit selections remain available.
+
+Full CKN and Coarse De Giorgi PDFs were built from unchanged copies of the
+current AnalysisDefs sources against this checkout, reusing installed dependencies.
+The source-only validation project was removed afterwards. The original
+AnalysisDefs dependency pin was not changed. The generated PDFs are 4 and 21 pages;
+these are draft checks, not a rerun of the full historical corpus or browser suite.
+
 ## PDF presentation restoration
 
 The [comparison and architecture review](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/PDF_PRESENTATION.md) separates

@@ -17,4 +17,8 @@ globs = ["LeanPrintVerso", "LeanPrintVerso.+"]
 
 [[lean_exe]]
 name = "leanprint-tex"
+root = "LegacyMain"
+
+[[lean_exe]]
+name = "leanprint"
 root = "Main"

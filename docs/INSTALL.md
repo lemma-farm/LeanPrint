@@ -40,16 +40,34 @@ harness. That helper is experimental Python tooling, not part of the host API.
 The optional `packages/verso` package pins Verso at
 `9f8096e40b31715b1d8d5997f15a0bd832f7e37d`. It provides the
 `LeanPrintVerso` library (generic document projection, Manual and Blog
-adapters, and opt-in interactive Manual panels) and the `leanprint-tex`
+adapters, and opt-in interactive Manual panels) and the `leanprint`
 executable. From a normal checkout with network access:
 
 ```sh
 cd packages/verso
 lake update
-lake build leanprint-tex
-lake build
-lake exe leanprint-tex --help
+lake build leanprint
+mkdir -p ~/.local/bin
+cp .lake/build/bin/leanprint ~/.local/bin/leanprint
 ```
+
+With `~/.local/bin` on your `PATH`, build any Lean source in a project that
+depends on LeanPrint:
+
+```sh
+leanprint path/to/File.lean
+leanprint path/to/File.lean -o output.pdf
+```
+
+The command discovers the enclosing Lake project, builds the source's imports,
+and elaborates the original file using that project's compiler and notation.
+It writes the complete PDF beside the source unless `-o` supplies a destination.
+Intermediate files are temporary; a failed compilation preserves the previous
+PDF. No document driver, target registry, or metadata file is required.
+LuaLaTeX and the fonts/packages listed below must be installed.
+The source project needs the current LeanPrint compiler, including the whole-file
+API. The project controls its LeanPrint revision: upgrading this executable does
+not upgrade the project's compiler or mathematical profile.
 
 For a host-owned TeX document, import `LeanPrintVerso.TeXBody`. The complete
 article wrapper is `LeanPrintVerso.Examples.Article`; the CLI is a maintained
@@ -58,11 +76,13 @@ and [host integration](HOST_INTEGRATION.md). The browser package for independent
 hosts is built with `npm ci --prefix web && npm run --prefix web build` from the
 repository root; TypeScript and esbuild are build-only tools.
 
-The first build targets only the CLI's imports; the second builds the complete
+The build targets only the CLI's imports; `lake build` builds the complete
 optional adapter library, including Blog. Lake resolves Verso's own transitive
 dependencies. None of these dependencies are added to the root core package.
 
-Render a schema-3 planned document with the compiled Lean executable:
+For embedding hosts, the saved-plan renderer remains available, including the
+previous `leanprint-tex` executable name (`lake build leanprint-tex`). Render a
+schema-3 planned document with:
 
 ```sh
 lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
@@ -70,7 +90,7 @@ lake exe leanprint-tex render ../../tests/fixtures/sample-plan.json \
   --trace ../../output/native/sample/sample.trace.json --strict-layout
 ```
 
-`--format pdf` runs **LuaLaTeX twice** and writes the companion `.tex` and
+The saved-plan `--format pdf` runs **LuaLaTeX twice** and writes companion `.tex` and
 `.log` files. It requires a TeX installation with `fontspec`, `luaotfload`,
 DejaVu Serif/Sans/Mono and Latin Modern Math fonts, and the LaTeX packages
 `geometry`, `microtype`, `xcolor`, `amsmath`, `amssymb`, `breqn`, `fancyhdr`,
@@ -81,10 +101,10 @@ Verso's document extension callbacks for Manual integration. `--trace FILE`
 writes ordered traversal events; `--strict-layout` fails on layout diagnostics.
 See [native TeX evidence](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/LEAN_TEX.md).
 
-The `leanprint-tex` binary can also be run directly after the build:
+The binary can also be run directly after the build:
 
 ```sh
-./.lake/build/bin/leanprint-tex --help
+./.lake/build/bin/leanprint --help
 ```
 
 Native PDF provides declaration anchors but has no term-level host resolver; it does not bind semantic terms to PDF destinations. Browser navigation is configured per render instance.
@@ -176,10 +196,11 @@ Lean core or native TeX executable. To install the reference Python wheel:
 
 ```sh
 python3 -m pip install .
-leanprint render plan.json --format tex --output document.tex
+leanprint-reference render plan.json --format tex --output document.tex
 ```
 
-This separate reference CLI also supports PDF with `pdflatex`, and HTML with
+The historical wheel uses `leanprint-reference` to keep it separate from the
+native `leanprint` command. It supports PDF with `pdflatex`, and HTML with
 Node 24+ and KaTeX 0.18.10. It has different runtime requirements from the
 native LuaLaTeX command. For HTML, install KaTeX in the wheel's web directory
 or set `KATEX_MODULE` and `KATEX_CSS` to matching files from one KaTeX

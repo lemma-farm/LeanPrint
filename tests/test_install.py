@@ -99,7 +99,7 @@ class InstallTests(unittest.TestCase):
             venv = scratch / "venv"
             run([sys.executable, "-m", "venv", str(venv)], cwd=scratch, env=clean_env)
             python = venv / "bin/python"
-            cli = venv / "bin/leanprint"
+            cli = venv / "bin/leanprint-reference"
             run([str(python), "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)],
                 cwd=scratch, env=clean_env)
             location = run([str(python), "-c", "import leanprint.__main__; print(leanprint.__main__.__file__)"],

@@ -29,6 +29,9 @@ structure PresentationContext where
   environment : Environment
   options : Options
   vocabulary : Array Name := #[]
+  /-- Whole-document global annotations, when the host is compiling a document.
+  Local notation and printer state still come from the captured environment. -/
+  documentContext : Option DocumentPresentationContext := none
 
 def capturePresentationContextFrom (environment : Environment) (options : Options)
     (vocabulary : Array Name := #[]) : PresentationContext :=
@@ -47,6 +50,7 @@ structure Snapshot where
   requests : Array DeclarationRequest
   entries : Array Entry
   vocabulary : Array Name := #[]
+  documentContext : Option DocumentPresentationContext := none
 
 /-- Capture explicit requests from an existing command/elaboration environment.
 This neither registers document entries nor changes the caller's environment. -/
@@ -70,7 +74,11 @@ def captureFrom (environment : Environment) (options : Options)
       (texDecl.getParam? environment request.name).map (·.title) |>.getD request.name.getString!
     selected := selected.push <| captureEntry environment request.name heading
       request.sectionTitle request.newPage
-  return { environment, options, title, requests, entries := selected, vocabulary := context.vocabulary }
+  return {
+    environment, options, title, requests
+    entries := selected
+    vocabulary := context.vocabulary
+    documentContext := context.documentContext }
 
 def capture (requests : Array DeclarationRequest) (title : String := "")
     (context : Option PresentationContext := none) : CoreM Snapshot := do
@@ -86,7 +94,7 @@ of the public declaration API. Selected blocks are flat and in request order;
 section metadata remains on each declaration for document hosts to arrange. -/
 def extractDocument (snapshot : Snapshot) : TermElabM Core.Document := do
   let legacy ← withEnv snapshot.environment <| withOptions (fun _ => snapshot.options) <|
-    prettySelectedDocument snapshot.title snapshot.entries snapshot.vocabulary
+    prettySelectedDocument snapshot.title snapshot.entries snapshot.vocabulary snapshot.documentContext
   let document ← match profileit "LeanPrint.legacyBridge" (← getOptions) (fun _ => Bridge.Legacy.document legacy) with
     | .ok document => pure document
     | .error message => throwError "Cannot extract declaration selection: {message}"
@@ -142,18 +150,42 @@ def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {
     | throwError "Compiled declaration occurrence is missing: {request.occurrenceId}"
   return { compilation, declaration }
 
+private def compileLiteralSourceEntry (entry : SourceEntry) (occurrenceId : String)
+    (title : Option String) (policy : Core.Policy) (reason : Option String := none) :
+    TermElabM DeclarationCompilation := do
+  let name := entry.declarationName
+  let macros := (views.getState (← getEnv)).toList.filterMap fun (name, view) =>
+    if view.kind == "htmlMacro" then some (name.getString!, str view.tex) else none
+  let legacy := obj [("schema", toJson (1 : Nat)), ("mode", str "reference"),
+    ("title", str ""), ("htmlMacros", obj macros),
+    ("declarations", toJson #[← referenceEntry entry])]
+  let document : Core.Document ← ofExcept <| Bridge.Legacy.referenceDocument legacy
+  let some (Core.Block.declaration declaration) := document.blocks[0]?
+    | throwError "Missing reference declaration"
+  let declaration := { declaration with
+    id := if name.isAnonymous then occurrenceId else name.toString
+    selectionKey := occurrenceId
+    title := title.getD (if entry.kind == "instance" && entry.name.isAnonymous then
+      "Lean instance" else declaration.title) }
+  let diagnostics := reason.toArray.map fun message => {
+    severity := .warning, code := "literal-fallback", message,
+    selectionKey := some occurrenceId : Core.Diagnostic }
+  let compilation ← ofExcept <| compileDocument { document with
+    blocks := #[.declaration declaration], diagnostics
+    selections := some #[{key := occurrenceId, declarationId := some declaration.id}] } policy
+  let some declaration := compilation.declaration? occurrenceId
+    | throwError "Missing source occurrence"
+  return {compilation, declaration}
+
 /-- Compile a captured source command. Verified parent coercions get a
-mathematical presentation; unsupported instances and non-declaration commands
-retain the literal reference presentation. Hosts retain their own occurrence
-IDs and can find generated instance names through `sourceEntryAt?`.
+mathematical presentation; unsupported instances and failed presentations retain
+literal source. Presentation failures are recorded as diagnostics in the plan.
 This entry point does not register document selections or mutate an environment. -/
 def compileSourceEntry (entry : SourceEntry) (occurrenceId : String)
     (title : Option String := none) (policy : Core.Policy := {})
     (context : Option PresentationContext := none) : TermElabM DeclarationCompilation := do
   if occurrenceId.isEmpty then throwError "Empty host occurrence identity"
-  let context ← match context with
-    | some context => pure context
-    | none => capturePresentationContext
+  let context ← context.getDM capturePresentationContext
   withEnv context.environment <| withOptions (fun _ => context.options) do
     let name := entry.declarationName
     let recognized ← if entry.kind == "instance" then
@@ -163,26 +195,101 @@ def compileSourceEntry (entry : SourceEntry) (occurrenceId : String)
       !entry.name.isAnonymous && ((context.environment.find? entry.name).any
         fun ci => isStructure context.environment entry.name || (ci matches .defnInfo _ | .thmInfo _))
     if pretty then
-      return ← compileDeclaration { name, occurrenceId, title }
-        policy (some context)
-    let macros := (views.getState (← getEnv)).toList.filterMap fun (name, view) =>
-      if view.kind == "htmlMacro" then some (name.getString!, str view.tex) else none
-    let legacy := obj [("schema", toJson (1 : Nat)), ("mode", str "reference"),
-      ("title", str ""), ("htmlMacros", obj macros),
-      ("declarations", toJson #[← referenceEntry entry])]
-    let document : Core.Document ← ofExcept <| Bridge.Legacy.referenceDocument legacy
-    let some (Core.Block.declaration declaration) := document.blocks[0]?
-      | throwError "Missing reference declaration"
-    let declaration := { declaration with
-      id := if name.isAnonymous then occurrenceId else name.toString
-      selectionKey := occurrenceId
-      title := title.getD (if entry.kind == "instance" && entry.name.isAnonymous then
-        "Lean instance" else declaration.title) }
-    let compilation ← ofExcept <| compileDocument { document with
-      blocks := #[.declaration declaration]
-      selections := some #[{key := occurrenceId, declarationId := some declaration.id}] } policy
-    let some declaration := compilation.declaration? occurrenceId
-      | throwError "Missing source occurrence"
-    return {compilation, declaration}
+      try
+        return ← compileDeclaration { name, occurrenceId, title } policy (some context)
+      catch error =>
+        return ← compileLiteralSourceEntry entry occurrenceId title policy
+          (some s!"{name}: {← error.toMessageData.toString}")
+    compileLiteralSourceEntry entry occurrenceId title policy
+
+/-- Compile a complete source document from presentation contexts captured after
+successive commands. Contexts contain no frontend or editor state. Explicit
+curation preserves its authored selection; ordinary modules include every local
+source declaration. Import-only wrappers retain their imported document stream.
+Each source is compiled in its own context, including local notation/options. -/
+def compileSourceDocument (contexts : Array PresentationContext) (title : String)
+    (policy : Core.Policy := {}) : Command.CommandElabM Compilation := do
+  let some finalContext := contexts.back?
+    | throwError "A source document requires at least one captured context"
+  let env := finalContext.environment
+  if curatedDocument.getState env || (sourceEntries.getState env).isEmpty then
+    let legacy ← withEnv env <| Command.withScope (fun scope => {scope with opts := finalContext.options}) <|
+      prettyDocument title
+    return ← ofExcept <| compileLegacyDocument legacy policy
+  let explicit := (localEntries.getState env).map (·.name)
+  -- Inspect every captured scope, including registrations added after a definition.
+  let callbacks := contexts.foldl (fun names context =>
+    (presentationCallbackDeclarations context.environment).foldl
+      (fun names name => names.insert name) names) ({} : NameSet)
+  let mut items : Array (PresentationContext × Sum SourceEntry DocumentItem) := #[]
+  let mut sourceCount := 0
+  let mut itemCount := 0
+  for context in contexts do
+    let authored := localDocumentItems.getState context.environment
+    items := items ++ (authored.extract itemCount authored.size).map (context, .inr ·)
+    itemCount := authored.size
+    let sources := sourceEntries.getState context.environment
+    for source in sources.extract sourceCount sources.size do
+      unless explicit.contains source.declarationName || callbacks.contains source.declarationName do
+        items := items.push (context, .inl source)
+    sourceCount := sources.size
+  let vocabulary := items.filterMap fun (_, item) => match item with
+    | .inl source => if source.declarationName.isAnonymous then none else some source.declarationName
+    | .inr (.inl entry) => some entry.name
+    | .inr (.inr _) => none
+  Command.liftTermElabM do
+    let documentContext := some (captureDocumentPresentationContext env)
+    let base ← withEnv env <| prettySelectedDocument title #[] vocabulary
+      documentContext
+    let mut document ← ofExcept <| Bridge.Legacy.document base
+    let mut blocks := document.blocks
+    let mut selections := #[]
+    let mut sectionTitle := ""
+    let mut sectionBlocks := #[]
+    for (context, item) in items, index in [:items.size] do
+      let itemSection ← match item with
+        | .inl _ => withEnv context.environment <| withOptions (fun _ => context.options) do
+            return ((← sectionHeading).getD (heading.getState context.environment)).1
+        | .inr (.inl entry) => pure entry.sectionTitle
+        | .inr (.inr note) => pure note.sectionTitle
+      if itemSection != sectionTitle && !sectionBlocks.isEmpty then
+        blocks := if sectionTitle.isEmpty then blocks ++ sectionBlocks else
+          blocks.push (.section s!"source-section-{index}" sectionTitle 1 sectionBlocks)
+        sectionBlocks := #[]
+      sectionTitle := itemSection
+      if let .inr (.inr note) := item then
+        sectionBlocks := sectionBlocks.push (.paragraph note.text)
+        continue
+      let key := s!"source/{index}"
+      let extracted : Core.Document ← match item with
+        | .inl source => do
+          let result ← compileSourceEntry source key (policy := policy)
+            (context := some { context with vocabulary, documentContext })
+          pure result.compilation.document
+        | .inr (.inl entry) => do
+          let snapshot : Snapshot := {
+            environment := env
+            options := context.options
+            title
+            requests := #[{name := entry.name, occurrenceId := key, title := some entry.title}]
+            entries := #[entry]
+            documentContext
+            vocabulary }
+          try extractDocument snapshot
+          catch error =>
+            let some source := (authoredSpans.getState env).find? (·.declarationName == entry.name)
+              | throw error
+            let result ← withEnv env <| compileLiteralSourceEntry source key (some entry.title) policy
+              (some s!"{entry.name}: {← error.toMessageData.toString}")
+            pure result.compilation.document
+        | .inr (.inr _) => unreachable!
+      let some (Core.Block.declaration declaration) := extracted.blocks[0]?
+        | throwError "Source occurrence {key} produced no declaration"
+      sectionBlocks := sectionBlocks.push (.declaration declaration)
+      selections := selections.push {key, declarationId := some declaration.id : Core.Selection}
+      document := { document with diagnostics := document.diagnostics ++ extracted.diagnostics }
+    blocks := if sectionTitle.isEmpty then blocks ++ sectionBlocks else
+      blocks.push (.section "source-section-last" sectionTitle 1 sectionBlocks)
+    ofExcept <| compileDocument { document with blocks, selections := some selections } policy
 
 end LeanPrint.Compiler

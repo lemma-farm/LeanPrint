@@ -87,6 +87,7 @@ let result ← LeanPrint.Compiler.compileSourceEntry source "editor/command-42"
 
 `SourceEntry.declarationName` is the kernel identity, including generated
 instance names. `SourceEntry.name` keeps the historical authored-name identity.
+
 The lookup uses the captured `SourceEntry.offset`; doc comments are retained
 separately, so their start is not necessarily the captured source's start.
 `compileSourceEntry` recognizes registered `Coe`/`CoeOut` instances whose map is
@@ -96,6 +97,15 @@ source and original definition. Other instances keep the literal source view.
 Call at the command's captured environment so scoped instances remain available.
 An explicit `Definition.presentation` takes precedence over the automatic map
 view. Recognition does not overwrite authored mathematical presentation.
+
+For a whole source file, call `Compiler.compileSourceDocument contexts title`
+in `CommandElabM`, passing `PresentationContext` values captured after successive
+commands. It preserves authored curation, sections, notes and notation snapshots;
+otherwise it includes local source declarations, excluding registered LeanPrint
+presentation callbacks from automatic selection. Explicit selections remain
+authoritative. Unsupported presentations
+retain literal Lean source and diagnostics. The PDF CLI uses this same API.
+Hosts keep ownership of frontend execution, scheduling and file IO.
 
 The typed `Core.Declaration.relationship` records the owner, parent, projection,
 coercion family, and three mathematical parts. In the browser, after normal plan
