@@ -31,6 +31,8 @@ namespace LeanPrint
 any optional mathematical profile. Domain profiles may supply richer printers. -/
 latex_pp_rules (kind := const)
   | .const name levels => do
+    if let some expanded ← presentationExpansion? (.const name levels) then
+      return ← latexPP expanded
     let some view ← lookup name | failure
     if view.kind == "symbol" then return atom view.tex
     guard (view.kind == "template")
@@ -42,6 +44,8 @@ latex_pp_rules (kind := const)
     latexPP expanded
 
 @[latex_pp_app any] def annotatedApplication : LatexAppPrinter := fun f raw kinds => do
+  if let some expanded ← presentationExpansion? (mkAppN f raw) then
+    return ← latexPP expanded
   let .const name _ := f | failure
   let some view ← lookup name | failure
   renderTemplateApplication view f raw kinds
@@ -641,7 +645,8 @@ def declaration (n : Name) : LatexPrinterM Json := do
       | .defnInfo info => info.value.hasSorry
       | _ => false
     let annotatedName ← annotationPreview n
-    let headingName ← if annotatedName.isEmpty then render (mkConst n (ci.levelParams.map Level.param))
+    let headingName ← if annotatedName.isEmpty then
+        withOptions (suppressExpansion.set · n) <| render (mkConst n (ci.levelParams.map Level.param))
       else pure annotatedName
     let leanType := (← ppExpr ci.type).pretty
     -- Definitions and structures display their parameter/field presentation below.
@@ -755,7 +760,8 @@ def declaration (n : Name) : LatexPrinterM Json := do
               i := i + 1
           let presentation := if grouped then [("fieldPresentation", toJson presented)] else []
           return presentation ++ [("parameters", toJson params), ("fields", toJson fields), ("parents", toJson parentData),
-            ("lhs", str (← render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
+            ("lhs", str (← withOptions (suppressExpansion.set · n) <|
+              render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
       result := result ++ [("kind", str "structure"), ("isProp", toJson (← forallTelescope ci.type fun _ t => pure t.isProp))] ++ content
     else if let .defnInfo di := ci then
       let relationship ← withProjectionCoercion? n fun view => pure view.toProjectionCoercionIdentity

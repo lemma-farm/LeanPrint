@@ -3,6 +3,7 @@
 - This is a separate repository for the reusable mathematical presentation system.
 - Do not modify AnalysisDefs, LiveVerso, or upstream Verso while working here.
 - Preserve mathematical meaning, binding identity, notation scope, and literal source provenance.
+- Prose may explain Lean-derived mathematics, never replace it. Prose-like notation must have its defining mathematics and notation displayed; field documentation never suppresses the field's actual condition.
 - No upstream Verso modifications, shadowed modules, copied dispatchers, or backend-specific semantic inference.
 - Keep Lean-only core, mathematical profiles, document adapters, and live transport independent.
 - Minimize runtime dependencies. Use Lean for production compilation, planning, serialization and CLI; Python is for experiments and validation.

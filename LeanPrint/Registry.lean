@@ -297,16 +297,49 @@ def isExposed (n : Name) : CoreM Bool := do
   unless ci matches .defnInfo _ | .thmInfo _ | .inductInfo _ do return false
   return (← findDeclarationRanges? n).isSome
 
-/-- Opt-in expansion uses the actual Lean definition, not a second display formula.
+/-- Independent proof fields of a proposition record are equivalent to their
+conjunction. Dependent fields need existential binders, not erased witnesses. -/
+private def propositionStructureExpansion? (e : Expr) : MetaM (Option Expr) := do
+  let .const name levels := e.getAppFn | return none
+  let some _ := getStructureInfo? (← getEnv) name | return none
+  unless ← isProp e do return none
+  let info ← getConstInfoInduct name
+  let ctor ← getConstInfoCtor info.ctors.head!
+  let args := e.getAppArgs
+  unless args.size == ctor.numParams do return none
+  let type ← inferType (mkAppN (.const ctor.name levels) args)
+  forallTelescope type fun fields _ => do
+    let mut conditions := #[]
+    for field in fields do
+      let condition ← inferType field
+      unless ← isProp condition do
+        throwError "tex_expand requires proposition-valued structure fields"
+      if fields.any (fun other => condition.containsFVar other.fvarId!) then
+        throwError "tex_expand requires independent structure fields"
+      conditions := conditions.push condition
+    let some last := conditions.back? | return some (mkConst ``True)
+    return some <| conditions.pop.foldr (mkApp2 (mkConst ``And)) last
+
+/-- Opt-in expansion uses the actual Lean definition or proposition fields,
+not a second display formula.
 The marker has its own key, so the declaration can still have a displayed name. -/
 syntax (name := tex_expand) "tex_expand" : attr
 
 initialize registerBuiltinAttribute {
   name := `tex_expand
-  descr := "Render applications by expanding this definition once"
+  descr := "Render applications using the definition or independent proposition fields"
   add := fun decl _ kind => do
-    unless (← getConstInfo decl) matches .defnInfo _ do
-      throwError "tex_expand requires a definition"
+    let info ← getConstInfo decl
+    unless info matches .defnInfo _ do
+      unless (getStructureInfo? (← getEnv) decl).isSome do
+        throwError "tex_expand requires a definition or proposition structure"
+      MetaM.run' <| forallTelescope info.type fun params result => do
+        unless result.isProp do
+          throwError "tex_expand requires a proposition structure"
+        let some _ ← propositionStructureExpansion?
+            (mkAppN (mkConst decl (info.levelParams.map Level.param)) params)
+          | throwError "tex_expand requires a fully applied proposition structure"
+        pure ()
     let entry := (`expand ++ decl, {kind := "expand", tex := "" : View})
     if kind == .global then
       modifyEnv fun env => views.addEntry env entry
@@ -316,13 +349,15 @@ initialize registerBuiltinAttribute {
 
 register_option suppressExpansion : Name := {
   defValue := .anonymous
-  descr := "Keep a definition's own signature symbolic when displaying its body"
+  descr := "Keep a declaration's own signature symbolic when displaying its body"
 }
 
 def presentationExpansion? (e : Expr) : MetaM (Option Expr) := do
   let .const n _ := e.getAppFn | return none
   if suppressExpansion.get (← getOptions) == n then return none
   if (← lookup (`expand ++ n)).isNone then return none
+  if (getStructureInfo? (← getEnv) n).isSome then
+    return ← propositionStructureExpansion? e
   let some value ← unfoldDefinition? e (ignoreTransparency := true) | return none
   return some (← Core.betaReduce value)
 

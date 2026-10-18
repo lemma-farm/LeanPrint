@@ -32,7 +32,7 @@ class ConversionPolicyTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 field = json.loads(output.read_text())['blocks'][0]['value']['fields'][0]
                 self.assertEqual(field['presentation'],
-                                 {'caption': '', 'description': 'Explicit field explanation.'} if selected else
+                                 {'caption': 'positive', 'description': 'Explicit field explanation.'} if selected else
                                  {'caption': 'positive', 'description': ''})
                 self.assertEqual(field['name'], 'positive')
                 self.assertEqual(field['doc'], 'Explicit field explanation.')

@@ -16,6 +16,11 @@ def main : IO Unit := do
       !tex.contains "Inherited fields" && !tex.contains "PrintInheritance" &&
       !tex.contains "unknown_condition" do
     throw <| IO.userError "Parent reference repeated inherited fields or lost its own fields"
+  unless tex.contains "\\PrintLogicRow{Extends}{\\(Parent\\)\\allowbreak\\enspace \\PrintLogicLabel{with old fields}\\enspace \\((x)\\)}" &&
+      tex.contains "\\PrintLogicRow{New fields}{}" &&
+      !tex.contains "\\PrintRow{Extends}" && !tex.contains "\\PrintRow{with old fields}" &&
+      !tex.contains "\\PrintInheritedLabel" do
+    throw <| IO.userError "Parent summary and field labels must use ordinary body prose"
   let paths := rendered.trace.filterMap fun event => (event.getObjValAs? String "path").toOption
   unless paths.contains "block/0/declaration/parent/0/type" &&
       paths.contains "block/0/declaration/parent/0/components" &&

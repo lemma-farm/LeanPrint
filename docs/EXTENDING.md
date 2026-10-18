@@ -18,6 +18,11 @@ Pass a `Document` to `LeanPrint.Core.plan` from `Core.Plan`. The optional `Polic
 
 Version 3 makes editorial choices explicit. Each `PlannedField.presentation` contains a caption and selected description; `PlannedDeclaration.introduction` contains an optional signature, optional lead formula and label. Adapters render these records rather than independently selecting from raw metadata. By default, field descriptions remain source evidence (`Policy.fieldDescriptions := .sourceOnly`); use `.display` while planning to show them alongside field names, or `.preferDescription` to use authored prose as the introduction and fall back to a field name when prose is absent. Hosts select this policy before planning, using the shared `Policy.fromPartialJson` decoder. No text matching is used to guess which descriptions are redundant.
 
+Descriptions explain the mathematical body; they never replace it. Every field
+keeps its Lean-derived condition under all three description policies.
+Prose-like notation must be accompanied by its defining mathematics in the
+document, just like a symbolic abbreviation.
+
 A definition's supplied presentation takes precedence over its raw defining equation, including for non-proposition definitions. Its `Definition.lhs` supplies the introduction signature when present; otherwise the declaration's signature is used. A distinct original signature is retained as metadata, not displayed a second time. The raw body, source docs and evidence remain available. This is a documented selection rule, not a claim that two different formulas are equivalent.
 
 Historical packets retain their original editorial choices: v1/v2 readers display their original signature, field docs, and the definition LHS when their definition label requests it. They do not apply today's planner to old packets. Recompile from source to obtain the new defaults. All versions use `/introduction/signature` and `/introduction/lead` in traversal traces. Upgrade native and browser consumers together before emitting v3 packets.
@@ -45,6 +50,17 @@ def templateExample (x : Nat) : Nat := x
 `tex_notation` names template operands by Lean parameter name. Every explicit non-proof parameter must occur; an implicit non-proof parameter may also be requested explicitly by name. Instance dictionaries and proof parameters cannot be selected. Unknown or omitted explicit operands are rejected, and overapplication cannot disappear behind a template. `(prec := n)` sets expression precedence (default 1024). Argument occurrence validation does not prove the template's mathematical meaning or prevent malicious TeX from concealing content; notation remains trusted presentation code.
 
 `attribute [local tex_name ...]` and `attribute [scoped tex_name ...]` use ordinary Lean attribute scopes for imported declarations. Global declaration-owned attributes belong at the original declaration. `tex_field_name` applies only to a structure projection and names a bound schema component; it is distinct from projection notation, which must retain the record receiver. Its string must be nonempty and have no template slots.
+
+`tex_expand` explicitly displays a definition's actual body. It also accepts
+`Prop` structures whose constructor fields are independent propositions: their
+instantiated field types become a conjunction, preserving quantifiers and
+parameter identities. Empty structures display `True`, and a single field
+displays its proposition. This is logical equivalence to constructor conditions,
+not definitional unfolding of an inductive type. Data-bearing or dependent
+structures are rejected; their fields cannot be dropped to manufacture a
+conjunction. Partial applications stay unexpanded. The declaration's own
+signature remains symbolic, and an explicit expansion takes precedence over
+shorthand notation in uses. Original source and expansion origin remain evidence.
 
 For native Lean notation, import `LeanPrint.Notation` and attach `renders_as`:
 

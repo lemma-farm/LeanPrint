@@ -435,19 +435,19 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       output := output.push (row glyphs value.introduction.label .empty)
     for i in [:value.parents.size] do
       let parent := value.parents[i]!
-      let mut body := #[row glyphs "Extends"
-        (← formulaInline glyphs parent.original.type s!"{path}/parent/{i}/type")]
+      let mut summary ← formulaInline glyphs parent.original.type s!"{path}/parent/{i}/type"
       if let some components := parent.original.components then
-        body := body.push <| row glyphs "with old fields"
-          (← formulaInline glyphs components s!"{path}/parent/{i}/components")
+        summary := seq #[summary, .raw "\\allowbreak\\enspace ",
+          logicalLabel glyphs "with old fields", .raw "\\enspace ",
+          ← formulaInline glyphs components s!"{path}/parent/{i}/components"]
+      let mut body := #[logicalRow glyphs "Extends" summary]
       if !parent.fields.isEmpty then
-        body := body.push <| line <| cmd "PrintInheritedLabel" #[escapedText glyphs "Inherited fields"]
+        body := body.push <| logicalRow glyphs "Inherited fields" .empty
       for j in [:parent.fields.size] do
         body := body.push (← field options glyphs parent.fields[j]! s!"{path}/parent/{i}/field/{j}")
       output := output.push (seq body)
     if !value.fields.isEmpty then
-      output := output.push <| line <| cmd "PrintInheritedLabel"
-        #[escapedText glyphs value.fieldsLabel]
+      output := output.push <| logicalRow glyphs value.fieldsLabel .empty
       for i in [:value.fields.size] do
         output := output.push (← field options glyphs value.fields[i]! s!"{path}/field/{i}")
   output := output.push <| anchorLabel (declarationEndLabel value options) options
@@ -624,7 +624,6 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \newcommand{\PrintFieldBoundary}{\par\addvspace{5pt}\Needspace{3\baselineskip}{\color{rule}\hrule height .35pt}\nobreak\vspace{3pt}}
 \newcommand{\PrintFieldCaption}[1]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1\par}\nobreak}
 \newcommand{\PrintFieldDescription}[2]{\par\addvspace{3pt}\noindent{\small\color{leanname}\mdseries\sffamily #1:} #2\par\nobreak}
-\newcommand{\PrintInheritedLabel}[1]{\par\addvspace{5pt}\noindent{\footnotesize\sffamily\color{muted}#1}\par\nobreak}
 \newsavebox{\PrintCompactBox}
 \newcommand{\PrintCompact}[2]{\sbox{\PrintCompactBox}{#1}\ifdim\wd\PrintCompactBox<\linewidth\ifdim\dimexpr\ht\PrintCompactBox+\dp\PrintCompactBox\relax>2\baselineskip #2\else\PrintRow{}{\usebox{\PrintCompactBox}}\fi\else #2\fi}
 \setlistdepth{32}

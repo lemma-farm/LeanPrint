@@ -301,17 +301,17 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     } else if (d.kind === 'structure') {
       body = context(d.contextRows, `${path}/context`) + introduction;
       for (const [i, parent] of d.parents.entries()) {
-        body += `<section class="structure-parent"><div class="parent-heading"><span class="means">Extends</span> ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
-        if (parent.components) body += ` <span class="logic-label">with old fields</span> ${math(parent.components, false, `${path}/parent/${i}/components`)}`;
-        body += '</div>';
+        body += `<section class="structure-parent"><p class="parent-heading logic-word">Extends ${math(parent.type, false, `${path}/parent/${i}/type`)}`;
+        if (parent.components) body += ` with old fields ${math(parent.components, false, `${path}/parent/${i}/components`)}`;
+        body += '</p>';
         if (parent.fields.length) {
-          body += '<div class="inherited-fields"><p>Inherited fields</p>';
+          body += '<div class="inherited-fields"><p class="logic-word">Inherited fields</p>';
           body += parent.fields.map((f: any, j: number) => field(f, `${path}/parent/${i}/field/${j}`)).join('');
           body += '</div>';
         }
         body += '</section>';
       }
-      if (d.fields.length) body += `<p class="structure-fields-label logic-label">${escapeHtml(d.fieldsLabel ?? '')}</p>`;
+      if (d.fields.length) body += `<p class="structure-fields-label logic-word">${escapeHtml(d.fieldsLabel ?? '')}</p>`;
       body += d.fields.map((f: any, i: number) => field(f, `${path}/field/${i}`)).join('');
     } else {
       throw new RenderError(`Unsupported declaration kind: ${d.kind}`);

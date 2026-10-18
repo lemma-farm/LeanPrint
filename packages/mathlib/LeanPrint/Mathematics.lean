@@ -280,6 +280,8 @@ latex_pp_rules (kind := const)
     return ← defaultLatexPP (.const n levels)
 
 @[latex_pp_app any] def registeredApp : LatexAppPrinter := fun f raw ks => do
+  if let some value ← presentationExpansion? (mkAppN f raw) then
+    return ← latexPP value
   if let some tex := (inheritedNames.getState (← getEnv))[mkAppN f raw]? then
     return atom tex
   let .const n _ := f | failure
@@ -1308,7 +1310,7 @@ end MathPresentation
 print_html_macro "\\PrintAverageSum" := "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}"
 
 -- The generic document writer obtains package and glyph choices here.
-print_preamble "\\usepackage{amsmath,amssymb}\n\\renewcommand{\\Subset}{\\mathrel{\\subset\\!\\subset}}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
+print_preamble "\\usepackage{amsmath,amssymb}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
 
 open Lean Elab Command in
 run_cmd do
@@ -1380,7 +1382,6 @@ print_glyph "ū" := "\\ensuremath{\\bar{u}}"
 
 -- HTML math is already in math mode. Keep the same author-facing templates.
 print_html_macro "\\ensuremath" := "#1"
-print_html_macro "\\Subset" := "\\mathrel{\\subset\\!\\subset}"
 
 namespace MathPresentation
 

@@ -18,6 +18,10 @@ test('parent references retain dependent identities and own fields without inher
   assert.match(html, /with old fields/);
   assert.match(html, /data-field-id="Child.extra"/);
   assert.match(html, /New fields/);
+  assert.match(html, /<p class="parent-heading logic-word">Extends [\s\S]*? with old fields [\s\S]*?<\/p>/);
+  assert.match(html, /<p class="structure-fields-label logic-word">New fields<\/p>/);
+  assert.match(html, /\.logic-word,[^{]*\{font-family:serif;font-size:1em;font-weight:400;color:inherit\}/);
+  assert.doesNotMatch(html, /class="(?:means|logic-label)">(?:Extends|with old fields|New fields)/);
   assert.match(html, /<span class="field-name">extra:<\/span> A condition added by the child\./);
   assert.doesNotMatch(html, /Inherited fields|class="inherited-fields"|data-field-id="Parent\.|katex-error/);
   assert.doesNotMatch(html, /\.structure-parent\{[^}]*background/);
@@ -31,6 +35,7 @@ test('explicit inherited expansion and older packets remain renderable', () => {
   const plan = read('expanded');
   const {html} = renderPlan(plan, {renderMath: katexRenderer(katex)});
   assert.match(html, /Inherited fields/);
+  assert.match(html, /<p class="logic-word">Inherited fields<\/p>/);
   assert.match(html, /unknown_condition x/);
   assert.match(html, /data-field-id="Child.extra"/);
   assert.equal(plan.coverage.counts.fallback, 1);
