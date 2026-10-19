@@ -1,6 +1,54 @@
 # Validation results
 
-## Frozen-consumer checkpoint (2026-10-19)
+## Current checkpoint (2026-10-19, `3085c77`)
+
+Evidence paths below refer to local, regenerable artifacts in the gitignored
+`output/` directory.
+
+All eight frozen source consumers regenerated fresh legacy exports, canonical
+plans, strict native PDFs and HTML, and passed. The target runner's 366 Lean,
+Python, TypeScript and configuration inputs had identical start/end SHA-256
+`c931fa6a3975cc9566239be8f0f70d9cac3c4d3769b14488684786c5eae2b352`.
+All 1,049 selected declarations were accounted for: 935 rendered and 114
+explicit Navier fallbacks, with none omitted or unavailable. The
+target report (`output/acceptance/targets-regression-final.json`) and its
+adjacent source fingerprints record commands, fresh products and hashes.
+
+The eight frozen PDFs contain 341 pages: 279 Navier–Stokes pages and 62 across
+the other seven targets. Reviewers inspected contact sheets for every page and
+enlarged six former Navier trouble spots and 29 smaller-target pages; word-box
+checks found no text outside a page. Fourteen Navier punctuation words extend
+0.8–2.6 pt beyond the nominal body edge but remain visible inside the page.
+The Navier review (`output/layout-audit/final/navier/review.json`) and
+seven-target review (`output/layout-audit/final/frozen-small/review.json`)
+bind those findings to the final PDF hashes. This is visual/layout review,
+not a mathematical proof or pixel equality claim.
+
+The final generated-artifact gate (`output/acceptance/targets-regression-generated-final.json`)
+passes all 135 required checks, including visible text, source/provenance,
+nested scopes, renderer traces and the renewed kernel certificate for the
+exact archived/current Navier theorem type. Seven old whole-wire comparisons
+remain blocked as schema-change diagnostics only; one passes. The 35 acceptance
+unit tests pass. A final Lean-only replay of all 35 frozen fixtures gives 20
+direct passes and 15 exact-diagnostic reviewed supersessions; all 15 matching
+companions pass. Its 38-pass, 15-superseded, zero-fail report has one explicit
+partial-scope marker because Python/native suites were deliberately excluded.
+Those suites have separate evidence: the earlier full corpus report passed its
+Python ports, and the current native physical suite passed all 30 tests. The
+Lean-only report (`output/acceptance/regression-corpus-final-lean.json`),
+kernel certificate (`output/acceptance/fidelity-navier-type.json`) and
+native test log (`output/acceptance/native-code-layout-tests.log`) identify
+their distinct inputs and scope.
+
+The ordinary CLI also produced current AnalysisDefs CKN and Coarse De Giorgi
+drafts from their separate project checkout: seven and 21 pages. All 28 pages
+were visually reviewed; browser checks reported zero KaTeX errors and 148
+navigation callbacks retained their declaration context. Their
+CKN (`output/layout-audit/final/ckn/review.json`) and
+Coarse De Giorgi (`output/layout-audit/final/cdg/review.json`) reports are
+separate from the 341-page frozen-consumer corpus.
+
+## Earlier frozen-consumer checkpoint (`d7a27e6`, 2026-10-19)
 
 At source revision `d7a27e6`, the frozen corpus run passed 50 checks with zero
 failures or blocks; 15 original fixture expectations have separately passing,
@@ -19,8 +67,8 @@ blocked as diagnostic-only schema-change checks; they are not release gates.
 The reports are `output/acceptance/regression-corpus-final.json`,
 `output/acceptance/targets-regression-interrupted-d7.json` and
 `output/acceptance/targets-regression-generated-d7-reviewed.json`. Later
-sections describe earlier, differently scoped checkpoints; final native and
-profile changes still require their own fresh validation.
+sections describe earlier, differently scoped checkpoints. The current
+checkpoint above covers the subsequent native and profile changes.
 
 ## Direct source-file PDF command (2026-10-18)
 
@@ -50,9 +98,9 @@ and frozen source. The exact new TeX SHA-256 values are:
 
 | Definition | Approved body SHA-256 | Source-backed change |
 | --- | --- | --- |
-| `testFunctions` | `955cb06a64308cb1afd5711e4dd2ef9e9c5259ec36659c066f0bbc7997e4a5d5` | Aligned comprehension; the smoothness exponent retains the explicitly authored `(⊤ : ℕ∞)`. |
+| `testFunctions` | `884f5a782e4d22270e92119bb34cd0af2569dae9e34bdb5f0b2b3fbe0e9add3f` | Centered aligned comprehension; the smoothness exponent retains the explicitly authored `(⊤ : ℕ∞)`. |
 | `aeHolderNormOn` | `abe41b7a1fcdd882f466d58b784a90a2f6831a642f3dd13b45a42851eca43c80` | Aligned infimum, representative and a.e. condition; norm bars correctly describe the seminormed vector-valued codomain. |
-| `singularSet` | `c16cd4e690b0d3a73832ce7dd57c62cfc93c5d6813c8b4fd2f5e0d7e793383eb` | Aligned comprehension retains cylinder membership and negated Hölder regularity. |
+| `singularSet` | `50981923899d9fd636336feb6dd9d26fe1189be6576e9a088bdf2d93a04af07c` | Centered aligned comprehension retains cylinder membership and negated Hölder regularity. |
 
 Review compared [the frozen source](../tests/corpus/analysisdefs/examples/CKN.lean)
 at lines 62–67, 249–255 and 269–271 with the golden and current exported bodies.
@@ -63,6 +111,9 @@ representative and evaluation variables in the Hölder norm. This is a source,
 plan and TeX review, not a new kernel-equivalence proof or raster review.
 The [acceptance checker](../tests/test_acceptance.py) pins exact old/new pairs;
 these approvals do not normalize away other changes.
+For `testFunctions` and `singularSet`, restoring only `[t]` after the outer
+`aligned` in the final TeX reproduces each prior approved body hash exactly;
+the centered layout changes no operand, binder or referenced condition.
 
 ## PDF presentation restoration
 

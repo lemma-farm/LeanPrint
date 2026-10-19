@@ -45,17 +45,8 @@ MANUAL = {
     "tests/AnalysisRelations.lean": [
         (33, 'derivative }v', r'derivative }\\allowbreak\\;v',
          "retain the same derivative variable after the reviewed discretionary line break"),
-        (52, r'uniformly on }\mathbb R^{3}',
-         r'uniformly on }3\text{-dimensional Euclidean space over }\mathbb R',
-         "retain the exact three-dimensional real domain in descriptive Euclidean notation"),
     ],
     "tests/AnalysisPresentationRepairs.lean": [
-        (20, r'is integrable on }\mathbb R^{3}',
-         r'is integrable on }3\text{-dimensional Euclidean space over }\mathbb R',
-         "retain dimension three and the real domain separately from the scalar codomain"),
-        (22, r'is integrable on }\mathbb R^{3}',
-         r'is integrable on }3\text{-dimensional Euclidean space over }\mathbb R',
-         "retain the actual three-dimensional real domain and the independent measure assertion"),
         (91, 'run_elab do', 'elab "#repair_bounded_source " t:term : command => liftTermElabM do',
          "elaborate the same bounded existential from authored term syntax so FB-06 source spans exist"),
         (92, 'elabTerm (← `(term| ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ x : ℝ, t < x)) none',

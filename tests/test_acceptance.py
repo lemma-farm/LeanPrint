@@ -37,7 +37,7 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 REVIEWED_CKN_BODIES = {
     "CKNChallenge.testFunctions": {
         "old": "9464ba45d98937c4426b07d33115a4cd0cc5dbf123185bfcfb5adf4c9edf571b",
-        "new": "955cb06a64308cb1afd5711e4dd2ef9e9c5259ec36659c066f0bbc7997e4a5d5",
+        "new": "884f5a782e4d22270e92119bb34cd0af2569dae9e34bdb5f0b2b3fbe0e9add3f",
         "source": ("ContDiff ℝ (⊤ : ℕ∞) φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω",),
         "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 62–67",
     },
@@ -64,7 +64,7 @@ REVIEWED_CKN_BODIES = {
     },
     "CKNChallenge.singularSet": {
         "old": "eb4f5df7bda7813512c2d9a936026e4c920c41a0ca7058fb7543789fbab8f2b8",
-        "new": "c16cd4e690b0d3a73832ce7dd57c62cfc93c5d6813c8b4fd2f5e0d7e793383eb",
+        "new": "50981923899d9fd636336feb6dd9d26fe1189be6576e9a088bdf2d93a04af07c",
         "source": ("{z ∈ Ω ×ˢ I | ¬IsHolderRegularPoint u z}",),
         "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 269–271",
     },

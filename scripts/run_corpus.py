@@ -163,12 +163,9 @@ def run_lean_fixture(row: dict, timeout: int) -> dict:
 
 
 EXPECTED_OLD_DIAGNOSTICS = {
-    "AnalysisPresentationRepairs.lean": ["Expected is integrable on }\\mathbb R^{3}",
-                                          "Expected is integrable on }\\mathbb R^{3}",
-                                          "Expected \\mathbb R\\times",
+    "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times",
                                           "Expected has finite support", "Expected otherwise"],
     "AnalysisRelations.lean": ["Expected derivative }v",
-                                "Expected uniformly on }\\mathbb R^{3}",
                                 "Expected (-\\infty,1)"],
     "BasicStructures.lean": ["Expected \\text{a proposition}", "Application type mismatch",
                               "elaboration function for `Mathlib.Tactic.superscriptTerm`", "Expected C_b"],

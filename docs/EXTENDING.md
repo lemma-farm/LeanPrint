@@ -105,6 +105,16 @@ For custom low-level rules, the inherited machinery exposes `LeanTeX.latexPP` an
 
 Use `tex!` when interpolating existing `Tex` or `LatexData` operands: its `ToTex` conversion preserves child references and fallback nodes. `LatexData.render` returns structured `Tex`; `.latex` and `Tex.plain` are terminal string projections. There is no `ToString Tex` instance. `runLatexPP` returns structured data; `run_latexPP` is the legacy text-only entry point. Check `Tex.hasFallback` or `fallbackSources`, never sentinel command spelling.
 
+The Mathlib average printer shares the ordinary integral's binder, domain,
+measure and differential handling, with `\fint` as its operator. Finite averages
+use a crossed sum. The supplied native macros need no extra font package and
+respect an existing host definition of `\fint`; browser assets provide the
+corresponding KaTeX operators. Extended-real exponentials render as exponentials,
+and injective real/nonnegative-real inclusions may be implicit. A `toReal`
+conversion of an unknown or infinite value remains explicit. Removing such a
+conversion belongs in a justified mathematical reformulation of the source,
+with finite-case equivalence and an infinity counterexample when applicable.
+
 Typed profile hooks now live in `LeanPrint.Hooks`, using persistent scoped environment extensions instead of process-wide callback references. A `Hook α` registers checked declaration names and priorities; `Hook.get` selects the highest-precedence value, `getAll` supports explicitly composed partial rules, and `snapshot`/`restore` retain activation evidence. Callback implementations remain Lean declarations; closures are not serialized. Registration happens through the attribute associated with the hook (for example `@[print_binder_group]`), with ordinary local/scoped attribute behavior.
 
 Hook priority defaults to 1000; higher priority wins, then the most recently activated registration. `Hook.get` chooses one callback and does not try another when that callback returns `none`; consumers that compose partial rules must use `getAll` explicitly. For example, `attribute [local print_binding 2000] myBinding` overrides within its Lean scope. Hook attribute erasure is unsupported; use local or scoped registrations for temporary overrides.
