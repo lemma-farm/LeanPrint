@@ -16,7 +16,7 @@ def customOrder (x : ℝ) (order : LT ℝ) (_h : @LT.lt ℝ order 0 x) : Prop :=
 theorem positiveWitness : ∃ lower upper : ℝ, 0 < lower ∧ lower = upper := by
   exact ⟨1, 1, zero_lt_one, rfl⟩
 
-private def check (name : Name) (recognized : Bool) (domain : String := "\\mathbb R") : TermElabM Unit := do
+private def check (name : Name) (recognized : Bool) (domain : String := "\\mathbb R_{>0}") : TermElabM Unit := do
   forallTelescope (← getConstInfo name).type fun xs _ => do
     let condition ← inferType xs.back!
     let (presentation, _) ← ((MathPresentation.mathematicalRestrictionBinder condition).run {}).run {}
@@ -26,13 +26,14 @@ private def check (name : Name) (recognized : Bool) (domain : String := "\\mathb
       unless presentation.binder == xs[0]!.fvarId! do
         throwError "Positive-real abbreviation changed its variable in {name}"
       let shown := (presentation.replacement.map (·.plain)).getD ""
-      unless shown.contains (domain ++ "_{>0}") do
+      unless shown.contains domain do
         throwError "Positive-real abbreviation omitted its real domain in {name}"
 
 run_elab do
   check ``positive true
   check ``reversed true
-  for name in [``shifted, ``nonzeroBound, ``annotatedZero, ``customOrder] do check name false
+  check ``nonzeroBound true "(1,\\infty)"
+  for name in [``shifted, ``annotatedZero, ``customOrder] do check name false
   let result ← LeanPrint.Compiler.compileDeclaration {name := ``positiveWitness, occurrenceId := "positive-real"}
   let .scope _ false bindings _ _ _ _ := result.declaration.body
     | throwError "Positive witnesses lost their existential scope"
@@ -44,7 +45,7 @@ run_elab do
 
 section
 attribute [local tex_name "K"] Real
-run_elab check ``positive true "K"
+run_elab check ``positive true "K_{>0}"
 end
 
 run_elab check ``positive true

@@ -473,8 +473,9 @@ def parameter (x : Expr) (field : Bool := false) : LatexPrinterM Json := do
       ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit)]
 
 /-- Presentation-only stable grouping. A parameter may cross a proof binder
-only if its type does not depend on that proof (including local definitions). -/
-def contextParameters (xs : Array Expr) : LatexPrinterM (Array Json) := do
+only if its type does not depend on that proof (including local definitions).
+`uses` includes the defining value/result type or the structure's field types. -/
+def contextParameters (xs uses : Array Expr) : LatexPrinterM (Array Json) := do
   let mut ordered : Array Expr := #[]
   for x in xs do
     ordered := ordered.push x
@@ -488,14 +489,31 @@ def contextParameters (xs : Array Expr) : LatexPrinterM (Array Json) := do
         i := i - 1
   let parameters ← ordered.mapM (parameter ·)
   let some present ← binderGroupPresentation.get | return parameters
-  -- Context parameters can occur in the defining expression, so conservatively
-  -- mark every binder dependent. Space hierarchy groups remain valid, while
-  -- proof restrictions cannot be silently folded away here.
-  let groups ← present (ordered.map (·, true))
+  let types ← ordered.mapM (fun x => do inferType x)
+  let identify ← restrictionBinder.get
+  let bound ← ordered.mapIdxM fun i x => do
+    -- Only a certified restriction of one parameter may leave Hypotheses.
+    -- Coupled conditions and proof witnesses used downstream remain separate.
+    unless ← isProof x do return (x, true)
+    let some identify := identify | return (x, true)
+    let some restriction ← identify types[i]! | return (x, true)
+    unless restriction.binders.isEmpty &&
+        ordered.any (fun y => y.fvarId! == restriction.binder) do return (x, true)
+    for j in [:ordered.size] do
+      if ordered[j]!.fvarId! != restriction.binder && !(← isProof ordered[j]!) &&
+          (← dependsOn types[i]! ordered[j]!.fvarId!) then return (x, true)
+      if j != i && (← dependsOn types[j]! x.fvarId!) then return (x, true)
+    if ← uses.anyM (fun value => dependsOn value x.fvarId!) then return (x, true)
+    return (x, false)
+  let groups ← present bound
   let mut displayed := #[]
   let mut i := 0
   while i < parameters.size do
-    if let some group := groups.find? (fun g => g.start == i && g.count > 0) then
+    -- A destructured parameter already introduces identities through `sources`.
+    -- Preserve that binding boundary instead of nesting another display group.
+    if let some group := groups.find? (fun g => g.start == i && g.count > 0 &&
+        !(parameters.extract i (i + g.count)).any (fun p =>
+          !((p.getObjValAs? (Array Json) "sources").toOption.getD #[]).isEmpty)) then
       displayed := displayed.push (obj [
         ("name", str ""), ("nameTex", str ""), ("bindingTex", str group.tex.plain),
         ("bindingFragments", texFragmentsJson group.tex),
@@ -580,10 +598,11 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
           ("parent", str identity.parent.toString), ("projection", str identity.projection.toString),
           ("sourceType", ← expression sourceType), ("targetType", ← expression targetType),
           ("map", ← expression map)]
+    let resultType ← inferType value
     return obj [("relationship", relation),
-      ("presentation", presentation), ("parameters", toJson (← contextParameters params)), ("lhs", str lhs),
+      ("presentation", presentation), ("parameters", toJson (← contextParameters params #[value, resultType])), ("lhs", str lhs),
       ("body", ← expression value (!(← isProp value))), ("isProp", toJson (← isProp value)),
-      ("resultType", ← expression (← inferType value))]
+      ("resultType", ← expression resultType)]
 
 /-- A preview is only offered for an explicit annotation. Literal reference
 export never calls the mathematical declaration renderer. -/
@@ -737,7 +756,9 @@ def declaration (n : Name) : LatexPrinterM Json := do
             if let some receiver := receiver then
               return parent.setObjVal! "receiver" (← expression receiver)
             return parent
+          let fieldVars := xs.extract ctor.numParams xs.size
           let params ← contextParameters (xs.extract 0 ctor.numParams)
+            (← fieldVars.mapM (fun x => do inferType x))
           let fields ← (xs.extract ctor.numParams xs.size).mapIdxM fun i x => do
             let field := si.fieldNames[i]!
             let fi := getFieldInfo? env n field
@@ -747,7 +768,6 @@ def declaration (n : Name) : LatexPrinterM Json := do
               |>.setObjVal! "doc" (str (← doc (fi.map (·.projFn) |>.getD (n ++ field))))
               |>.setObjVal! "parent" (toJson ((isSubobjectField? env n field).isSome))
           let mut presented := #[]
-          let fieldVars := xs.extract ctor.numParams xs.size
           let mut i := 0
           let mut grouped := false
           while i < fields.size do

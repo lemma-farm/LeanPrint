@@ -113,6 +113,15 @@ Hook priority defaults to 1000; higher priority wins, then the most recently act
 
 `print_restriction` returns `Option RestrictionPresentation`, containing the actual `binder : FVarId` and an optional `replacement : Option Tex`. A replacement certifies a complete restricted binding, including its real domain and the variable it introduces. Construct it compositionally with `textOf`, `tex!` and typed `Tex` operations so references and fallback fragments survive. The original predicate, binder identity and source evidence remain retained; later restrictions stay in source order. Return `replacement := none` to use the ordinary restriction wording. Do not select a binder by its printed name or reconstruct a domain by parsing TeX.
 
+Declaration headers use the same restriction and binder-group callbacks. A bound
+may move into Parameters only when it concerns one parameter and its proof is
+unused by the definition, result type, or later parameter/field types. Coupled
+conditions remain Hypotheses. Groups retain all original parameter and proof
+records in `sources`; an unrelated or referenced proof stops grouping. The
+Mathlib profile uses real intervals for canonical literal bounds and retains the
+natural-number domain explicitly. Authored notation and type annotations remain
+authoritative. This is shared compiler composition, not a PDF layout rule.
+
 `Registry.ProfileSnapshot` captures named hooks and declaration-owned annotations at selection time. `Export` separately retains notation, view and field-name state. See [profile experiments](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/PROFILES.md) for the implemented isolation tests. Selection now also stores/restores `LeanTeX.PrinterSnapshot` for expression/application dispatcher registrations. The independent [architecture recheck](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/ARCHITECTURE_RECHECK.md) records later-rule priority/tie/erase execution and the limits of the tested capture cases. New registries must be included in selection-time capture, not read opportunistically from the final environment.
 
 ## Preserve source and explicit annotation intent

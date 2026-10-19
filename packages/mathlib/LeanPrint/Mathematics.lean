@@ -50,6 +50,11 @@ the concrete operations depicted by bars and the Real scalar dot. -/
 @[instance_reducible] private noncomputable def canonicalRealInner : Inner ℝ ℝ := inferInstance
 @[instance_reducible] private noncomputable def canonicalRealLT : LT ℝ := inferInstance
 @[instance_reducible] private noncomputable def canonicalRealZero : ℝ := 0
+@[instance_reducible] private noncomputable def canonicalRealLE : LE ℝ := inferInstance
+@[instance_reducible] private def canonicalNatLT : LT ℕ := inferInstance
+@[instance_reducible] private def canonicalNatLE : LE ℕ := inferInstance
+@[instance_reducible] private noncomputable def canonicalRealOfNat (n : ℕ) : OfNat ℝ n := inferInstance
+@[instance_reducible] private def canonicalNatOfNat (n : ℕ) : OfNat ℕ n := inferInstance
 
 private def matchesCanonicalInstance (candidate canonical : Expr) : MetaM Bool :=
   withoutModifyingState do
@@ -1462,8 +1467,12 @@ def membershipBinder? (e : Expr) : MetaM (Option FVarId) := do
   let e := e.consumeMData
   unless e.getAppFn.isConstOf ``Membership.mem do return none
   if (← setBuilderMembership? e).isSome then return none
-  let some operand := e.getAppArgs.back? | return none
-  return operand.fvarId?
+  let args := e.getAppArgs
+  unless args.size == 5 do return none
+  let some id := args[4]!.fvarId? | return none
+  for arg in args.extract 0 4 do
+    if ← dependsOn (← zetaReduce arg) id then return none
+  return some id
 
 /-- A canonical set membership can introduce precisely its two tuple members.
 The set and its carrier must already be defined before those members. -/
@@ -1479,7 +1488,8 @@ private def pairMembershipBinders? (e : Expr) : MetaM (Option (Array FVarId)) :=
   let some second := pair[3]!.consumeMData.fvarId? | return none
   if first == second then return none
   for id in #[first, second] do
-    if args[0]!.containsFVar id || args[3]!.containsFVar id then return none
+    if (← dependsOn (← zetaReduce args[0]!) id) ||
+        (← dependsOn (← zetaReduce args[3]!) id) then return none
   return some #[first, second]
 
 /-- Recognize positivity on the entire domain of a function witness. The
@@ -1539,17 +1549,61 @@ private def positiveRealBinderPresentation? (e : Expr) :
   let some (name, args) := comparisonParts? e | return none
   unless name == ``LT.lt && args[0]!.isConstOf ``Real do return none
   let some id := args[3]!.fvarId? | return none
+  if (← lookup (args[2]!.getAppFn.constName?.getD .anonymous)).isSome ||
+      (← hasMatchingNotation args[2]!) then return none
   unless ← matchesCanonicalInstance args[1]! (mkConst ``canonicalRealLT) do return none
   unless ← matchesCanonicalInstance args[2]! (mkConst ``canonicalRealZero) do return none
   if (← lookup (e.getAppFn.constName?.getD .anonymous)).isSome ||
       (← hasMatchingNotation e) then return none
   return some { binder := id, replacement := some tex!"{← textOf args[3]!}\\in {← textOf args[0]!}_\{>0}" }
 
+/-- Literal scalar bounds must use both the usual relation and the usual
+numeral dictionary. A closed expression or a custom numeral is not a literal. -/
+private def scalarLiteralBoundPresentation? (e : Expr) :
+    LatexPrinterM (Option RestrictionPresentation) := do
+  if (e.find? fun
+      | .mdata md _ => md.getBool `LeanPrint.explicitType false
+      | _ => false).isSome then return none
+  let some (op, args) := comparisonParts? e | return none
+  let real := args[0]!.isConstOf ``Real
+  let natural := args[0]!.isConstOf ``Nat
+  unless real || natural do return none
+  if (← lookup (e.getAppFn.constName?.getD .anonymous)).isSome ||
+      (← hasMatchingNotation e) then return none
+  if (← lookup (args[0]!.constName?.getD .anonymous)).isSome ||
+      (← hasMatchingNotation args[0]!) then return none
+  let (x, bound, lower) := if args[3]!.isFVar then (args[3]!, args[2]!, true)
+    else (args[2]!, args[3]!, false)
+  let some id := x.fvarId? | return none
+  if bound.hasFVar then return none
+  if (← lookup (bound.getAppFn.constName?.getD .anonymous)).isSome ||
+      (← hasMatchingNotation bound) then return none
+  let order := if real then (if op == ``LT.lt then ``canonicalRealLT else ``canonicalRealLE)
+    else if op == ``LT.lt then ``canonicalNatLT else ``canonicalNatLE
+  unless ← matchesCanonicalInstance args[1]! (mkConst order) do return none
+  unless natural && bound.rawNatLit?.isSome do
+    let some numeral := cargs? bound ``OfNat.ofNat | return none
+    unless numeral.size == 3 && numeral[0]! == args[0]! && numeral[1]!.rawNatLit?.isSome do return none
+    let expected := mkApp (mkConst (if real then ``canonicalRealOfNat else ``canonicalNatOfNat)) numeral[1]!
+    unless ← matchesCanonicalInstance numeral[2]! expected do return none
+  let value ← textOf bound
+  let replacement ← if natural then
+      let symbol := if lower then (if op == ``LT.lt then " > " else " \\geq ")
+        else if op == ``LT.lt then " < " else " \\leq "
+      pure ((← renderBinding x) ++ "\\text{ with }" ++ (← textOf x) ++ symbol ++ value)
+    else
+      let interval := if lower then
+          (if op == ``LT.lt then "(" else "[") ++ value ++ ",\\infty)"
+        else "(-\\infty," ++ value ++ (if op == ``LT.lt then ")" else "]")
+      pure ((← textOf x) ++ "\\in " ++ interval)
+  return some { binder := id, replacement := some replacement }
+
 @[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := fun e => do
   if let some id ← membershipBinder? e then return some { binder := id }
   if let some ids ← pairMembershipBinders? e then
     return some { binder := ids.back!, binders := ids, replacement := some (← textOf e) }
   if let some presentation ← positiveRealBinderPresentation? e then return some presentation
+  if let some presentation ← scalarLiteralBoundPresentation? e then return some presentation
   if let some id ← positiveFunctionBinder? e then return some { binder := id }
   regularityBinderPresentation? e
 end MathPresentation
@@ -1723,6 +1777,27 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
       ps := ps.push p
       i := i + 1
     unless ps.isEmpty do
+      let restrictions ← ps.mapM scalarLiteralBoundPresentation?
+      let mut consumed : Array Nat := #[]
+      let mut scalarBindings : Array Tex := #[]
+      if restrictions.all Option.isSome then
+        for x in xs do
+          let matching := (List.range restrictions.size).filter fun j =>
+            restrictions[j]!.any (fun restriction => restriction.binder == x.fvarId!)
+          if let [j] := matching then
+            if let some replacement := restrictions[j]!.bind (·.replacement) then
+              scalarBindings := scalarBindings.push replacement
+              consumed := consumed.push j
+            else scalarBindings := scalarBindings.push (← renderBinding x)
+          else scalarBindings := scalarBindings.push (← renderBinding x)
+      unless consumed.isEmpty do
+        let mut remaining := #[]
+        for j in [:ps.size] do
+          unless consumed.contains j do remaining := remaining.push ps[j]!
+        let suffix ← if remaining.isEmpty then pure ("" : Tex)
+          else pure ("\\text{ with }" ++ (← restrictionText remaining))
+        groups := groups.push {start, count := i - start, tex := Tex.intercalate ";\\;" scalarBindings ++ suffix}
+        continue
       let mut binderText ← groupedBindings xs
       let mut membershipDomain := false
       -- A membership of exactly the introduced variable/pair already supplies
@@ -1782,7 +1857,7 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
         ps := remaining
       -- Introduce the domain before its bound: “n ∈ ℕ with n ≥ N”.
       -- Keep the ambient type and consume only the corresponding proof binder.
-      if xs.size == 1 && ps.size == 1 then
+      if xs.size == 1 && ps.size == 1 && !membershipDomain then
         if let some (op, aa) := comparisonParts? ps[0]! then
           let x := xs[0]!
           if !aa[0]!.getAppFn.isConstOf ``Set && (aa[2]! == x || aa[3]! == x) then
