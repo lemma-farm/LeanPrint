@@ -1,5 +1,7 @@
 import LeanPrint.Mathematics
 import LeanPrint.Export
+import LeanPrint.Bridge.Legacy
+import LeanPrint.Core.Decode
 
 open Lean Meta Elab Command Term
 
@@ -27,7 +29,8 @@ def Space (d : ℕ) := EuclideanSpace ℝ (Fin d)
 -- The complete exported definition must retain both sides of that equation.
 run_cmd liftTermElabM do
   let info ← getConstInfoDefn ``Space
-  let (definition, _) ← ((LeanPrint.definitionBody (mkConst ``Space) info.value).run {}).run {}
+  let (definition, _) ← ((withOptions (·.setBool `LeanTeX.navigation true) <|
+    LeanPrint.definitionBody (mkConst ``Space) info.value).run {}).run {}
   let .ok lhs := definition.getObjValAs? String "lhs" | throwError "Missing alias lhs"
   let .ok body := definition.getObjVal? "body" | throwError "Missing alias body"
   let .ok rhs := body.getObjValAs? String "tex" | throwError "Missing alias RHS"
@@ -62,15 +65,17 @@ end
 
 #template_display (Fin 7) contains r"\{0,\ldots,6\}"
 #template_display (EuclideanSpace ℝ (Fin 3))
-  contains r"3\text{-dimensional Euclidean space over }\mathbb R"
+  contains r"\mathbb R^{3}"
 #template_display (EuclideanSpace ℝ (Fin 0))
-  contains r"0\text{-dimensional Euclidean space over }\mathbb R"
+  contains r"\mathbb R^{0}"
 #template_display (EuclideanSpace ℂ (Fin 2))
-  contains r"2\text{-dimensional Euclidean space over }\mathbb C"
+  contains r"\mathbb C^{2}"
 #template_display (fun ι : Type => EuclideanSpace ℝ ι)
-  contains r"\text{Euclidean space over }\mathbb R\text{ indexed by }\iota"
+  contains r"\operatorname{Eucl}(\mathbb R;\iota)"
 #template_display (EuclideanSpace ℝ ℕ)
-  contains r"\text{Euclidean space over }\mathbb R\text{ indexed by }\mathbb{N}"
+  contains r"\operatorname{Eucl}(\mathbb R;\mathbb{N})"
+#template_display ((EuclideanSpace ℝ (Fin 2)) → EuclideanSpace ℂ (Fin 3))
+  contains r"\mathbb R^{2} \to \mathbb C^{3}"
 
 @[tex_notation r"E_{@ι@}"]
 def IndexedSpace (ι : Type) := EuclideanSpace ℝ ι
@@ -94,6 +99,61 @@ run_cmd liftTermElabM do
   unless lhs == "\\mathbb R^{d}" &&
       rhs == "d\\text{-dimensional Euclidean space over }\\mathbb R" do
     throwError "The default alias definition lost its explanatory type: {lhs} := {rhs}"
+  let .ok parameters := definition.getObjValAs? (Array Json) "parameters"
+    | throwError "Missing definition telescope"
+  let .ok binder := parameters[0]!.getObjValAs? String "id" | throwError "Missing dimension identity"
+  unless (body.getObjValAs? (Array String) "references").toOption == some #[binder] do
+    throwError "The root description lost the actual dimension reference"
+  unless (body.getObjValAs? String "kind").toOption == some "app" do
+    throwError "A root description replaced the original application evidence"
+
+-- Selected descriptions preserve expression evidence, binder ownership and the
+-- canonical plan contract. A nested Euclidean type receives no root description.
+def SpaceMap (d : ℕ) := EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)
+
+run_cmd liftTermElabM do
+  let info ← getConstInfoDefn ``SpaceMap
+  let (definition, _) ← ((LeanPrint.definitionBody (mkConst ``SpaceMap) info.value).run {}).run {}
+  let .ok body := definition.getObjVal? "body" | throwError "Missing map body"
+  let .ok rhs := body.getObjValAs? String "tex" | throwError "Missing map RHS"
+  unless rhs == "\\mathbb R^{d} \\to \\mathbb R^{d}" do
+    throwError "Defining-root description leaked into a nested type: {rhs}"
+  let env ← getEnv
+  let selected := LeanPrint.captureEntry env ``Space "Space" ""
+  let raw ← LeanPrint.prettySelectedDocument "Default space" #[selected] #[``Space]
+  let .ok document := LeanPrint.Bridge.Legacy.anyDocument raw
+    | throwError "Description failed typed migration"
+  let .ok _ := LeanPrint.Core.validate document | throwError "Description lost binder references"
+  let planned := LeanPrint.Core.plan document
+  let .ok _ := LeanPrint.Core.decodePlan planned.toJson | throwError "Description failed canonical decoding"
+
+private def lateDefinitionDescription : LeanPrint.DefinitionPresentationCallback := fun _ =>
+  return some (LeanPrint.atom "LATE_DESCRIPTION")
+
+section
+run_cmd do
+  let env ← getEnv
+  let selected := LeanPrint.captureEntry env ``Space "Space" ""
+  elabCommand (← `(command| attribute [local print_definition_presentation] lateDefinitionDescription))
+  unless (LeanPrint.presentationCallbackDeclarations (← getEnv)).contains ``lateDefinitionDescription do
+    throwError "The root-description hook is absent from the callback inventory"
+  let fresh := LeanPrint.captureEntry (← getEnv) ``Space "Space" ""
+  let freshRaw ← liftTermElabM <|
+    LeanPrint.prettySelectedDocument "Fresh description" #[fresh] #[``Space]
+  let .ok freshDeclarations := freshRaw.getObjValAs? (Array Json) "declarations" | throwError "Missing fresh selection"
+  let .ok freshDefinition := freshDeclarations[0]!.getObjVal? "definition" | throwError "Missing fresh definition"
+  let .ok freshBody := freshDefinition.getObjVal? "body" | throwError "Missing fresh body"
+  unless (freshBody.getObjValAs? String "tex").toOption == some "LATE_DESCRIPTION" do
+    throwError "The new root-description registration was not activated"
+  let raw ← liftTermElabM <|
+    LeanPrint.prettySelectedDocument "Captured description" #[selected] #[``Space]
+  let .ok declarations := raw.getObjValAs? (Array Json) "declarations" | throwError "Missing selection"
+  let .ok definition := declarations[0]!.getObjVal? "definition" | throwError "Missing definition"
+  let .ok body := definition.getObjVal? "body" | throwError "Missing body"
+  unless (body.getObjValAs? String "tex").toOption ==
+      some "d\\text{-dimensional Euclidean space over }\\mathbb R" do
+    throwError "A later root-description registration leaked into a captured selection"
+end
 
 @[tex_notation r"\operatorname{Wrapped}(@x@)", tex_expand]
 def Wrapped (x : ℕ) := x + 1

@@ -111,6 +111,16 @@ Hook priority defaults to 1000; higher priority wins, then the most recently act
 
 `PredicateScope` supplies `predicate`, `label`, `binderSuffix` and `kind : Core.ScopeKind := .custom` through `print_predicate_scope` or `print_definition_scope`. A set-comprehension callback supplies `.comprehension`; a universal predicate can supply `.universal`. The exporter carries this semantic kind into shared planning, which selects connective wording without recognizing labels or parsing TeX. Archived already-composed logical inputs retain their recorded continuation choices.
 
+`@[print_definition_presentation]` registers a `DefinitionPresentationCallback`
+(`Expr → LatexPrinterM (Option LatexData)`) for the complete defining right-hand
+side after its parameter telescope is opened. It does not affect recursive
+printing inside other expressions. For example, the Mathlib profile explains a
+Euclidean-space definition as “d-dimensional Euclidean space over ℝ”, while
+nested types use ℝᵈ. Return structured `LatexData`, preserving operand references;
+the exporter retains the original expression evidence. Authored head notation
+and source-syntax metadata take precedence. This hook is part of captured
+presentation contexts, so later registrations do not change earlier captures.
+
 `print_restriction` returns `Option RestrictionPresentation`, containing the actual `binder : FVarId` and an optional `replacement : Option Tex`. A replacement certifies a complete restricted binding, including its real domain and the variable it introduces. Construct it compositionally with `textOf`, `tex!` and typed `Tex` operations so references and fallback fragments survive. The original predicate, binder identity and source evidence remain retained; later restrictions stay in source order. Return `replacement := none` to use the ordinary restriction wording. Do not select a binder by its printed name or reconstruct a domain by parsing TeX.
 
 Declaration headers use the same restriction and binder-group callbacks. A bound

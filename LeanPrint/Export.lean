@@ -187,7 +187,8 @@ def generatedLeanSource (e : Expr) : LatexPrinterM String := do
     return (← withOptions (·.setBool `pp.proofs true) <| PrettyPrinter.ppExpr e).pretty
 
 mutual
-partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json := do
+partial def expression (e : Expr) (needsTex : Bool := true)
+    (rootPresentation : Option LatexData := none) : LatexPrinterM Json := do
   profilePrinterM "LeanPrint.expression" (← getOptions) do
     if let .mdata md inner := e then
       if md.getBool `LeanPrint.unpack false then
@@ -279,7 +280,9 @@ partial def expression (e : Expr) (needsTex : Bool := true) : LatexPrinterM Json
     if LeanPrint.compact.get (← getOptions) && !needsTex && structural &&
         !(j.getObjVal? "restrictsBinder").isOk then
       return j.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
-    let printed ← latexPP e
+    let printed ← match rootPresentation with
+      | some printed => withReference e printed
+      | none => latexPP e
     let (printedTex, printedSize) := printed.render
     j := j.setObjVal! "tex" (str printedTex.plain)
       |>.setObjVal! "fragments" (texFragmentsJson printedTex)
@@ -600,9 +603,18 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
           ("sourceType", ← expression sourceType), ("targetType", ← expression targetType),
           ("map", ← expression map)]
     let resultType ← inferType value
+    -- A description applies only to this defining root. Authored views and
+    -- source-syntax metadata keep precedence over a profile description.
+    let mut rootPresentation := none
+    let authoredView ← match value.getAppFn with
+      | .const name _ => Option.isSome <$> lookup name
+      | _ => pure false
+    if !value.isMData && !authoredView then
+      if let some describe ← definitionPresentation.get then
+        rootPresentation ← describe value
     return obj [("relationship", relation),
       ("presentation", presentation), ("parameters", toJson (← contextParameters params #[value, resultType])), ("lhs", str lhs),
-      ("body", ← expression value (!(← isProp value))), ("isProp", toJson (← isProp value)),
+      ("body", ← expression value (!(← isProp value)) rootPresentation), ("isProp", toJson (← isProp value)),
       ("resultType", ← expression resultType)]
 
 /-- A preview is only offered for an explicit annotation. Literal reference

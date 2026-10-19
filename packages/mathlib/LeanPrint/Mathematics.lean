@@ -626,6 +626,15 @@ latex_pp_app_rules (const := Membership.mem)
 -- A small prose-friendly adjustment to upstream's conjunction style.
 def_latex_binop And " \\wedge " 35 .right
 
+/-- Explain a Euclidean-space alias once, at its defining root. Nested types
+retain compact notation, and explicit author views take precedence. -/
+@[print_definition_presentation] def euclideanDefinitionPresentation : DefinitionPresentationCallback := fun e => do
+  let some #[scalar, ix] := cargs? e ``EuclideanSpace | return none
+  if (← lookup ``EuclideanSpace).isSome then return none
+  if let some #[dimension] := cargs? ix ``Fin then
+    return some <| rowTex tex!"{← textOf dimension}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
+  return some <| rowTex tex!"\\text\{Euclidean space over }{← textOf scalar}\\text\{ indexed by }{← textOf ix}"
+
 
 @[latex_pp_app any] def basicApp : LatexAppPrinter := fun f raw ks => do
   let .const n _ := f | failure
@@ -634,8 +643,9 @@ def_latex_binop And " \\wedge " 35 .right
     guard ((← lookup n).isNone)
     let #[scalar, ix] ← explicitArgs raw ks | failure
     if let some #[dimension] := cargs? ix ``Fin then
-      return rowTex tex!"{← textOf dimension}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
-    return rowTex tex!"\\text\{Euclidean space over }{← textOf scalar}\\text\{ indexed by }{← textOf ix}"
+      return (← latexPP scalar).sup (← latexPP dimension)
+    return applied (atom "\\operatorname{Eucl}")
+      (LatexData.intercalate ";" #[← latexPP scalar, ← latexPP ix])
   | ``SchwartzMap =>
     let #[x, y] ← explicitArgs raw ks | failure
     return applied (atom "\\mathcal S")

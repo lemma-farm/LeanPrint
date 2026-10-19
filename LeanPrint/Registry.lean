@@ -646,6 +646,14 @@ unsafe def initDefinitionScope : IO (Hook DefinitionScopeCallback) :=
   Hook.init { name := `print_definition_scope, valueTypeName := ``DefinitionScopeCallback }
 @[init initDefinitionScope] opaque definitionScope : Hook DefinitionScopeCallback
 
+/-- Optional description of the complete defining RHS. Invoked only at that
+root, never inherited by recursive mathematical/type printing. The expression
+and its references remain the authority; this callback selects its display. -/
+abbrev DefinitionPresentationCallback := Expr → LatexPrinterM (Option LatexData)
+unsafe def initDefinitionPresentation : IO (Hook DefinitionPresentationCallback) :=
+  Hook.init { name := `print_definition_presentation, valueTypeName := ``DefinitionPresentationCallback }
+@[init initDefinitionPresentation] opaque definitionPresentation : Hook DefinitionPresentationCallback
+
 
 /-- Domain-owned compact presentation of a consecutive binder block. Original
 binders remain in the export; consumers may display this certified grouping. -/
@@ -671,7 +679,7 @@ def presentationCallbackDeclarations (env : Environment) : Array Name :=
     binderPatternSource.snapshot env, bindingPrinter.snapshot env,
     restrictionBinder.snapshot env, sequencePresentation.snapshot env,
     quantifiedChainPresentation.snapshot env, predicateScope.snapshot env,
-    definitionScope.snapshot env, binderGroupPresentation.snapshot env,
+    definitionScope.snapshot env, definitionPresentation.snapshot env, binderGroupPresentation.snapshot env,
     structuralExpansion.snapshot env].flatMap (·.map (·.declaration))
 
 /-- Capture imported and current-module annotation metadata without retaining an
@@ -707,6 +715,7 @@ structure ProfileSnapshot where
   quantifiedChainPresentation : Array HookEntry := #[]
   predicateScope : Array HookEntry := #[]
   definitionScope : Array HookEntry := #[]
+  definitionPresentation : Array HookEntry := #[]
   binderGroupPresentation : Array HookEntry := #[]
   structuralExpansion : Array HookEntry := #[]
   deriving Inhabited
@@ -724,6 +733,7 @@ def captureProfileSnapshot (env : Environment) : ProfileSnapshot := {
   quantifiedChainPresentation := quantifiedChainPresentation.snapshot env
   predicateScope := predicateScope.snapshot env
   definitionScope := definitionScope.snapshot env
+  definitionPresentation := definitionPresentation.snapshot env
   binderGroupPresentation := binderGroupPresentation.snapshot env
   structuralExpansion := structuralExpansion.snapshot env
 }
@@ -740,6 +750,7 @@ def restoreProfileSnapshot (env : Environment) (snapshot : ProfileSnapshot) : Co
   let env ← quantifiedChainPresentation.restore env snapshot.quantifiedChainPresentation
   let env ← predicateScope.restore env snapshot.predicateScope
   let env ← definitionScope.restore env snapshot.definitionScope
+  let env ← definitionPresentation.restore env snapshot.definitionPresentation
   let env ← binderGroupPresentation.restore env snapshot.binderGroupPresentation
   let env ← structuralExpansion.restore env snapshot.structuralExpansion
   return capturedAttributes.modifyState env fun _ => some snapshot.attributes
