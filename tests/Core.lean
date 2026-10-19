@@ -38,6 +38,37 @@ private def existsPlan := planLogical (.scope {kind := .existential} #[outer]
     label == "There exists" && continuation == "such that"
   | _ => false
 
+/- Consecutive universals flow together while preserving binder order and
+stopping before an existential or an assumption. -/
+private def third := binder "decl/third" "z"
+private def universalChain (tail : Logical) : Logical :=
+  .scope {kind := .universal} #[outer]
+    (.scope {kind := .universal} #[inner]
+      (.scope {kind := .universal} #[third] tail))
+#guard match planLogical (universalChain (.formula natType)) with
+  | .scope _ false bs₁ _ (.scope _ false bs₂ _ (.scope _ false bs₃ _ _ _ false) _ true) _ true =>
+    bs₁[0]!.id == outer.id && bs₂[0]!.id == inner.id && bs₃[0]!.id == third.id
+  | _ => false
+#guard match planLogical (.scope {kind := .universal} #[outer]
+    (.scope {kind := .existential} #[inner]
+      (.scope {kind := .universal} #[third] (.formula natType)))) with
+  | .scope _ _ _ _ _ _ false => true
+  | _ => false
+#guard match planLogical (.scope {kind := .universal} #[outer]
+    (.assumption {kind := .assumption, label := "If"} #[] #[.formula natType]
+      (.scope {kind := .universal} #[inner] (.formula natType)))) with
+  | .scope _ _ _ _ _ _ false => true
+  | _ => false
+#guard match planLogical (.scope {kind := .universal} #[outer]
+    (.letBindings #[inner] (.scope {kind := .universal} #[third] (.formula natType)))) with
+  | .scope _ _ _ _ _ _ false => true
+  | _ => false
+#guard match planLogical (.scope {kind := .universal} #[outer]
+    (.group .sequence "" #[.scope {kind := .universal} #[inner] (.formula natType),
+      .formula natType])) with
+  | .scope _ _ _ _ _ _ false => true
+  | _ => false
+
 private def existsGroup := planLogical (.scope {kind := .existential} #[outer, inner]
   (.group .sequence "All of" #[.formula natType, .formula natType]))
 #guard match existsGroup with

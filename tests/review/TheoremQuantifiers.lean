@@ -32,9 +32,21 @@ theorem nonnegativeFunction : ∃ f : ℝ → ℝ,
     (∀ x, 0 ≤ f x) ∧ f 0 = 0 := by
   exact ⟨fun _ => 0, by intro; exact le_rfl, rfl⟩
 
+theorem positiveThreeArguments : ∃ f : ℝ → ℝ → ℝ → ℝ,
+    (∀ s ρ R, 0 < f s ρ R) ∧ f 0 0 0 = 1 := by
+  exact ⟨fun _ _ _ => 1, by intros; norm_num, rfl⟩
+
 theorem guardedFunction : ∃ f : ℝ → ℝ,
     (∀ x, 0 < x → 0 < f x) ∧ f 0 = 0 := by
   exact ⟨id, by intro x hx; exact hx, rfl⟩
+
+def customFunctionOrder (f : ℝ → ℝ) (order : LT ℝ)
+    (_h : ∀ x, @LT.lt ℝ order 0 (f x)) : Prop := True
+
+def dependentFunction (f : (x : ℝ) → {y : ℝ // y = x} → ℝ)
+    (_h : ∀ x y, 0 < f x y) : Prop := True
+
+def partialFunction (f : ℝ → ℝ → ℝ) (_h : ∀ x, 0 < f x 0) : Prop := True
 
 theorem boundedUniversal : ∀ n : ℕ, 2 ≤ n → n + 0 = n := by
   intro n _
@@ -110,20 +122,37 @@ run_elab do
   let functions ← compileDeclaration { name := ``positiveFunctions, occurrenceId := "functions" }
   let .scope _ false functionBindings _ functionBody _ _ := functions.declaration.body
     | throwError "Missing positive function witnesses"
-  unless functionBindings.size == 2 && functionBindings[1]!.tex.contains "<" do
+  unless functionBindings.size == 2 &&
+      functionBindings[1]!.tex == "f : \\mathbb R \\to \\mathbb R \\to \\mathbb R_{>0}" do
     throwError "All-arguments strict positivity was not attached to the function witness"
+  unless functionBindings[1]!.originalBinding.sources.any (fun source =>
+      (source.getObjValAs? String "tex").toOption.any (·.contains "\\forall")) do
+    throwError "Positive-function abbreviation lost the original universal condition"
   let .scope _ false _ _ _ _ _ := functionBody
     | throwError "The all-arguments conclusion was changed by positivity folding"
   let nonnegative ← compileDeclaration { name := ``nonnegativeFunction, occurrenceId := "nonnegative" }
   let .scope _ false nonnegativeBindings _ _ _ _ := nonnegative.declaration.body
     | throwError "Missing nonnegative function witness"
-  unless nonnegativeBindings[0]!.tex.contains "\\le" do
+  unless nonnegativeBindings[0]!.tex == "f : \\mathbb R \\to \\mathbb R_{\\geq 0}" do
     throwError "Nonnegative function was strengthened to a positive function"
+  let three ← compileDeclaration { name := ``positiveThreeArguments, occurrenceId := "three" }
+  let .scope _ false threeBindings _ _ _ _ := three.declaration.body
+    | throwError "Missing three-argument function witness"
+  unless threeBindings[0]!.tex ==
+      "f : \\mathbb R \\to \\mathbb R \\to \\mathbb R \\to \\mathbb R_{>0}" do
+    throwError "Positive-function abbreviation changed its arity or retained a raw quantifier"
   let guarded ← compileDeclaration { name := ``guardedFunction, occurrenceId := "guarded" }
   let .scope _ false guardedBindings _ _ _ _ := guarded.declaration.body
     | throwError "Missing guarded function witness"
   if guardedBindings[0]!.tex.contains "<" then
     throwError "Guarded positivity was moved into an unconditional binder restriction"
+  for name in [``customFunctionOrder, ``dependentFunction, ``partialFunction] do
+    Lean.Meta.forallTelescope (← getConstInfo name).type fun xs _ => do
+      let condition ← Lean.Meta.inferType xs.back!
+      let (presentation, _) ←
+        ((MathPresentation.mathematicalRestrictionBinder condition).run {}).run {}
+      if (presentation.bind (·.replacement)).isSome then
+        throwError "Positive-codomain abbreviation generalized across {name}"
   let bounded ← compileDeclaration { name := ``boundedUniversal, occurrenceId := "bounded" }
   let .scope _ false bs _ _ _ _ := bounded.declaration.body
     | throwError "Missing bounded universal scope"

@@ -291,6 +291,11 @@ partial def expression (e : Expr) (needsTex : Bool := true)
     let (printedTex, printedSize) := printed.render
     j := if (match e with | .mdata md _ => md.getBool `LeanPrint.explicitType false | _ => false) then
       j.setObjVal! "typedTex" (str printedTex.plain) else j
+    -- A described function type is a value, not a universally quantified
+    -- proposition. Keep its binder tree as evidence beneath the root formula.
+    if rootPresentation.isSome && e.isForall && !(← isProp e) then
+      j := obj [("kind", str "presentation"), ("references", toJson references),
+        ("structuralEvidence", j)]
     renderedExpression e j printedTex printedSize
 
 partial def expressionCore (e : Expr) : LatexPrinterM Json := do
