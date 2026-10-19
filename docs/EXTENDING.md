@@ -142,6 +142,16 @@ Mathlib profile uses real intervals for canonical literal bounds and retains the
 natural-number domain explicitly. Authored notation and type annotations remain
 authoritative. This is shared compiler composition, not a PDF layout rule.
 
+The planner preserves the declaration's context order. Ordinary parameter and
+hypothesis runs keep their category headings; an interleaved context uses one
+neutral `Policy.contextLabel` (default “Given”) instead of repeating headings.
+Every binding and hypothesis remains present, including proof dependencies.
+
+The Mathlib profile presents a single constrained extremum as a set
+comprehension. Longer index telescopes and tall objectives keep an optimization
+layout with normal alignment spacing. The rule composes typed `Tex` fragments;
+neither backend recognizes particular declarations or reconstructs their bounds.
+
 `Registry.ProfileSnapshot` captures named hooks and declaration-owned annotations at selection time. `Export` separately retains notation, view and field-name state. See [profile experiments](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/experiments/PROFILES.md) for the implemented isolation tests. Selection now also stores/restores `LeanTeX.PrinterSnapshot` for expression/application dispatcher registrations. The independent [architecture recheck](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/ARCHITECTURE_RECHECK.md) records later-rule priority/tie/erase execution and the limits of the tested capture cases. New registries must be included in selection-time capture, not read opportunistically from the final environment.
 
 ## Preserve source and explicit annotation intent

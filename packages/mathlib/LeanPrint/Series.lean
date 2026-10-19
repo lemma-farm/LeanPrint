@@ -62,9 +62,9 @@ latex_pp_app_rules (const := HDiv.hDiv)
     return atomTex tex!"\\begin\{cases}{← textOf x} & \\text\{if }{← textOf p}\\\\ {← textOf y} & \\text\{otherwise}\\end\{cases}"
   | _, _ => failure
 
-/-- A powered sum can use two rows without changing its grouping or exponent.
-Both ordinary powers and extended-real powers use the same layout. -/
-private def variationalObjective (e : Expr) : LatexPrinterM Tex := do
+/-- Render an objective and report whether it needs a tall layout. A powered
+sum keeps its two-row layout, grouping and exponent. -/
+private def variationalObjective (e : Expr) : LatexPrinterM (Tex × Bool) := do
   let power := (cargs? e ``ENNReal.rpow).orElse (fun _ => cargs? e ``HPow.hPow)
   if let some args := power then
     if args.size ≥ 2 then
@@ -73,13 +73,17 @@ private def variationalObjective (e : Expr) : LatexPrinterM Tex := do
         let left ← textOf sum[sum.size - 2]!
         let right ← textOf sum.back!
         let exponent ← textOf args.back!
-        return "\\left(\\begin{aligned}&" ++ left ++ "\\\\&{}+" ++ right ++
-          "\\end{aligned}\\right)^{" ++ exponent ++ "}"
-  limitOperand e
+        return ("\\left(\\begin{aligned}&" ++ left ++ "\\\\&{}+" ++ right ++
+          "\\end{aligned}\\right)^{" ++ exponent ++ "}", true)
+  let printed ← latexPP e
+  let (tex, height) := printed.render
+  let operand := if printed.lbp.isSafe 66 && printed.rbp.isSafe 66 then tex
+    else "\\bigl[" ++ tex ++ "\\bigr]"
+  return (operand, height ≥ 2)
 
-/-- Constrained extrema are displayed as an optimization problem. All binders
-and constraints remain in their original order, at normal mathematical size.
-A proof-dependent objective retains the proof's name. Mixed extrema stay nested. -/
+/-- One constrained variable uses set-builder notation; larger problems retain
+an optimization layout. All bounds stay in order and at normal mathematical
+size. Proof-dependent objectives retain proof names; mixed extrema stay nested. -/
 private partial def variationalExtremum (op : Name) (e : Expr)
     (bounds : Array (Bool × Tex) := #[]) : LatexPrinterM LatexData := do
   if let some args := cargs? e op then
@@ -93,12 +97,17 @@ private partial def variationalExtremum (op : Name) (e : Expr)
       variationalExtremum op body (bounds.push (proofBinder, bound))
   guard (bounds.size ≥ 2 && bounds.any (·.1))
   let symbol := if op == ``iInf then "\\inf" else "\\sup"
-  let mut rows : Array Tex := #[]
-  for (proof, bound) in bounds do
-    rows := rows.push ((if proof then "\\text{subject to }" else "\\text{over }") ++ bound)
-  let objective ← variationalObjective e
+  let (objective, tall) ← variationalObjective e
+  -- A single constrained variable reads naturally as a set comprehension.
+  -- Its ordinary TeX break opportunities are measured by each output adapter.
+  -- Longer telescopes and tall objectives keep the optimization layout.
+  if bounds.size == 2 && !bounds[0]!.1 && bounds[1]!.1 && !tall then
+    return .Atom (symbol ++ setComprehensionTex objective
+      (Tex.intercalate ",\\;\\allowbreak " (bounds.map (·.2)))) 1 none none
+  let rows := bounds.map fun (proof, bound) =>
+    (if proof then "\\text{subject to }" else "\\text{over }") ++ bound
   return .Atom ("\\begin{aligned}[t]&" ++ symbol ++ "\\quad " ++ objective ++
-    "\\\\[5pt]&" ++ Tex.intercalate "\\\\[2pt]&" rows ++ "\\end{aligned}") 2 none none
+    "\\\\&" ++ Tex.intercalate "\\\\&" rows ++ "\\end{aligned}") 2 none none
 
 @[latex_pp_app any] def multilineVariationalObjective : LatexAppPrinter := fun f raw _ => do
   guard (f.isConstOf ``iInf || f.isConstOf ``iSup)

@@ -22,6 +22,7 @@ structure Policy where
   letLabel : String := "Let"
   parameterLabel : String := "Parameters"
   hypothesisLabel : String := "Hypotheses"
+  contextLabel : String := "Given"
   fieldDescriptions : FieldDescriptionPolicy := .sourceOnly
   /-- Normally refer readers to the parent structure. Expansion is an explicit
   document choice; original inherited fields remain source evidence either way. -/
@@ -264,6 +265,9 @@ private def contextRows (bindings : Array PlannedBinding) (policy : Policy) : Ar
         rows := rows.set! (rows.size - 1) {previous with bindings := previous.bindings.push binding}
         continue
     rows := rows.push {label, bindings := #[binding]}
+  -- An interleaved telescope is one context, not independently sortable lists.
+  -- A neutral heading retains its order without repeating category headings.
+  if rows.size > 2 then return #[{label := policy.contextLabel, bindings}]
   return rows
 
 /-- Construct the defining equation once, inside all local-definition scopes.
