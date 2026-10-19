@@ -60,7 +60,7 @@ class NativePaginationTests(unittest.TestCase):
         plan["blocks"] = [section]
         return plan, title
 
-    def _pages(self, plan: dict, case: str, fill: str) -> tuple[list[str], str]:
+    def _pages(self, plan: dict, case: str, fill: str, *, raw_text: bool = False) -> tuple[list[str], str]:
         folder = self.folder / case
         folder.mkdir()
         input_path = folder / "plan.json"
@@ -95,7 +95,7 @@ class NativePaginationTests(unittest.TestCase):
         self.assertTrue(pdf.read_bytes().startswith(b"%PDF-"))
         local_pdftext = ROOT / ".local/tex-runtime/usr/bin/pdftotext"
         extractor = str(local_pdftext) if local_pdftext.is_file() else "pdftotext"
-        extracted = subprocess.run([extractor, "-layout", str(pdf), "-"],
+        extracted = subprocess.run([extractor, "-raw" if raw_text else "-layout", str(pdf), "-"],
                                    capture_output=True, text=True, check=False,
                                    timeout=30)
         self.assertEqual(extracted.returncode, 0, extracted.stderr)
@@ -128,6 +128,60 @@ class NativePaginationTests(unittest.TestCase):
                       if "The measured paragraph may continue" in page]
         self.assertGreaterEqual(len(body_pages), 2, "Long declaration did not paginate")
         self.assertEqual(body_pages[0], heading_page)
+
+        plan, title = self._plan("A long mathematical scope may span pages. ", 1)
+        declaration = plan["blocks"][0]["children"][0]["value"]
+        declaration["displayBody"] = _layout.scope("For every",
+            [_layout._binding(self.seed, 0, r"x\in\mathbb R", "long-x")],
+            _layout.group(*[_layout.leaf(rf"\text{{Condition {i:03d}}}")
+                            for i in range(100)]))
+        plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
+            declaration, declaration["occurrenceKey"], plan["contractVersion"])
+        pages, _ = self._pages(plan, "long-frame", "0.52")
+        self._assert_heading_with_title(pages, title)
+        text = "".join(pages)
+        for i in range(100):
+            self.assertEqual(text.count(f"Condition {i:03d}"), 1)
+
+        for count in (16, 60):
+            with self.subTest(leading_scopes=count):
+                plan, title = self._plan("Nested introductions precede their first condition. ", 1)
+                declaration = plan["blocks"][0]["children"][0]["value"]
+                body = _layout.group(_layout.leaf(r"\text{First nested condition}"),
+                                     _layout.leaf(r"\text{Last nested condition}"))
+                for i in range(count):
+                    body = _layout.scope("For every", [_layout._binding(self.seed, 0,
+                        rf"x_{{{i}}}\in\mathbb R", f"nested-{i}")], body)
+                declaration["displayBody"] = body
+                plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
+                    declaration, declaration["occurrenceKey"], plan["contractVersion"])
+                pages, _ = self._pages(plan, f"nested-{count}", "0.55")
+                self._assert_heading_with_title(pages, title)
+                text = "".join(pages)
+                self.assertEqual(text.count("First nested condition"), 1)
+                self.assertEqual(text.count("Last nested condition"), 1)
+
+        plan, title = self._plan("An assumption keeps its first listed premise. ", 1)
+        declaration = plan["blocks"][0]["children"][0]["value"]
+        premise = _layout.group(_layout.leaf(r"\text{First assumption premise}"),
+                                _layout.leaf("P"), label="")
+        for i in range(12):
+            premise = _layout.scope("For every", [_layout._binding(self.seed, 0,
+                rf"x_{{{i}}}\in\mathbb R", f"assumption-{i}")], premise)
+        declaration["displayBody"] = {
+            "kind": "assumption", "label": "Assumption marker", "continuation": "then",
+            "bindings": [_layout._binding(self.seed, 0, f"P_{i}", f"premise-{i}")
+                         for i in range(2)],
+            "premises": [premise, _layout.leaf("Q")],
+            "body": _layout.leaf(r"\text{Assumption conclusion}")}
+        plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
+            declaration, declaration["occurrenceKey"], plan["contractVersion"])
+        pages, _ = self._pages(plan, "multi-premise", "0.55")
+        self._assert_heading_with_title(pages, title)
+        header_page = next(i for i, page in enumerate(pages) if "Assumption marker" in page)
+        premise_page = next(i for i, page in enumerate(pages) if "First assumption premise" in page)
+        self.assertEqual(header_page, premise_page)
+        self.assertEqual("".join(pages).count("Assumption conclusion"), 1)
 
     def test_opening_page_heading_uses_first_section_mark(self) -> None:
         plan = single_declaration(self.seed)
@@ -172,6 +226,99 @@ class NativePaginationTests(unittest.TestCase):
         title_page = next(i for i, page in enumerate(pages) if "Reusable geometry" in page)
         declaration_page = next(i for i, page in enumerate(pages) if "Open cubes" in page)
         self.assertEqual(title_page, declaration_page)
+
+    def test_generated_code_operands_fit_mathematical_containers(self) -> None:
+        # Real fallback operand from Navier's pressureCoefficient: ordinary
+        # texttt in math makes the entire numerator an unbreakable box.
+        source = ("NavierStokes.SlowExpansionResidual.previous "
+                  "(fun j => NavierStokes.SlowExpansionResidual.omegaCoefficient h f j w) n")
+        def code(text: str) -> dict:
+            return {"kind": "fallback", "tex": rf"\LeanCode{{{text}}}", "generatedLean": text}
+
+        cases = []
+        for case, prefix, suffix in (("fraction", r"\frac{", "}{2} + x"),
+                                     ("nested-fraction", r"\frac{1+\frac{", "}{2}}{3} + y"),
+                                     ("script-fraction", r"x_{\frac{", "}{2}} + y")):
+            cases.append((case, [
+                {"kind": "text", "tex": prefix},
+                {"kind": "reference", "target": {"id": "17", "declaration": None,
+                 "bindingId": None, "occurrence": None},
+                 "children": [{"kind": "group", "children": [code(source)]}]},
+                {"kind": "text", "tex": suffix}], ("SlowExpansionResidual", "omegaCoefficient")))
+
+        # Actual interval and Lift operands from the full Navier regression.
+        cases.extend([
+            ("custom-math", [{"kind": "fallback", "tex": r"\mathrm{VisibleMathMarker}",
+                              "generatedLean": "MUST_NOT_DISPLAY_METADATA"}],
+             ("VisibleMathMarker",)),
+            ("custom-code", [{"kind": "fallback", "tex": r"\texttt{VisibleCodeMarker}",
+                              "generatedLean": "MUST_NOT_DISPLAY_METADATA"}],
+             ("VisibleCodeMarker",)),
+            ("window", [
+                r"I(F,\allowbreak \mathit{XR},\allowbreak s) := (",
+                code("NavierStokes.ReservedPatches.left F XR s"), ",",
+                code("NavierStokes.ReservedPatches.right F XR s"), ")"],
+             ("ReservedPatches.left", "ReservedPatches.right")),
+            ("lift", [r"Y(n,\allowbreak x) \in \operatorname{Lift}_{",
+                code("NavierStokes.SlotColoring.nativeIndex h (label n l).1"), "}(",
+                code("NavierStokes.PartitionedCovariance.slotSet h sys.radius vr vt (label n l)"), ")"],
+             ("SlotColoring.nativeIndex", "PartitionedCovariance.slotSet")),
+            ("boxed-interval", [
+                r"E^+_{\gamma}(l,\allowbreak n) := \overline{\left\{\begin{aligned}"
+                r"&x\in \mathbb R \times (\mathbb R \times \mathbb R) \times \mathbb R \times \mathbb R"
+                r"\\&\bigm|\;\begin{aligned}&0 < \pi_1(\pi_1(\pi_2(x)))"
+                r"\\&{}\land x \in \mathrm{potentialRectangleCarrier}(l,\allowbreak n)"
+                r"\\&{}\land \mathrm{radialRatio}(x) \in [",
+                code("NavierStokes.PrimaryTargetBounds.leftRadius "
+                     "NavierStokes.CorrectionInitialization.ActualPrimary.nominal"), ",",
+                code("NavierStokes.PrimaryTargetBounds.rightRadius "
+                     "NavierStokes.CorrectionInitialization.ActualPrimary.nominal"),
+                r"]\\&{}\land \mathrm{nativeQ}(l,\allowbreak n,\allowbreak x) \in "
+                r"[{\frac{1}{2}}_{(\mathbb R)},2]\end{aligned}\end{aligned}\right\}}"],
+             ("PrimaryTargetBounds.leftRadius", "PrimaryTargetBounds.rightRadius")),
+        ])
+
+        special_source = "α_<&>$\\{}^~#"
+        special = {"kind": "fallback", "generatedLean": special_source,
+                   "tex": r"\LeanCode{\char945{}\_<\&>\$\textbackslash{}\{\}"
+                          r"\textasciicircum{}\textasciitilde{}\#}"}
+        cases.extend([
+            ("standalone-source", [special], (special_source,)),
+            ("nested-source", [r"\frac{", special, "}{2}"], (special_source,)),
+        ])
+
+        def plain(fragment: dict) -> str:
+            if "tex" in fragment:
+                return fragment["tex"]
+            return "".join(plain(child) for child in fragment["children"])
+
+        for case, parts, expected in cases:
+            with self.subTest(case=case):
+                fragments = [{"kind": "text", "tex": part} if isinstance(part, str) else part
+                             for part in parts]
+                operand = _layout.formula("".join(plain(fragment) for fragment in fragments))
+                operand["fragments"] = fragments
+                if case == "standalone-source":
+                    operand["leanFallback"] = special_source
+                plan, title = self._plan("A generated code operand remains explicit. ", 1)
+                declaration = plan["blocks"][0]["children"][0]["value"]
+                declaration["displayBody"] = {"kind": "formula", "expr": operand}
+                plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
+                    declaration, declaration["occurrenceKey"], plan["contractVersion"])
+                plan["coverage"]["fallback"] = plan["coverage"]["rendered"]
+                plan["coverage"]["rendered"] = []
+                plan["coverage"]["counts"].update(rendered=0, fallback=1)
+                plan["diagnostics"]["entries"].append({
+                    "severity": "warning", "code": "presentation.fallback",
+                    "message": "Explicit generated operand from the Navier regression.",
+                    "selectionKey": declaration["selectionKey"],
+                    "occurrenceKey": declaration["occurrenceKey"]})
+                pages, _ = self._pages(plan, case + "-code", "0", raw_text=True)
+                self._assert_heading_with_title(pages, title)
+                text = "".join("".join(pages).split())
+                for token in expected:
+                    self.assertIn(token, text)
+                self.assertNotIn("MUST_NOT_DISPLAY_METADATA", text)
 
 
 if __name__ == "__main__":

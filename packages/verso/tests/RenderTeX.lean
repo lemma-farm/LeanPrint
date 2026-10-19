@@ -43,6 +43,89 @@ private def sample : PlannedDocument := plan {
 
 private def output := renderWithTrace sample
 
+private def nestedCode :=
+  "NavierStokes.SlowExpansionResidual.previous (fun j => NavierStokes.SlowExpansionResidual.omegaCoefficient h f j w) n"
+
+private def mixedMath : Formula := {
+  tex := "\\frac{\\LeanCode{" ++ nestedCode ++ "}}{2} + α",
+  fragments := #[.text "\\frac{", .reference {id := "17"}
+    #[.group #[.fallback ("\\LeanCode{" ++ nestedCode ++ "}") nestedCode]],
+    .text "}{2} + α"] }
+
+private def mixedMathDocument : PlannedDocument := plan {
+  title := "Mixed mathematical fallback"
+  assets := {glyphs := Json.mkObj [("α", toJson "\\alpha")]}
+  blocks := #[.formula mixedMath,
+    .declaration {
+      id := "Sample.mixed", title := "Mixed equation", kind := .definition,
+      body := .formula mixedMath,
+      definition := some {lhs := {tex := "f(x)"}, body := .formula mixedMath}},
+    .declaration {
+      id := "Sample.mixedConditions", title := "Mixed condition", kind := .theorem,
+      body := .group .sequence "Conditions" #[.formula mixedMath, .formula {tex := "x=x"}]}] }
+
+#guard match renderWithTrace mixedMathDocument with
+  | .ok result =>
+    let tex := result.asString
+    let withoutBreaks := tex.replace "\\allowbreak{}" ""
+    tex.contains "\\frac{\\PrintMathCode{N\\allowbreak{}a" &&
+    withoutBreaks.contains (nestedCode ++ "}}{2} + \\alpha") &&
+    tex.contains "f(x) := \\frac{\\PrintMathCode{" &&
+    tex.contains "\\(\\displaystyle \\frac{\\PrintMathCode{" &&
+    !tex.contains "\\LeanCode{" &&
+    result.trace.any (fun event =>
+      (event.getObjValAs? String "tex").toOption == some mixedMath.tex)
+  | .error _ => false
+
+private def escapedSource := "∀ α → ℝ x_<&>$\\{}^~#\n\t"
+
+private def escapedCode := "\\LeanCode{" ++ LeanTeX.escapeLeanText escapedSource ++ "}"
+
+private def customFragmentMath : Formula := {
+  tex := "\\frac{x}{2}+\\alpha+\\LeanCode{visible}",
+  fragments := #[.text "\\frac{", .reference {id := "18"} #[.fallback "x" "y"],
+    .text "}{2}+", .group #[.fallback "\\alpha" "DO_NOT_RENDER_UNRELATED"], .text "+",
+    .fallback "\\LeanCode{visible}" "DO_NOT_RENDER_HIDDEN"] }
+
+private def sourceEncodingDocument : PlannedDocument := plan {
+  title := "Fallback source encoding"
+  blocks := #[
+    .formula {tex := escapedCode, leanFallback := some escapedSource},
+    .formula {
+      tex := "\\frac{" ++ escapedCode ++ "}{2}",
+      fragments := #[.text "\\frac{", .fallback escapedCode escapedSource, .text "}{2}"]},
+    .formula customFragmentMath] }
+
+#guard match renderWithTrace sourceEncodingDocument with
+  | .ok result =>
+    let tex := result.asString.replace "\\allowbreak{}" ""
+    let escaped := "\\char8704{} \\char945{} \\char8594{} \\char8477{} x\\_<\\&>\\$\\textbackslash{}\\{\\}\\textasciicircum{}\\textasciitilde{}\\#  "
+    tex.contains ("\\texttt{" ++ escaped ++ "}") &&
+    tex.contains ("\\frac{\\PrintMathCode{" ++ escaped ++ "}}{2}") &&
+    tex.contains ("\\PrintDisplay{" ++ customFragmentMath.tex ++ "}") &&
+    !tex.contains "DO_NOT_RENDER" &&
+    result.trace.any (fun event =>
+      (event.getObjValAs? String "tex").toOption == some customFragmentMath.tex)
+  | .error _ => false
+
+private def multiAssumption : PlannedDocument := plan {
+  title := "A multi-premise assumption"
+  blocks := #[.declaration {
+    id := "Sample.multiAssumption", title := "Assumptions", kind := .theorem,
+    body := .assumption {kind := .assumption, label := "If", continuation := "then"}
+      #[hypothesis, {hypothesis with
+        id := "h2", name := "h2", type := {tex := "R"},
+        display := {tex := "h2 : R"}}]
+      #[.formula {tex := "P"}, .formula {tex := "R"}] (.formula {tex := "Q"})}] }
+
+#guard match renderWithTrace multiAssumption with
+  | .ok result =>
+    result.asString.contains "\\PrintScopeNeedspace{\\PrintLogicRow{If}{}\n\\begin{PrintConditions}" &&
+    (result.trace.filter fun event =>
+      (event.getObjValAs? String "kind").toOption == some "formula" &&
+      [some "P", some "R"].contains ((event.getObjValAs? String "tex").toOption)).size == 2
+  | .error _ => false
+
 private def compactScope (continuation : String) : PlannedDocument := plan {
   title := "Quantified sentence", blocks := #[.declaration {
     id := "Sample.compact", title := "Compact", kind := .theorem,
@@ -118,7 +201,7 @@ private def momentsScope (childLabel : String) : PlannedDocument := plan {
     (result.trace.filter fun event =>
       (event.getObjValAs? String "kind").toOption == some "formula" &&
       (event.getObjValAs? String "tex").toOption == some "x = x").size == 1 &&
-    (withoutBreaks.splitOn "∀ α → ℝ x\\_\\textless{}\\&\\textgreater{}\\$ NavierStokes.GlobalSlowProfiles.radiusSquared").length > 1 &&
+    (withoutBreaks.splitOn "\\char8704{} \\char945{} \\char8594{} \\char8477{} x\\_<\\&>\\$ NavierStokes.GlobalSlowProfiles.radiusSquared").length > 1 &&
     (tex.splitOn "\\allowbreak{}").length > 20 &&
     (tex.splitOn "\\-").length == 1 &&
     (tex.splitOn "x\\_\\textless{}\\&\\textgreater{}\\$").length > 1 &&

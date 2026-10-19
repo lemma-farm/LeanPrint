@@ -180,6 +180,17 @@ To assemble previously planned blocks, use `PlannedDocument.ofBlocks`. It preser
 
 `LeanPrintVerso.TeXBody.renderWithTrace` returns an embeddable native `Verso.Output.TeX` body plus the canonical traversal trace. Its `defaultStyle` supplies component macros without a document class, fonts, page geometry or running headers. `LeanPrintVerso.Examples.Article` assembles the maintained article example. The older `RenderTeX` API forwards to that example for compatibility. The optional package's `leanprint-tex` executable renders saved plans through this example and invokes external LuaLaTeX for PDF. See [the PDF example](../examples/pdf/README.md). Python remains a validation oracle; browser projection uses TypeScript/KaTeX. Neither browser dependencies nor Verso belong to the root Lean-only core.
 
+Native layout wraps typed generated-code operands with the standard `\LeanCode`
+encoding at `PrintMathCodeWidth`, which hosts can override. Custom visible TeX
+remains authoritative. The default reserves one third of the available mathematical
+width per operand, leaving room for neighboring operands and delimiters. This
+can make opaque expressions taller; the adapter retains their complete text,
+uses the surrounding math style for script sizes, and leaves canonical TeX and
+the traversal trace unchanged. Scope pagination measures the rendered chain of
+introductions through its first condition before starting a frame. A lead taller
+than a page may split. The measured prefix reuses rendered nodes without another
+semantic traversal; deeply nested scopes repeat prefixes in the generated TeX.
+
 `web/lean-compiler.ts` supplies a concrete `createLeanCompiler` service using Lean's public stdin compiler. Pair it with `LivePlanClient` to bound execution to one active and one replaceable pending request and reject stale or mismatched result envelopes. The service supports selected whole documents (`selectionKey: "document"`) whose unsaved source imports `LeanPrint.Compile`; it starts a fresh Lean process for each request. The host must provide complete transitive dependency identity for permitted imports. This is a bounded whole-document adapter, not an incremental editor server or a measured latency guarantee.
 
 `web/mount.ts` mounts the canonical plan into an isolated browser container. Each mount accepts optional `resolveLink`, `onActivate` and `onPreview` bindings; no global URL or application action is assumed. Callbacks receive semantic target identity and declaration/occurrence/formula context. Exact local source locations must come from the host's source information, never from parsing visible TeX or treating an FVar ID as a source range. Ownership-stop groups prevent a parent operator target leaking into unrelated nested expressions. The renderer assigns a formula-local `data-lean-frag` ordinal alongside the semantic target ID; event routing uses that exact fragment so repeated uses do not resolve to the first matching ID. Hosts still receive the compiler occurrence and surrounding formula context. The [architecture review](https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/ARCHITECTURE_RECHECK.md) records compiler/browser checks. Some parent-owned TeX command segments remain callback-only; other resolvable atoms can use ordinary links. Native PDF has declaration anchors but no term-level host resolver and does not bind semantic terms to PDF destinations.

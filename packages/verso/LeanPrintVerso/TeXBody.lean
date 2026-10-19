@@ -1,8 +1,8 @@
 import LeanPrint.Core.Plan
+import LeanTeX.Basic
 import LeanPrintVerso.Generic
 import LeanPrintVerso.Prose
 import Verso.Output.TeX
-import Verso.Doc.TeX
 
 /-! A TeX projection of the canonical plan. Structural choices come from
 `PlannedDocument`; this module emits embeddable content and its default style.
@@ -90,19 +90,39 @@ private def breakableSource (source : String) : String := Id.run do
     let whitespace := char == ' ' || char == '\n' || char == '\t' || char == '\r'
     if previousTokenChar && !whitespace then
       output := output ++ "\\allowbreak{}"
-    let escaped := Verso.Doc.TeX.escapeForVerbatim char.toString
-      |>.replace "&" "\\&" |>.replace "$" "\\$" |>.replace "%" "\\%"
-      |>.replace "_" "\\_" |>.replace "^" "\\textasciicircum{}"
-      |>.replace "~" "\\textasciitilde{}"
-      |>.replace "<" "\\textless{}" |>.replace ">" "\\textgreater{}"
-    output := output ++ escaped
+    output := output ++ LeanTeX.escapeLeanText char.toString
     previousTokenChar := !whitespace
   return output
 
-private def part (glyphs : Json) : LeanPrintVerso.Generic.PartView → Except String TeX
+private partial def mathFragment (glyphs : Json) : MathFragment → String
+  | .text tex => Prose.mathGlyphs glyphs tex
+  | .fallback tex lean =>
+    if tex == "\\LeanCode{" ++ LeanTeX.escapeLeanText lean ++ "}" then
+      "\\PrintMathCode{" ++ breakableSource lean ++ "}"
+    else Prose.mathGlyphs glyphs tex
+  | .reference _ children | .group children =>
+    String.join (children.toList.map (mathFragment glyphs))
+
+/-- Only typed fallback leaves receive native code layout. Mathematical text
+and navigation identities stay in the canonical formula and its trace. -/
+private def mathTex (glyphs : Json) (tex : String) (fragments : Array MathFragment) : String :=
+  if fragments.isEmpty then Prose.mathGlyphs glyphs tex else
+    String.join (fragments.toList.map (mathFragment glyphs))
+
+private def formulaMathTex (glyphs : Json) (f : Formula) : String :=
+  if !f.fragments.isEmpty then mathTex glyphs f.tex f.fragments else
+    match f.equation with
+    | none => mathTex glyphs f.tex #[]
+    | some equation =>
+      mathTex glyphs equation.lhs.tex equation.lhs.fragments ++ " := " ++
+        mathTex glyphs equation.rhs.tex equation.rhs.fragments
+
+private def part (glyphs : Json) (value : LeanPrintVerso.Generic.PartView)
+    (fragments : Array MathFragment := #[]) : Except String TeX :=
+  match value with
   | .math tex => do
     let tex ← checkedMath tex
-    return seq #[.raw "\\(", .raw (Prose.mathGlyphs glyphs tex), .raw "\\)"]
+    return seq #[.raw "\\(", .raw (mathTex glyphs tex fragments), .raw "\\)"]
   | .fallback lean =>
     return cmd "texttt" #[.raw (breakableSource lean)]
 
@@ -122,15 +142,20 @@ private def formulaInline (glyphs : Json) (f : Formula) (path : String)
     (trace : Bool := true) : RenderM TeX := do
   if trace then record (traceFormula path f)
   match LeanPrintVerso.Generic.formulaView f with
+  | .single (.math _) =>
+    let tex ← match checkedMath (formulaMathTex glyphs f) with
+      | .ok value => pure value
+      | .error message => throw message
+    return seq #[.raw "\\(", .raw tex, .raw "\\)"]
   | .single view =>
     match part glyphs view with
     | .ok output => return output
     | .error message => throw message
   | .splitEquation lhs rhs =>
-    let l ← match part glyphs lhs with
+    let l ← match part glyphs lhs (f.equation.map (·.lhs.fragments) |>.getD #[]) with
       | .ok output => pure output
       | .error message => throw message
-    let r ← match part glyphs rhs with
+    let r ← match part glyphs rhs (f.equation.map (·.rhs.fragments) |>.getD #[]) with
       | .ok output => pure output
       | .error message => throw message
     return seq #[l, .raw "\\(\\mathrel{:=}\\)", r]
@@ -138,11 +163,11 @@ private def formulaInline (glyphs : Json) (f : Formula) (path : String)
 private def formulaDisplay (glyphs : Json) (f : Formula) (path : String) : RenderM TeX := do
   record (traceFormula path f)
   match LeanPrintVerso.Generic.formulaView f with
-  | .single (.math tex) =>
-    let tex ← match checkedMath tex with
+  | .single (.math _) =>
+    let tex ← match checkedMath (formulaMathTex glyphs f) with
       | .ok value => pure value
       | .error message => throw message
-    return line <| cmd "PrintDisplay" #[.raw (Prose.mathGlyphs glyphs tex)]
+    return line <| cmd "PrintDisplay" #[.raw tex]
   | .single (.fallback _) | .splitEquation .. =>
     return row glyphs "" (← formulaInline glyphs f path false)
 
@@ -150,11 +175,11 @@ private def formulaDisplay (glyphs : Json) (f : Formula) (path : String) : Rende
 paragraph. Non-math fragments retain the same typed fallback used elsewhere. -/
 private def formulaItem (glyphs : Json) (f : Formula) (path : String) : RenderM TeX := do
   match LeanPrintVerso.Generic.formulaView f with
-  | .single (.math tex) =>
-    let tex ← match checkedMath tex with
+  | .single (.math _) =>
+    let tex ← match checkedMath (formulaMathTex glyphs f) with
       | .ok value => pure value
       | .error message => throw message
-    return seq #[.raw "\\(\\displaystyle ", .raw (Prose.mathGlyphs glyphs tex), .raw "\\)"]
+    return seq #[.raw "\\(\\displaystyle ", .raw tex, .raw "\\)"]
   | .single (.fallback _) | .splitEquation .. =>
     return ← formulaInline glyphs f path false
 
@@ -173,6 +198,7 @@ private structure ScopePieces where
   /-- Sentence form used only after an enclosing introduction. -/
   inlineHead : TeX
   remainder : TeX
+  leadingRemainder : TeX
 
 private structure RenderedLogical where
   block : TeX
@@ -180,6 +206,8 @@ private structure RenderedLogical where
   /-- Starts in the current list paragraph, so the bullet shares its first line. -/
   item : Option TeX := none
   scope : Option ScopePieces := none
+  /-- Heads and the first condition, without frames or a second formula traversal. -/
+  leading : TeX := .empty
 
 private def measured (candidate fitted expanded : TeX) : TeX :=
   cmd "PrintMeasured" #[candidate, fitted, expanded]
@@ -214,13 +242,16 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let block := if f.equation.isSome then rendered else logicalRow glyphs "" rendered
     let item := line <| measuredItem itemFormula
       (logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
-    return ⟨block, some inline, some item, none⟩
+    return ⟨block, some inline, some item, none, block⟩
   | .letBindings label bindings body =>
     record <| obj [("kind", toJson "let"), ("path", toJson path),
       ("label", toJson label), ("binderIds", toJson (bindings.map (·.id)))]
     let shown ← joinedBindings glyphs bindings path
     let renderedBody ← logical options glyphs body (path ++ "/body")
-    return {block := seq #[logicalRow glyphs label shown, renderedBody.block]}
+    let head := logicalRow glyphs label shown
+    return {
+      block := seq #[head, renderedBody.block]
+      leading := seq #[head, renderedBody.leading]}
   | .scope label _ bindings continuation body compactBody joinNextScope =>
     record <| obj [("kind", toJson "scope"), ("path", toJson path),
       ("label", toJson label), ("continuation", toJson continuation),
@@ -234,23 +265,25 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       seq #[.raw "\\allowbreak\\enspace ", logicalLabel glyphs continuation,
         if conditionList then .raw ":" else .empty]
     let inlineHead := inlineScopeHead glyphs label shown continuation conditionList
-    -- Keep the visible introduction with the first line of its scope. TeX's
-    -- \nobreak alone cannot prevent mdframed from starting on the next page.
-    let head := seq #[.raw "\\PrintScopeNeedspace\n",
-      logicalRow glyphs label (seq #[shown, ending])]
     let printedBody ← logical options glyphs body (path ++ "/body")
-    let framed := seq #[head, .raw "\\nobreak\n",
+    let row := logicalRow glyphs label (seq #[shown, ending])
+    let leading := seq #[row, printedBody.leading]
+    -- Reserve the actual lead before entering a frame; a fixed line count
+    -- cannot protect nested introductions followed by a tall first condition.
+    let head := seq #[line <| cmd "PrintScopeNeedspace" #[leading], row]
+    let framed := seq #[head, .raw "\\PrintScopeKeepNext\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
-    let remainder := seq #[.raw "\\nobreak\n",
+    let remainder := seq #[.raw "\\PrintScopeKeepNext\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
     let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList true
-    let pieces : ScopePieces := ⟨continuedHead, remainder⟩
+    let pieces : ScopePieces := ⟨continuedHead, remainder, printedBody.leading⟩
     if options.compactRows && compactBody && !bindings.isEmpty then
       if let some inline := printedBody.oneLine then
         let separator := if continuation.isEmpty then ",\\quad " else "\\quad "
         let compact := seq #[inlineHead, .raw separator, inline]
         let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
-        return ⟨measured compact fitted framed, some compact, none, some pieces⟩
+        return ⟨measured compact fitted framed, some compact, none, some pieces,
+          measured compact fitted leading⟩
     if options.compactRows && joinNextScope then
       if let some child := printedBody.scope then
         -- A joined introduction is still two clauses. Keep their boundary
@@ -258,9 +291,12 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
         let separator := if continuation.isEmpty then ";\\enspace " else "\\enspace "
         let candidate := seq #[inlineHead, .raw separator, child.inlineHead]
         let fitted := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"), child.remainder]
-        let expanded := seq #[head, .raw "\\nobreak\n", printedBody.block]
-        return ⟨measured candidate fitted expanded, none, none, some pieces⟩
-    return {block := framed, scope := some pieces}
+        let expanded := seq #[head, .raw "\\PrintScopeKeepNext\n", printedBody.block]
+        let fittedLead := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"),
+          child.leadingRemainder]
+        return ⟨measured candidate fitted expanded, none, none, some pieces,
+          measured candidate fittedLead leading⟩
+    return {block := framed, scope := some pieces, leading}
   | .assumption label bindings premises continuation body =>
     if premises.size != bindings.size then
       throw "Planned assumption premise/binding count mismatch"
@@ -269,9 +305,11 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       ("binderIds", toJson (bindings.map (·.id)))]
     let mut rendered : Array TeX := #[]
     let mut premiseInline : Option TeX := none
+    let mut premiseLead : Option TeX := none
     for i in [:premises.size] do
       if premises.size > 1 then rendered := rendered.push (.raw "\\item ")
       let item ← logical options glyphs premises[i]! s!"{path}/premise/{i}"
+      if i == 0 then premiseLead := some item.leading
       if premises.size == 1 then premiseInline := item.oneLine
       -- A condition's list marker belongs to its first visible line. Atomic
       -- premises provide a measured item form for exactly this context.
@@ -281,8 +319,13 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let ending := if continuation.isEmpty then TeX.empty else
       logicalRow glyphs continuation .empty
     let renderedBody ← logical options glyphs body (path ++ "/body")
-    let expanded := seq #[.raw "\\PrintScopeNeedspace\n", logicalRow glyphs label .empty,
-      .raw "\\nobreak\n",
+    let firstPremise := premiseLead.getD (seq #[ending, renderedBody.leading])
+    let firstPremise := if premises.size > 1 then
+        TeX.environment "PrintConditions" #[] #[] #[.raw "\\item ", firstPremise]
+      else firstPremise
+    let leading := seq #[logicalRow glyphs label .empty, firstPremise]
+    let expanded := seq #[line <| cmd "PrintScopeNeedspace" #[leading], logicalRow glyphs label .empty,
+      .raw "\\PrintScopeKeepNext\n",
       .environment "PrintScope" #[] #[]
         #[renderedPremises, ending, renderedBody.block]]
     if options.compactRows && premises.size == 1 then
@@ -293,24 +336,30 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
             seq #[logicalLabel glyphs continuation, .raw "\\enspace "],
           conclusion]
         let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
-        return {block := measured candidate fitted expanded}
-    return {block := expanded}
+        return {
+          block := measured candidate fitted expanded,
+          leading := measured candidate fitted leading}
+    return {block := expanded, leading}
   | .group role label children =>
     if children.isEmpty then throw "Empty planned logical group"
     record <| obj [("kind", toJson "group"), ("path", toJson path),
       ("role", toJson role.wireName), ("label", toJson label)]
     let env := if role == .sequence then "PrintConditions" else "enumerate"
     let mut items : Array TeX := #[]
+    let mut firstLead := TeX.empty
     for i in [:children.size] do
       if role == .sequence && i > 0 && (match children[i - 1]!, children[i]! with
           | .formula _, .formula _ => false | _, _ => true) then
         items := items.push (.raw "\\PrintConditionGap\n")
       items := items.push (.raw "\\item ")
       let child ← logical options glyphs children[i]! s!"{path}/child/{i}"
+      if i == 0 then firstLead := child.leading
       items := items.push (child.item.getD child.block)
-    return {block := seq #[(if label.isEmpty then .empty else
-      seq #[logicalRow glyphs label .empty, .raw "\\PrintKeepNext\n"]),
-      .environment env #[] #[] items]}
+    let heading := if label.isEmpty then TeX.empty else
+      seq #[logicalRow glyphs label .empty, .raw "\\PrintKeepNext\n"]
+    return {
+      block := seq #[heading, .environment env #[] #[] items],
+      leading := seq #[heading, .environment env #[] #[] #[.raw "\\item ", firstLead]]}
 
 private def contextRows (glyphs : Json) (rows : Array ContextRow)
     (path : String) : RenderM TeX := do
@@ -561,13 +610,25 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
 /-- Default component macros. The host loads xcolor, amsmath, amssymb,
 needspace, enumitem, mdframed and breqn before this style. It may instead supply
 compatible definitions of these Print* and Keep* commands. No document class,
-fonts, geometry, running header or document environment is installed here. -/
+fonts, geometry, running header or document environment is installed here.
+Opaque generated code operands reserve at most a third of the available math
+width, less delimiter spacing; hosts can override `PrintMathCodeWidth`. -/
 def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \definecolor{muted}{HTML}{696970}
 \definecolor{rule}{HTML}{D6D6DC}
 \definecolor{leanname}{HTML}{1765A3}
 \newlength{\PrintRowSep}
 \setlength{\PrintRowSep}{3pt}
+% A code operand may occur inside an indivisible fraction or delimiter pair.
+% Two opaque operands each get at most a third of the available math width;
+% the remaining third accommodates operators, labels and enclosing delimiters.
+\newsavebox{\PrintCodeBox}
+\providecommand{\PrintMathCodeWidth}{\dimexpr(\linewidth-\mathindent)/3-1em\relax}
+\newcommand{\PrintMathCode}[1]{\text{\begingroup
+  \sbox{\PrintCodeBox}{\texttt{#1}}%
+  \ifdim\wd\PrintCodeBox>\PrintMathCodeWidth
+    \parbox[c]{\PrintMathCodeWidth}{\raggedright\ttfamily #1}%
+  \else\usebox{\PrintCodeBox}\fi\endgroup}}
 \newsavebox{\PrintInlineBox}
 % TeX makes the physical choice after measuring the actual font and line width.
 % A tall formula keeps its expanded layout even when its width would fit.
@@ -652,8 +713,17 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \setlistdepth{32}
 \newmdenv[leftline=true,rightline=false,topline=false,bottomline=false,linecolor=rule,linewidth=.7pt,innerleftmargin=6pt,innerrightmargin=0pt,innertopmargin=\PrintRowSep,innerbottommargin=0pt,skipabove=\PrintRowSep,skipbelow=0pt]{PrintScopeFrame}
 \newcount\PrintScopeDepth
+\newsavebox{\PrintScopeLeadBox}
+\newif\ifPrintScopeKeepHeads
+\PrintScopeKeepHeadstrue
+\newcommand{\PrintScopeKeepNext}{\ifPrintScopeKeepHeads\PrintKeepNext\fi}
 \makeatletter
-\newcommand{\PrintScopeNeedspace}{\if@inlabel\else\ifnum\PrintScopeDepth=0\Needspace{4\baselineskip}\fi\fi}
+\newcommand{\PrintScopeNeedspace}[1]{\if@inlabel\else\ifnum\PrintScopeDepth=0
+  \PrintScopeKeepHeadstrue
+  \setbox\PrintScopeLeadBox=\vbox{\hsize=\dimexpr\linewidth-6.7pt\relax\linewidth=\hsize #1\par}%
+  \ifdim\dimexpr\ht\PrintScopeLeadBox+\dp\PrintScopeLeadBox+6pt\relax<\textheight
+    \Needspace{\dimexpr\ht\PrintScopeLeadBox+\dp\PrintScopeLeadBox+6pt\relax}%
+  \else\PrintScopeKeepHeadsfalse\fi\fi\fi}
 \makeatother
 % Only the outer scope needs a breakable frame. Logical nesting stays in the
 % plan, but repeated quantifiers/antecedents do not consume another column of
@@ -668,7 +738,7 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
     \def\PrintCloseScope{\end{PrintScopeFrame}}%
     \begin{PrintScopeFrame}%
   \fi\advance\PrintScopeDepth by 1\relax
-  \PrintKeepNext
+  \PrintScopeKeepNext
 }{\PrintCloseScope}
 \newenvironment{PrintStatement}{\par\addvspace{5pt}}{\par\addvspace{3pt}}
 \newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{\PrintRowSep}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{\PrintRowSep}}}{\end{list}}

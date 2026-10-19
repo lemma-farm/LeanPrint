@@ -572,5 +572,31 @@
       "newSha256": "1212d51cdeeeab99f8cb312a67d412ba0298503000c4cc90a2c38704cab3841a"
     }
   ],
-  "fields": []
+  "fields": [
+    {
+      "index": 19,
+      "declaration": "AnalysisDefsTargets.CoarseDeGiorgiMathlib.IsWeightedSobolevApproximation",
+      "fieldIndex": 1,
+      "field": "meanEnergyCauchy",
+      "fieldId": "_uniq.47414",
+      "rationale": [
+        "authored-normalized-average",
+        "same-domain-integrand-square-and-energy",
+        "paired-delimiter-layout"
+      ],
+      "sourceSpanSha256": "fce42a0ae00d44d59d3bc437899550731d5b6aa1761f4edaf78fa2484de05582",
+      "declarationLeanTypeSha256": "bc0a968ad17207ed637672130294018afb1df8bcabb4016985e495d22aca653b",
+      "typedFieldSha256": "a72b255c9e11035e7e6ac060bee3cb5d393b469abf88ab3576a55904fa54b47e",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "a1decbb2ed44030b6421b8ae888d8794cbac513df9698a310ba5f6e47cf55e8b",
+          "newSha256": "86c86f1cd8a03ef66b17beaa5443b61827c3cb3234967006d0d8202d514e375e"
+        },
+        "typeTex": {
+          "oldSha256": "80d11fc7041dd444588ad51a4eb5762b3676d3631643ae93553d7f0778a5df69",
+          "newSha256": "26ae7c4a1c508b03d6951ed2e3170439a4d5cc3274ee838d37dfacb11f725b3e"
+        }
+      }
+    }
+  ]
 }

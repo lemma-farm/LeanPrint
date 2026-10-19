@@ -539,7 +539,8 @@ end PredicateLayout
 printers. The caller provides already scoped, structured mathematical leaves. -/
 def setComprehensionTex (element conditions : Tex) (stacked : Bool := false) : Tex :=
   if stacked then
-    "\\left\\{\\begin{aligned}[t]&" ++ element ++
+    -- Center the interior on the math axis so scalable braces do not add empty height.
+    "\\left\\{\\begin{aligned}&" ++ element ++
       "\\\\&\\bigm|\\;" ++ conditions ++ "\\end{aligned}\\right\\}"
   else "\\left\\{" ++ element ++ "\\;\\middle|\\;" ++ conditions ++ "\\right\\}"
 

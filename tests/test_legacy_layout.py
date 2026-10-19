@@ -351,9 +351,16 @@ class LegacyLayoutPorts(unittest.TestCase):
         b = _binding(self.seed, 0, r"y \in \mathbb R", "condition-y")
         tree = scope("There exists", [b], group(leaf("a"), leaf("b"), label=""),
                      continuation="such that the following hold")
-        tex, _, _, _ = self.render(self.make(display=tree))
-        self.assertEqual(tex.count("such that the following hold"), 1)
-        self.assertEqual(tex.count(r"\item "), 2)
+        tex, trace, _, pdf = self.render(self.make(display=tree), pdf=bool(self.native))
+        if self.native:
+            text = self.pdf_text(pdf)
+            self.assertEqual(text.count("such that the following hold"), 1)
+            self.assertEqual(len([w for w in self.pdf_words(pdf) if w["text"] == "•"]), 2)
+            self.assertEqual([e["tex"] for e in trace if e["kind"] == "formula" and
+                              e["tex"] in {"a", "b"}], ["a", "b"])
+        else:
+            self.assertEqual(tex.count("such that the following hold"), 1)
+            self.assertEqual(tex.count(r"\item "), 2)
 
     def test_conjunction_conditions_have_separate_rows(self):
         tex, trace, _, pdf = self.render(
@@ -440,7 +447,8 @@ class LegacyLayoutPorts(unittest.TestCase):
     def test_scope_header_stays_with_its_body(self):
         b = _binding(self.seed, 0, r"x \in X", "header-x")
         tex, _, _, _ = self.render(self.make(display=scope("There exists", [b], leaf("P(x)"))))
-        self.assertRegex(tex, r"\\nobreak\s*\\begin\{PrintScope\}")
+        keep = "PrintScopeKeepNext" if self.native else "nobreak"
+        self.assertRegex(tex, rf"\\{keep}\s*\\begin\{{PrintScope\}}")
         if self.native:
             # Place the actual production TeX scope at the foot of a fresh
             # page. A nonbreaking command after the header alone can still

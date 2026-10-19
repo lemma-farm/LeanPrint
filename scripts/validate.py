@@ -106,7 +106,7 @@ def run_native_pagination_gate() -> dict:
     stream = io.StringIO()
     outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
     count = outcome.testsRun
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 4 else "fail"
+    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 5 else "fail"
     return {"gate": name, "status": status, "tests": count,
             "failures": len(outcome.failures), "errors": len(outcome.errors),
             "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}

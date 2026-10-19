@@ -466,9 +466,9 @@ def python_layout_port(timeout: int, seed_fresh: bool) -> dict:
 
 
 def native_pagination_port(timeout: int, seed_fresh: bool) -> dict:
-    """Exercise all four measured heading and page-mark regressions."""
+    """Exercise all five measured pagination and overflow regressions."""
     return native_unittest_port(timeout, seed_fresh, "test_native_pagination.py",
-                                "tests.test_native_pagination.NativePaginationTests", 4,
+                                "tests.test_native_pagination.NativePaginationTests", 5,
                                 "corpus-python-native-pagination.log")
 
 

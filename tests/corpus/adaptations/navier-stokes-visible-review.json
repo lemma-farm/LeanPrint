@@ -574,19 +574,19 @@
       "field": "frame",
       "fieldId": "_uniq.274530",
       "rationale": [
-        "euclidean-description"
+        "fin-2-explicit-range"
       ],
       "sourceSpanSha256": "ad13971e7bc3aaaa4e88a5393b8098af6c33a8baa2201c054c7b375abcf692a7",
       "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
-      "typedFieldSha256": "fa236fdbf4ee2b4db9d91192beec4fca4c64c17e967b652ffa9987cede8d5048",
+      "typedFieldSha256": "243d6de0b117e9598943990516bd7af6812101528e7cf2a690c1de9b59cde3dd",
       "pairs": {
         "bindingTex": {
           "oldSha256": "cfb4aef2cfc37fcc979ac901b13301885fe33b77ad6765096d4c3f811fed9987",
-          "newSha256": "2ce24114011094ef0c4ef0cfb1ec69562c325bd1efd1c3f852e44cbc05106514"
+          "newSha256": "0f4259d538a0c39772f78fb0303ab6d380c0035c62d5faa661280757a6904d8c"
         },
         "typeTex": {
           "oldSha256": "e1147617198d3b68c07db6762486d9027392189b27884e2f0faf0750e8672c2d",
-          "newSha256": "8b1026bfbc618c01cf1ea883d582088fdb7ca8fd18650fb26b26cb09cd4fb97d"
+          "newSha256": "d1f0a569db8d5e8c055cd9ea2f27a7a4299dd0f3b122c7add193510c7ac72c54"
         }
       }
     },
