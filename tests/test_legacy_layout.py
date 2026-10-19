@@ -327,9 +327,9 @@ class LegacyLayoutPorts(unittest.TestCase):
         self.assertIn(r"\PrintLogicRow{There exists}", tex)
         if self.native:
             wide = self.pdf_text(pdf)
-            self.assertRegex(wide, r"For every[^\n]*;\s*There exists")
+            self.assertRegex(wide, r"For every[^\n]*;\s*there exists")
             self.assertEqual(wide.count("For every"), 1)
-            self.assertEqual(wide.count("There exists"), 1)
+            self.assertEqual(wide.count("there exists"), 1)
             narrow = deepcopy(plan)
             narrow["assets"]["texPreamble"] += r"\geometry{left=36mm,right=139mm}"
             _, narrow_trace, _, narrow_pdf = self.render(narrow, pdf=True)

@@ -53,4 +53,19 @@ def main : IO Unit := do
         inlines.any (fun | .text "data" => true | _ => false)
       | _ => false) do
     throw <| IO.userError "Generic Verso lost the authored parent receiver"
+  let genericContinuation (continuation : String) (body : PlannedLogical) :=
+    LeanPrintVerso.Generic.logicalBlocksWith (g := Verso.Genre.Manual)
+      (fun f => .text f.tex) (fun f => .para #[.text f.tex])
+      (.scope "Consists of" false #[] continuation body false false)
+  let conditions := PlannedLogical.group .sequence "" #[.formula {tex := "P"}, .formula {tex := "Q"}]
+  unless (genericContinuation "such that the following hold" conditions).any (fun
+      | .para #[.text "such that the following hold:"] => true | _ => false) do
+    throw <| IO.userError "Generic Verso lost the scope-to-sequence terminal colon"
+  unless (genericContinuation "such that" (.formula {tex := "P"})).any (fun
+      | .para #[.text "such that"] => true | _ => false) do
+    throw <| IO.userError "Generic Verso punctuated a compact formula continuation as a list"
+  unless !(genericContinuation "" (.group .sequence "Both separately" #[
+      .formula {tex := "P"}, .formula {tex := "Q"}])).any (fun
+      | .para #[.text ":"] => true | _ => false) do
+    throw <| IO.userError "Generic Verso invented a continuation before a separately labelled group"
   IO.println "Native parent references: plain parent summary, own fields and selected trace pass"

@@ -196,10 +196,11 @@ private def continuedScopeLabel : String → String
   | label => label
 
 private def inlineScopeHead (glyphs : Json) (label : String)
-    (bindings : TeX) (continuation : String) (conditionList : Bool := false) : TeX :=
+    (bindings : TeX) (continuation : String) (conditionList : Bool := false)
+    (continued : Bool := false) : TeX :=
   seq #[logicalLabel glyphs label, .raw "\\enspace ", bindings,
     if continuation.isEmpty then .empty else
-      seq #[.raw (if conditionList then ",\\enspace " else "\\enspace "),
+      seq #[.raw (if continued && conditionList then ",\\enspace " else "\\enspace "),
         logicalLabel glyphs continuation],
     if conditionList then .raw ":" else .empty]
 
@@ -225,11 +226,14 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       ("label", toJson label), ("continuation", toJson continuation),
       ("binderIds", toJson (bindings.map (·.id)))]
     let shown ← joinedBindings glyphs bindings path
+    let conditionList := !continuation.isEmpty &&
+      (match body with | .group .sequence .. => true | _ => false)
     let ending := if continuation.isEmpty then TeX.empty else
       -- The chosen continuation is a separate phrase. A break before it
       -- keeps deeply nested existential rows within the current line width.
-      seq #[.raw "\\allowbreak\\enspace ", logicalLabel glyphs continuation]
-    let inlineHead := inlineScopeHead glyphs label shown continuation
+      seq #[.raw "\\allowbreak\\enspace ", logicalLabel glyphs continuation,
+        if conditionList then .raw ":" else .empty]
+    let inlineHead := inlineScopeHead glyphs label shown continuation conditionList
     -- Keep the visible introduction with the first line of its scope. TeX's
     -- \nobreak alone cannot prevent mdframed from starting on the next page.
     let head := seq #[.raw "\\PrintScopeNeedspace\n",
@@ -239,8 +243,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       .environment "PrintScope" #[] #[] #[printedBody.block]]
     let remainder := seq #[.raw "\\nobreak\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
-    let conditionList := match body with | .group .sequence .. => true | _ => false
-    let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList
+    let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList true
     let pieces : ScopePieces := ⟨continuedHead, remainder⟩
     if options.compactRows && compactBody && !bindings.isEmpty then
       if let some inline := printedBody.oneLine then

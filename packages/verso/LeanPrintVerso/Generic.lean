@@ -78,9 +78,10 @@ partial def logicalBlocksWith {g : _root_.Verso.Doc.Genre}
     PlannedLogical → Array (VBlock g)
   | .formula f => #[mkBlock f]
   | .scope label _ bindings continuation body _ _ =>
+      let suffix := match body with | .group .sequence .. => ":" | _ => ""
       (if label.isEmpty then #[] else #[textBlock label]) ++
       bindings.map (bindingBlock mkInline) ++
-      (if continuation.isEmpty then #[] else #[textBlock continuation]) ++
+      (if continuation.isEmpty then #[] else #[textBlock (continuation ++ suffix)]) ++
       logicalBlocksWith mkInline mkBlock body
   | .assumption label _bindings premises continuation body =>
       (if label.isEmpty then #[] else #[textBlock label]) ++

@@ -244,9 +244,9 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
         trace.push({kind: 'scope', path, label: node.label, continuation: node.continuation,
           binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
-        const conditionList = continued && node.body?.kind === 'group' && node.body.role === 'sequence';
+        const conditionList = Boolean(node.continuation) && node.body?.kind === 'group' && node.body.role === 'sequence';
         const continuation = node.continuation
-          ? `${conditionList ? '<span class="scope-separator">,</span>' : ''} <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
+          ? `${continued && conditionList ? '<span class="scope-separator">,</span>' : ''} <span class="logic-continuation">${escapeHtml(node.continuation)}</span>` : '';
         // A compact quantified sentence still needs a grammatical boundary.
         // Explicit continuations ("such that", "satisfying", …) own that boundary.
         const separator = conditionList ? '<span class="scope-separator">:</span>' : node.continuation ? '' : node.joinNextScope

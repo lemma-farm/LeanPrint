@@ -68,6 +68,8 @@ class NativeLogicalFlowTests(unittest.TestCase):
         bullets = sorted((word for word in words if word["text"] == "•"),
                          key=lambda word: float(word["yMin"]))
         self.assertEqual(len(bullets), 3)
+        self.assertTrue(any(word["text"] == "hold:" for word in words),
+                        "The real comprehension's condition introduction needs its terminal colon")
         gaps = [float(b["yMin"]) - float(a["yMin"]) for a, b in zip(bullets, bullets[1:])]
         self.assertLess(max(gaps) - min(gaps), 1, "Atomic and quantified conditions need the same rhythm")
         self.assertGreater(min(gaps), 14, "A condition must retain an ordinary mathematical line height")
@@ -138,6 +140,8 @@ class NativeLogicalFlowTests(unittest.TestCase):
         there = next(word for word in narrow if word["text"] == "There")
         every = next(word for word in narrow if word["text"] == "For")
         self.assertGreater(float(every["yMin"]) - float(there["yMin"]), 4)
+        self.assertTrue(any(word["text"] == "hold:" for word in narrow),
+                        "The expanded quantified introduction must retain its terminal colon")
         self.assertEqual(len([word for word in narrow if word["text"] == "•"]), 2)
 
     def _assert_fragment_boundaries(self, preamble: str, fragment: str) -> None:

@@ -45,8 +45,17 @@ MANUAL = {
     "tests/AnalysisRelations.lean": [
         (33, 'derivative }v', r'derivative }\\allowbreak\\;v',
          "retain the same derivative variable after the reviewed discretionary line break"),
+        (52, r'uniformly on }\mathbb R^{3}',
+         r'uniformly on }3\text{-dimensional Euclidean space over }\mathbb R',
+         "retain the exact three-dimensional real domain in descriptive Euclidean notation"),
     ],
     "tests/AnalysisPresentationRepairs.lean": [
+        (20, r'is integrable on }\mathbb R^{3}',
+         r'is integrable on }3\text{-dimensional Euclidean space over }\mathbb R',
+         "retain dimension three and the real domain separately from the scalar codomain"),
+        (22, r'is integrable on }\mathbb R^{3}',
+         r'is integrable on }3\text{-dimensional Euclidean space over }\mathbb R',
+         "retain the actual three-dimensional real domain and the independent measure assertion"),
         (91, 'run_elab do', 'elab "#repair_bounded_source " t:term : command => liftTermElabM do',
          "elaborate the same bounded existential from authored term syntax so FB-06 source spans exist"),
         (92, 'elabTerm (← `(term| ∃ t ∈ Set.Ioo (0 : ℝ) 1, ∃ x : ℝ, t < x)) none',
@@ -133,6 +142,8 @@ MANUAL = {
         (1, 'import LeanPrint.AnalysisPresentation',
          'import LeanPrint.AnalysisPresentation\nimport LeanPrint.Compiler',
          "check presentation wording at the actual shared compiler/planner boundary"),
+        (9, 'let result ← liftTermElabM do', 'let result : String ← liftTermElabM do',
+         "fix the helper result type at the string assertion boundary before elaborating compiler errors"),
         (28, 'contains "The following hold"', 'contains "the following hold"',
          "assert the exact lowercase continuation authored by the shared scope planner"),
     ],
@@ -146,16 +157,18 @@ MANUAL_BLOCKS = {
     "tests/NaturalPresentation.lean": [
         (13, r'''    return (LeanPrint.Document.logicalTree j).compress
 ''', r'''    let type := j.setObjVal! "logical" (LeanPrint.Document.logicalTree j)
+    let assets : LeanPrint.Core.Assets := {}
     -- This synthetic transport contains the exact exported test expression.
     -- Grammar belongs to the shared plan; source binder evidence stays in j.
     let declaration := Json.mkObj [
       ("name", toJson "NaturalPresentation.expression"), ("title", toJson "Expression wording"),
       ("kind", toJson "theorem"), ("section", toJson ""), ("doc", toJson ""),
       ("leanType", toJson ""), ("hasSorry", toJson false), ("newPage", toJson false),
-      ("htmlMacros", Json.null), ("type", type)]
+      ("htmlMacros", assets.htmlMacros), ("type", type)]
     let raw := Json.mkObj [
       ("schema", toJson (2 : Nat)), ("mode", toJson "pretty"), ("title", toJson "Wording test"),
-      ("preamble", toJson ""), ("glyphs", Json.null), ("declarations", toJson #[declaration])]
+      ("preamble", toJson assets.texPreamble), ("glyphs", assets.glyphs),
+      ("declarations", toJson #[declaration])]
     let compiled ← match LeanPrint.Compiler.compileLegacyDocument raw with
       | .ok compiled => pure compiled
       | .error error => throwError "Expression planning failed: {error}"

@@ -59,6 +59,29 @@ private def compactScope (continuation : String) : PlannedDocument := plan {
     !tex.contains "\\PrintLogicLabel{such that},"
   | .error _ => false
 
+private def conditionScope (kind : ScopeKind) (continuation heading : String) : PlannedDocument := plan {
+  title := "Condition introduction", blocks := #[.declaration {
+    id := "Sample.conditions", title := "Conditions", kind := .theorem,
+    body := .scope {kind, continuation, inferContinuation := false} #[binder]
+      (.group .sequence heading #[.formula {tex := "P(x)"}, .formula {tex := "Q(x)"}]) }] }
+
+#guard match render (conditionScope .universal "the following hold" "") with
+  | .ok tex => tex.contains "\\PrintLogicLabel{the following hold}:" &&
+    !tex.contains "\\PrintLogicLabel{the following hold}::"
+  | .error _ => false
+
+#guard match render (conditionScope .comprehension "such that the following hold" "") with
+  | .ok tex => tex.contains "\\PrintLogicRow{Consists of}" &&
+    tex.contains "\\PrintLogicLabel{such that the following hold}:" &&
+    !tex.contains ",\\enspace \\PrintLogicLabel{such that the following hold}"
+  | .error _ => false
+
+#guard match render (conditionScope .universal "" "Both separately") with
+  | .ok tex => tex.contains "\\PrintLogicRow{For every}{\\(x : \\mathbb{N}\\)}" &&
+    tex.contains "\\PrintLogicRow{Both separately}{}" &&
+    !tex.contains "\\(x : \\mathbb{N}\\):"
+  | .error _ => false
+
 private def momentsScope (childLabel : String) : PlannedDocument := plan {
   title := "Moment bounds", blocks := #[.declaration {
     id := "Sample.moments", title := "Moments", kind := .theorem,

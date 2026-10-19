@@ -139,6 +139,31 @@ test('joined quantified condition introductions flow without altering authored l
   assert.match(custom, /class="logic-word">NASA convention<\/span>/);
 });
 
+test('standalone sequence continuations end with a colon without inventing a connective', () => {
+  const d = declaration('Conditions', {});
+  d.displayBody.compactBody = false;
+  d.displayBody.continuation = 'the following hold';
+  d.displayBody.body = {kind: 'group', role: 'sequence', label: '',
+    children: [formula('P(x)'), formula('Q(x)')]} as any;
+  const render = () => renderPlan({schema: 3, contractVersion: 1, title: 'Conditions',
+    assets: {htmlMacros: {}}, blocks: [{kind: 'declaration', value: d}], declarations: [d]},
+    {renderMath: tex => `<span>${tex}</span>`});
+  const universal = render();
+  assert.match(universal.html, /class="logic-continuation">the following hold<\/span><span class="scope-separator">:<\/span>/);
+  assert.equal((universal.html.match(/class="scope-separator"/g) ?? []).length, 1);
+  assert.equal(universal.trace.find(event => event.kind === 'scope')?.continuation, 'the following hold');
+  d.displayBody.label = 'Consists of';
+  d.displayBody.continuation = 'such that the following hold';
+  const comprehension = render().html;
+  assert.match(comprehension, /x : X<\/span> <span class="logic-continuation">such that the following hold<\/span><span class="scope-separator">:<\/span>/);
+  assert.equal((comprehension.match(/class="scope-separator"/g) ?? []).length, 1);
+  d.displayBody.continuation = '';
+  (d.displayBody.body as any).label = 'Both separately';
+  const separate = render().html;
+  assert.doesNotMatch(separate, /class="scope-separator"/);
+  assert.match(separate, /class="logic-label">Both separately<\/div>/);
+});
+
 test('unresolved formula requires explicit source fallback and escapes it', () => {
   const d = declaration('Fallback', {});
   d.displayBody.body = {kind: 'formula', expr: {tex: '', leanFallback: '<script>alert(1)</script> & Ω',
