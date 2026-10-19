@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "target": "heat-targets",
+  "basis": {
+    "review": "Independent exact mathematical/source/typed-structure review by core_design on 2026-10-19; every unique delta shape inspected, all 192 visible pairs approved. This ledger authorizes only the remaining root pairs; existing field-specific reviews remain independent.",
+    "deltaInventorySha256": "af4370fb9c34e2e7ae3d7b6706ae08184589b9911fd29fb3e500920135b07fd2",
+    "frozenSourcePath": "tests/corpus/analysisdefs/targets/Heat.lean",
+    "frozenSourceSha256": "ef9d31185be5253fd7ef63bb1e5dfe704fe12398a29d7b6958936a3f6a331156",
+    "frozenSnapshotSha256": "de1b9733d3cf35290aa7eb75d7634426af25b867de16ad7790fa33a2a6f1e50c",
+    "freshLegacySha256": "48548658a637a83dd210ff3a7469f19e9066205b9bae880e1897a20fe38a0d49"
+  },
+  "roots": [
+    {
+      "index": 0,
+      "declaration": "AnalysisDefsTargets.Heat.gaussianKernel",
+      "property": "typeTex",
+      "rationale": "right-associated arrows; domain grouping retained",
+      "sourceSpanSha256": "85b3ab20bfac7526bc605b45a0fd5b7bd8dbd86e6744c25b5c700e4bf8f56e8b",
+      "declarationLeanTypeSha256": "704ad4146eae2bf129a1d777bcbc15a02c046ce7060f00b62ecaa54cf20f371b",
+      "typedRootSha256": "5fcc66ba39e409f04daa40bc034bfb219f6b568dc22e35b477f4d16581c0ee4e",
+      "oldSha256": "3022090a93e0330644415cf63881f23ba82bf109c0c172523029c90fb30d6437",
+      "newSha256": "6ab09a28a4018f6adbc3c5c717dba404883baa7730c46343bf7e30ac7b612f21"
+    },
+    {
+      "index": 1,
+      "declaration": "AnalysisDefsTargets.Heat.gaussianConvolution",
+      "property": "typeTex",
+      "rationale": "right-associated arrows; domain grouping retained",
+      "sourceSpanSha256": "e264a87a2889b0a0dba4cc49206ce600073ca8a78cadc1c4ebfd4625ef96e24a",
+      "declarationLeanTypeSha256": "b47d8156ccf6d17eeb2827d5294891b43c3fa524a455561fd8128aadb1b3f866",
+      "typedRootSha256": "5794f34cc33996200629e1cb07cd4dfc6667a0730ae43a1e42a95fe6700bf868",
+      "oldSha256": "0e5e97fb50f3d9679eca9ae2dcf728c398788459850bb61606f100c3573c2a16",
+      "newSha256": "8fc1bc6cb2330f55cef8ee1bbfabaa897e9b128a145aeb6f83386fbe9b3e3be2"
+    },
+    {
+      "index": 2,
+      "declaration": "AnalysisDefsTargets.Heat.heat_from_convolution_heatKernel",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "329943d1cf52d779b603050fc4aaf64c0300ad9b6d2a5b2aa702e4d5ae2df4b8",
+      "declarationLeanTypeSha256": "f0d8a5f600d95fb119dce455be8cdf22d21bb8c1dabca67804e3384a9996e833",
+      "typedRootSha256": "d556016a338a15740776ccd8e89d3c9ae0d46304d495a8452bf3cc2a65cd83a5",
+      "oldSha256": "1a9a805aa983bb35b1ae79e075afa3ec2004f460560f8661f86500d291858b22",
+      "newSha256": "5b2081eb374d6bbdfc87cd37fdd6f0abf24b87ca0980c6a8e46702f59d273f5d"
+    },
+    {
+      "index": 3,
+      "declaration": "AnalysisDefsTargets.Heat.heatKernel_IVP_limit_textbook",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "1c0ace6dde4531515a5a93bcdcae946525872253700d4f36b71d63f9e8d89592",
+      "declarationLeanTypeSha256": "f0d8a5f600d95fb119dce455be8cdf22d21bb8c1dabca67804e3384a9996e833",
+      "typedRootSha256": "d556016a338a15740776ccd8e89d3c9ae0d46304d495a8452bf3cc2a65cd83a5",
+      "oldSha256": "1a9a805aa983bb35b1ae79e075afa3ec2004f460560f8661f86500d291858b22",
+      "newSha256": "5b2081eb374d6bbdfc87cd37fdd6f0abf24b87ca0980c6a8e46702f59d273f5d"
+    }
+  ],
+  "fields": []
+}

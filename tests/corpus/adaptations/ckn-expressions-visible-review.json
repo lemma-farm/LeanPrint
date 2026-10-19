@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "target": "ckn-expressions",
+  "basis": "Independent source/type review of standalone CKN root type categories; ordinary binder prose remains unchanged. All pairs are exact and coupled to source span, compiled Lean type text, and typed root expression.",
+  "roots": [
+    {
+      "index": 0,
+      "declaration": "CKNChallenge.testFunctions",
+      "property": "typeTex",
+      "rationale": "sort-space-description-and-arrow",
+      "sourceSpanSha256": "361e351a0a24e1390200c148fd987ce6e7c413fe5446cec0ac17560a95b09fb3",
+      "declarationLeanTypeSha256": "1cfd3df7dc1d1f7779a157364a705266a392b6710a4cc136e3ac001a8e7d0003",
+      "typedRootSha256": "053f559d0642398c78323284e2d0a35dceae288353f267b3beb2c190fe47ac2a",
+      "oldSha256": "0ce74919e476faba7a6b1ca3a2235b392fbabf45b793a7a6b034e0c69949ea69",
+      "newSha256": "d941c1431856ca610690d92c94e16bb367859064f5c19bcc4f6f57866f9d7b20"
+    },
+    {
+      "index": 1,
+      "declaration": "CKNChallenge.HasWeakDerivativeOn",
+      "property": "typeTex",
+      "rationale": "sort-space-description-and-arrow",
+      "sourceSpanSha256": "b3e348b7c76d3dcaa5fdd346889e4fdffa6b8aab5f543a14ec9f9ec079474c09",
+      "declarationLeanTypeSha256": "c313214b6cb92c0028b1e74167a08f4ef8f3e99c13c6fb93b8da4b7765554b94",
+      "typedRootSha256": "f746fec78d3219420177aea9c450d90fd821ea575687547e9678bef297177875",
+      "oldSha256": "6f616ca1467c36ac208bbad8620ef50eb27831ad7f13a1868c6c308d3942321d",
+      "newSha256": "5bff9675d5f0274e7d2f2c53bd55b48c771ee7e6573066e3d58ed114efdafb88"
+    },
+    {
+      "index": 2,
+      "declaration": "CKNChallenge.NSEData",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow",
+      "sourceSpanSha256": "3fa4299097210c07cab7e9f464e5b16eb964120ddce63e20c0caa4732d64d5b5",
+      "declarationLeanTypeSha256": "c00b5ab3af28240ec660abe2c00b181258e9f0a80112126083272e700ea36987",
+      "typedRootSha256": "bc389edd8a82548d20f81c7e2790dcbf4bcfb7ee6a0cd5454ad45b4d3aa44701",
+      "oldSha256": "4a72237a6e9a203d96ebf9ec619e9c994b696a7f3c4a5a457ef113f5bbdc020a",
+      "newSha256": "6962e46dde695290bc4da6c48b0bbbdae739c9d231f8e2faef51da3a027fe0d2"
+    },
+    {
+      "index": 3,
+      "declaration": "CKNChallenge.IsCompactlyContained",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow",
+      "sourceSpanSha256": "6f045f38356a3ea2937fd8fb191b4741fddce7abec898ade4881f1eb314c055a",
+      "declarationLeanTypeSha256": "481c1c933f37c0752b7a41744d3c574e1c6fca550085f7ce8fed99e2d541309b",
+      "typedRootSha256": "b72f2abde88dce17f95c088624f895baf44b0189f39b4cda595b5fb0703c2767",
+      "oldSha256": "93062f4fcffb6a2cd9848ae5b8b5b40e93e1b4365e9a87752254c0417ce0d717",
+      "newSha256": "8d5aaec39588e360ffb66a757c2368604649af5b288e6849fccd307f851a528a"
+    },
+    {
+      "index": 4,
+      "declaration": "CKNChallenge.HasEnergyRegularityOn",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow-with-break",
+      "sourceSpanSha256": "138bdb2f38f493ad69822f977f3899fde152c7e879d1f665ee931dde6500488e",
+      "declarationLeanTypeSha256": "f77ce19123d1a50bde10f691232871e31d5509885f7fc462cb9754a8d8638196",
+      "typedRootSha256": "bb2bcf228144abb0fd28b06630078a7e453da59a8aa083484e11f8e4e3da20e5",
+      "oldSha256": "2840dde2f660ab5914b496aa62e1751840d342d130f27ac8130d2c43338daacc",
+      "newSha256": "9513bc4a8131bdcd254b60f430cac0d1ba33023ecd17117bbdfb9dcfd524f781"
+    },
+    {
+      "index": 5,
+      "declaration": "CKNChallenge.SolvesDistributionalNSE",
+      "property": "typeTex",
+      "rationale": "proposition-sort-with-break",
+      "sourceSpanSha256": "97b2e726fd8edad3c770f99798d1081e9d6f51dfe2240cc311db01857a2eaea2",
+      "declarationLeanTypeSha256": "16e2016dbcdc0de76071e4a12f6fc8832f6d6462314fb174a5394d8e627e64a2",
+      "typedRootSha256": "e3db68f5750213e264144570b3a8317615777086b9988b905e73107fda807abb",
+      "oldSha256": "e87c58f89f40e82f34f62595c6176f447f4c6400fefdc44e0597f97762162f66",
+      "newSha256": "057404c52ddaab87e04ab21932dff09d995f6863c67bb334753fcb429733cb03"
+    },
+    {
+      "index": 6,
+      "declaration": "CKNChallenge.SatisfiesLocalEnergyInequality",
+      "property": "typeTex",
+      "rationale": "proposition-sort-with-break",
+      "sourceSpanSha256": "1c03ab99bf8fc80d154bf965690f30d964c0a4d9a2dd6057aaeae0b077755361",
+      "declarationLeanTypeSha256": "16e2016dbcdc0de76071e4a12f6fc8832f6d6462314fb174a5394d8e627e64a2",
+      "typedRootSha256": "fa5748bf2345f12dd75c019be690beb052b4a70b3f8f6fadf78715ecb09da16d",
+      "oldSha256": "e87c58f89f40e82f34f62595c6176f447f4c6400fefdc44e0597f97762162f66",
+      "newSha256": "057404c52ddaab87e04ab21932dff09d995f6863c67bb334753fcb429733cb03"
+    },
+    {
+      "index": 7,
+      "declaration": "CKNChallenge.LocalWeakNSESolution",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow",
+      "sourceSpanSha256": "d083d985653837ae448ca02206a93f5290dd8b58550cefe9dc95e820c0f30ff6",
+      "declarationLeanTypeSha256": "beb900b635bb6ac219592e43e011a4688ee2a851465d6c939b5ad949b93a2b2f",
+      "typedRootSha256": "483338a15f1fccb9d89e5265607c2903542a2ad5d11e36aff31ff51c28a380a3",
+      "oldSha256": "81f7f4ab5766f09906c7dd2a6cb4b88f877ddf5c1b3d930589d160aa29e0e83f",
+      "newSha256": "ca75ba0e95cace4ff6689b0be1f8d9e9cd74c1b678f02877bb5340d4e5396cc6"
+    },
+    {
+      "index": 9,
+      "declaration": "CKNChallenge.Q",
+      "property": "typeTex",
+      "rationale": "right-associative-arrow",
+      "sourceSpanSha256": "a6a35d15e894d7b4c05228c010e47183e84672ab74862e6788591ca0bd4aa1d4",
+      "declarationLeanTypeSha256": "d57ac31ff147b28d267cdc8eb779cafe8b750123a373af2d79507f481669d142",
+      "typedRootSha256": "0b2f9edd3b17dd5f8509b994776391635ae3915e77867dd8322e0b8ea1b180d4",
+      "oldSha256": "52c87a5b98c8a8f73e3d80a344bb70eeaafe89b98961e176f76b125613384214",
+      "newSha256": "48e291483ce95326548f65261903ed4822521dad416a124e6c187e04fd1c4c11"
+    },
+    {
+      "index": 10,
+      "declaration": "CKNChallenge.aeHolderNormOn",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow",
+      "sourceSpanSha256": "ec03de99588c3d849c2f1e442a0d98aad3f76320cd7dd8f5d6294ca3dc71e452",
+      "declarationLeanTypeSha256": "3194de77f07d7cdf33309ff03fdbc136b5f991eee228837183629e76aead6b57",
+      "typedRootSha256": "8b4b66101ed96c124aa18e514b3ee89b0e72e7a045eb527cb60b476dda27c58f",
+      "oldSha256": "8ee790bf8672e487c5b9c1dff25eb3ecc689010cf6daa0fa800b88fbb9ca9225",
+      "newSha256": "bc240af8c89216bba81741bc8993b42426c23dcbd862b6f65abf3a6ed29ec714"
+    },
+    {
+      "index": 11,
+      "declaration": "CKNChallenge.IsHolderRegularPoint",
+      "property": "typeTex",
+      "rationale": "sort-and-arrow",
+      "sourceSpanSha256": "700c0d43f9fc268cf27fa7f582394e34122ca6bb31d99c15ec7422390b84b6e4",
+      "declarationLeanTypeSha256": "b717b767220ebbd0b252b5e063b2d0670d2ca3a19c9d0af13ebb276c5fc77712",
+      "typedRootSha256": "07284773c06f0c15ca10d693b225d3fb236548c359263492ebbb3274680dff60",
+      "oldSha256": "7ce4e3b3a06dfd4555a3e413fe5c6c676f87bcc5a0a5076af241d2268b38c1e9",
+      "newSha256": "dbb5380e0c6d5c2a36f6ffdc8f313d2a98e070d8ce203a5422dcbb3a203c5ceb"
+    },
+    {
+      "index": 12,
+      "declaration": "CKNChallenge.singularSet",
+      "property": "typeTex",
+      "rationale": "right-associative-arrow",
+      "sourceSpanSha256": "9202a83236a66d84eccc02fce536c82004181b35b4fe1cff0f99f655c3238a0b",
+      "declarationLeanTypeSha256": "0baf2829e666d8c63b1e6c2847ca48f24518062705b70c18bf59c8e24c5e56c4",
+      "typedRootSha256": "541b90f225390cc3636c65d6f94cd26e916fcb01230ad79ab2f301763380f4e1",
+      "oldSha256": "a9ad36da7410ce8c4115876c69f0bdfdbfcd7fbfdeac2f4c2f33bdd5456574e0",
+      "newSha256": "63e944997bedad40e52841900c1aed41f29edabbb28ae6c1a4422f1c2cddf0ce"
+    },
+    {
+      "index": 14,
+      "declaration": "CKNChallenge.betaSq",
+      "property": "typeTex",
+      "rationale": "right-associative-arrow",
+      "sourceSpanSha256": "a6315ddf1245bf634af22656241ae489bfbc425de18962972cf2c67b1dcddd97",
+      "declarationLeanTypeSha256": "a78d373ad5ae284b2e7971227b484a1ae9868f6f47a426c11103e318f10f5cd5",
+      "typedRootSha256": "926b0fcd1cc9671f87923dcb6238e55ca90eb7645aae6f0ce9ccb37bf1b0911f",
+      "oldSha256": "3f8b9d25327e936c246b8f0467c9771aeea51dd277f8651da639f70db22b287b",
+      "newSha256": "4fcda9688f4295d8bfd4a07a0a74221d6976a6a0e3bd58fb860303aad4cb1870"
+    }
+  ],
+  "fields": []
+}

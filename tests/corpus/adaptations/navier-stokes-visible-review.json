@@ -1,0 +1,1919 @@
+{
+  "schema": 1,
+  "target": "navier-stokes",
+  "basis": "Frozen old field strings, current typed field expressions, unchanged source spans and declaration Lean types. Exact pairs reviewed by independent Sol; any other pair remains red.",
+  "roots": [],
+  "fields": [
+    {
+      "index": 111,
+      "declaration": "NavierStokes.SmoothExponentialMomentMatrix.Family",
+      "fieldIndex": 0,
+      "field": "exponent",
+      "fieldId": "_uniq.58325",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "f20dbdd13f880a7d271cc7c5bd61e599a02817e7f9bef84c84082b7ea9d63302",
+      "declarationLeanTypeSha256": "a54abc8fbc12b18e9859337a77659d481df26a9eb78695885d8e10395cc85476",
+      "typedFieldSha256": "b7556837082f862654e93531eed19a71dec5bfa125f3f6f75c8c20a66541ab30",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "1d1148319b8223a873f576bb67ce15f49ff171de1b8e9da1889689f53603499b",
+          "newSha256": "de2b592c5366aebd46bb2a0b6a476877b74bbe8b1f6a2d52225d1d8e3e82e9b7"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 111,
+      "declaration": "NavierStokes.SmoothExponentialMomentMatrix.Family",
+      "fieldIndex": 1,
+      "field": "lower",
+      "fieldId": "_uniq.58326",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "f20dbdd13f880a7d271cc7c5bd61e599a02817e7f9bef84c84082b7ea9d63302",
+      "declarationLeanTypeSha256": "a54abc8fbc12b18e9859337a77659d481df26a9eb78695885d8e10395cc85476",
+      "typedFieldSha256": "3deeff3ce55ef99dfaffb245585c3cc4634d768ee8d41fec2f4e0d71eb9403ee",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "81b312fc52126f189922ed3cab325c394a98d23940dc3f13d037f4643733eb49",
+          "newSha256": "323cd6dddb117b56ed3c6e26e421d2890ab409af9c3d42fea1cce1da714d1167"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 111,
+      "declaration": "NavierStokes.SmoothExponentialMomentMatrix.Family",
+      "fieldIndex": 2,
+      "field": "upper",
+      "fieldId": "_uniq.58327",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "f20dbdd13f880a7d271cc7c5bd61e599a02817e7f9bef84c84082b7ea9d63302",
+      "declarationLeanTypeSha256": "a54abc8fbc12b18e9859337a77659d481df26a9eb78695885d8e10395cc85476",
+      "typedFieldSha256": "9030bc25d1de10b6ee3c8cd0be2c39729cb1b3f12a6d9b5cc3e9601648de4884",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "0676485161f7a99edc68e79e6ddc190ba31d5e20fb2c79c218ef43d8a5792152",
+          "newSha256": "dc33082bde98172e0e8c9c71b10a8b6301c01cbbf701c32f793dbd99e47b5db7"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 111,
+      "declaration": "NavierStokes.SmoothExponentialMomentMatrix.Family",
+      "fieldIndex": 3,
+      "field": "bump",
+      "fieldId": "_uniq.58328",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "f20dbdd13f880a7d271cc7c5bd61e599a02817e7f9bef84c84082b7ea9d63302",
+      "declarationLeanTypeSha256": "a54abc8fbc12b18e9859337a77659d481df26a9eb78695885d8e10395cc85476",
+      "typedFieldSha256": "c24c50dd296f72f80d531ba079811e3a6a02c80c855e835d963a585f7a4cdab4",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "9b4a0eb170f6fc539b06d7df1a9cd6acf3364fcf07a723402ef2d55ec9a4d969",
+          "newSha256": "965af6c1a3cfc6b4735f166a65876cdbc25a457ff3a0a73b57a0399bcc49de4e"
+        },
+        "typeTex": {
+          "oldSha256": "854db071806e562b401c5b927a564dc61597e237511a20e1d8571d05e5a30baa",
+          "newSha256": "d87308d40e700a664a8cba55c7c89cf01717cd3823c9bb86fa141e18d631b960"
+        }
+      }
+    },
+    {
+      "index": 122,
+      "declaration": "NavierStokes.PaperOuter.OuterFamily",
+      "fieldIndex": 5,
+      "field": "lower",
+      "fieldId": "_uniq.80275",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "fa109a86b262301b24f2402f1e0a6f047aa07d0022a1fdf31bf5c57a8fcbf20a",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "ee75fcdb24e6c73b02469367e9fcba19e3b79c7b9c2b95bb65f8b93086dd2b33",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "12d080c545cf32675cbdc4283a9240e2eddf58c53df31db9e5747e0eb5114b1d",
+          "newSha256": "8d439c2a1a50f2a9122c349659822b5e8dc0fd54a33f64847026767c5fac8d1b"
+        },
+        "typeTex": {
+          "oldSha256": "8a755ed8c063c8c860f2d182e6731fd608b467507932859ef53b64212a6404ea",
+          "newSha256": "3b6bba964a6375a9dcf32601dde5b3396bf0af8205a95fc899c2e2e0909cc460"
+        }
+      }
+    },
+    {
+      "index": 122,
+      "declaration": "NavierStokes.PaperOuter.OuterFamily",
+      "fieldIndex": 6,
+      "field": "upper",
+      "fieldId": "_uniq.80276",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "fa109a86b262301b24f2402f1e0a6f047aa07d0022a1fdf31bf5c57a8fcbf20a",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "af3016400f936bf322580051c77c1480f1905288f4cfabb5d29f1b9fc88a9729",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3ce6e09e3cf18b5292e46290883b4671719178b62d81e6c5eb1bfb5d6d430229",
+          "newSha256": "007facd0e83b4186f409ad395deae292c92f00998301bcf1d22a810b6c08920e"
+        },
+        "typeTex": {
+          "oldSha256": "8a755ed8c063c8c860f2d182e6731fd608b467507932859ef53b64212a6404ea",
+          "newSha256": "3b6bba964a6375a9dcf32601dde5b3396bf0af8205a95fc899c2e2e0909cc460"
+        }
+      }
+    },
+    {
+      "index": 165,
+      "declaration": "NavierStokes.SlowRecursion.LocalHierarchy",
+      "fieldIndex": 0,
+      "field": "coefficients",
+      "fieldId": "_uniq.117987",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "96f400e37877450d71bad5becdb916f06ebdcc13d81065638fc8191852ff664f",
+      "declarationLeanTypeSha256": "c876ef12753221f60354ff34791b5c7a574311ab8a675c5b9b0be30be682cff4",
+      "typedFieldSha256": "5ed2bafb011096a1efae32e84fdd5e4623d4cf3229048beedb9aaf516f9add5b",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "ea214b313cf4679e9be298c9faff5ee1e3407a8afb81ed373603761aa2c4651e",
+          "newSha256": "ddcfdec95cd9437eb9c6cf1931b1eec03a8d5bfa42cfd83ded7721f3cba3ef38"
+        },
+        "typeTex": {
+          "oldSha256": "1ce93005e568ecca90808c2c678f318bdf41b476a0904d3a603d86194fb24b79",
+          "newSha256": "15bb55cf9f6cc4135f69b0c49e2a70bda8cf2a96c605a8a377aa371c80c1740b"
+        }
+      }
+    },
+    {
+      "index": 181,
+      "declaration": "NavierStokes.SlowExpansionResidual.SlowProfiles",
+      "fieldIndex": 0,
+      "field": "phi",
+      "fieldId": "_uniq.128203",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "1428fba428818e0f0b1bbc6a67d4c558e660dcf57e7e2a02774fc1e396fc4fcf",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "6915fc0c532033cc8dbc4dd2fa9f8ee7672c0d0eb6fe01933d5ca2e4733a15e2",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "02beb4784ae0e9c3940825a2207f564e1037a760f668f8f65da9f90e2b2f6384",
+          "newSha256": "2154dc38e106cc6784f021c311e9c97af3c04fca0808083d314da3ab09738447"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 181,
+      "declaration": "NavierStokes.SlowExpansionResidual.SlowProfiles",
+      "fieldIndex": 1,
+      "field": "axial",
+      "fieldId": "_uniq.128204",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "1428fba428818e0f0b1bbc6a67d4c558e660dcf57e7e2a02774fc1e396fc4fcf",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "aa97c63186a2b0183d0ac00502a7a8ec8a827ef3cd0ecd903b2273ca3d6e7cf4",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "b643ba430615bb9b4de423a8a9a2724ebcb867161f9a9c1483264d940676f4c6",
+          "newSha256": "c4e9c21ff1c04bf43e8a1a169c9185b4c1857848fcaf624ab4a451a23c54369d"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 181,
+      "declaration": "NavierStokes.SlowExpansionResidual.SlowProfiles",
+      "fieldIndex": 2,
+      "field": "flux",
+      "fieldId": "_uniq.128205",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "1428fba428818e0f0b1bbc6a67d4c558e660dcf57e7e2a02774fc1e396fc4fcf",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "0bd4bccded79214458d025dc7415cfab4797239bc9e744b22426725a7373c47a",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "cac38dc3740c1494801a2a4c2e6a24b0706ff51be80d4cee6070780ae8ffa408",
+          "newSha256": "9520ff2932d1496fd8b1c2a9458f62e9e3ac5a0a944e2a8999eeae489604a902"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 181,
+      "declaration": "NavierStokes.SlowExpansionResidual.SlowProfiles",
+      "fieldIndex": 3,
+      "field": "pressure",
+      "fieldId": "_uniq.128206",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "1428fba428818e0f0b1bbc6a67d4c558e660dcf57e7e2a02774fc1e396fc4fcf",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "59394c002cba7609b6a88143435ae9f9aa8dfd65069cefe362690a43131792cd",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e69b17994115088e387b66c5af7e2958c1a4f518f83d9182d15b5d18b60a8637",
+          "newSha256": "27e85d54ca7655ce1c220bc6e03427c6814e0a40e2e34a0922897adbfcd88657"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 207,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 0,
+      "field": "axial",
+      "fieldId": "_uniq.135155",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "e423c46d069c0d3b91e1e0e5a0015114a113dfc0d31144c7382aa84b496f4d73",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "b643ba430615bb9b4de423a8a9a2724ebcb867161f9a9c1483264d940676f4c6",
+          "newSha256": "c4e9c21ff1c04bf43e8a1a169c9185b4c1857848fcaf624ab4a451a23c54369d"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 207,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 1,
+      "field": "phi",
+      "fieldId": "_uniq.135156",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "9ea89792665b7baf440eb29fc228fd042bc9486761e26d37041034709f6c33d5",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "02beb4784ae0e9c3940825a2207f564e1037a760f668f8f65da9f90e2b2f6384",
+          "newSha256": "2154dc38e106cc6784f021c311e9c97af3c04fca0808083d314da3ab09738447"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 207,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 2,
+      "field": "pressure",
+      "fieldId": "_uniq.135157",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "ba211b2cde285f1de8ac30385c1cbfefe1d4f6d78bb7bd64f3fdb4f0431abf0c",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e69b17994115088e387b66c5af7e2958c1a4f518f83d9182d15b5d18b60a8637",
+          "newSha256": "27e85d54ca7655ce1c220bc6e03427c6814e0a40e2e34a0922897adbfcd88657"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 207,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 3,
+      "field": "stressTheta",
+      "fieldId": "_uniq.135158",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "a9bee45c5b74633e68ab600e921300fd741e2cadadfcba07f937292c0b74912b",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "7fea2418cfbdc5edff68ab9341fba4386e3d39cd42ab84c6665b657d215bc17a",
+          "newSha256": "d2cc2e03ab2273f7bb63f99c464bc6796caa1712918adb49595afeca1b02f254"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 207,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 4,
+      "field": "stressAxial",
+      "fieldId": "_uniq.135159",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "bde92862fb11303c100676a510376ca866f2fec0d6ded5ee4ec7a99266e9c630",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e74f4d76b1c0aefdb6f590db0b021d61e50c4b2e66a5f6117efeda307f0b6215",
+          "newSha256": "4514b68825058e7ccb295c3e0380bcb43d5b74aceb6d512c369a5aebb9f38574"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 245,
+      "declaration": "NavierStokes.GenericTupleRealization.Result",
+      "fieldIndex": 0,
+      "field": "positive",
+      "fieldId": "_uniq.156480",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "016b8740da6e38c98cc1fc89062e97ef5c4b0a17109d871062b6d0b1cb21022d",
+      "declarationLeanTypeSha256": "a880c27a7eecba9cb8c5b819943ca6245fd1cda72e734585f701c63132cd3f1c",
+      "typedFieldSha256": "824abb12ce8936f47edf0c345fb7b8933dc1bd1fbd9ceacc89840d95c25ace28",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "8eb02e4f93d3680e6a7752e38dcf160f457d16b8c112f26d3a78ea761097af47"
+        }
+      }
+    },
+    {
+      "index": 249,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 0,
+      "field": "axial",
+      "fieldId": "_uniq.174566",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "c467df24a2897e6145454c8d8ec6dc019fae37e18d534d720b8107b5f17db0fc",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "b643ba430615bb9b4de423a8a9a2724ebcb867161f9a9c1483264d940676f4c6",
+          "newSha256": "c4e9c21ff1c04bf43e8a1a169c9185b4c1857848fcaf624ab4a451a23c54369d"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 249,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 1,
+      "field": "phi",
+      "fieldId": "_uniq.174567",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "b1f217d6a1a1ab3ae71517a6fe1c3ccd181e666ef46b75ff41cc760de5c7363c",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "02beb4784ae0e9c3940825a2207f564e1037a760f668f8f65da9f90e2b2f6384",
+          "newSha256": "2154dc38e106cc6784f021c311e9c97af3c04fca0808083d314da3ab09738447"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 249,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 2,
+      "field": "pressure",
+      "fieldId": "_uniq.174568",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "8e1a3dacbab4fa104f979d7fc6f4581b180cd9e2ac72ab495f6fa2fc2445cc3c",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e69b17994115088e387b66c5af7e2958c1a4f518f83d9182d15b5d18b60a8637",
+          "newSha256": "27e85d54ca7655ce1c220bc6e03427c6814e0a40e2e34a0922897adbfcd88657"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 249,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 3,
+      "field": "stressTheta",
+      "fieldId": "_uniq.174569",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "064a157f89fe2f5b1997bdda91ea68f5485f557a78a9a8e4aae54f2d96b20dd0",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "7fea2418cfbdc5edff68ab9341fba4386e3d39cd42ab84c6665b657d215bc17a",
+          "newSha256": "d2cc2e03ab2273f7bb63f99c464bc6796caa1712918adb49595afeca1b02f254"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 249,
+      "declaration": "NavierStokes.SlowBorelBase.Coefficients",
+      "fieldIndex": 4,
+      "field": "stressAxial",
+      "fieldId": "_uniq.174570",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "2ed89c7ca46e1b932e92c5319cc07cd7682c7fbf8585b4ea13911d7f2141bfc6",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "206cb8f3808f285508a2ab08f06b022768ac8afb6ef7cf0dd20cb8f9caee476d",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e74f4d76b1c0aefdb6f590db0b021d61e50c4b2e66a5f6117efeda307f0b6215",
+          "newSha256": "4514b68825058e7ccb295c3e0380bcb43d5b74aceb6d512c369a5aebb9f38574"
+        },
+        "typeTex": {
+          "oldSha256": "52ec780433b8a6b26f53db05bf901d5bb8e744ee2c2be41fda3a3f9b0fd2b69f",
+          "newSha256": "51c10513871872b33d8a4f1786a79d9eaa3624e104240fe8e953ebd606534566"
+        }
+      }
+    },
+    {
+      "index": 250,
+      "declaration": "NavierStokes.SlowBorelBase.AdmissibleScales",
+      "fieldIndex": 0,
+      "field": "positive",
+      "fieldId": "_uniq.174685",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "e6cecb9ba863fa0b4c03d213b0dd42eaa06317c910eb4977ad20e9f6c7230e31",
+      "declarationLeanTypeSha256": "11ca4ef700fc1d2b50f2fba76f81a1674d7e57062301057cc74d89f480aae0d4",
+      "typedFieldSha256": "3588c783edf57a2d1aed8a7bb5c548fe093811fa5fb33642d8d53b2acc97cb29",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "8eb02e4f93d3680e6a7752e38dcf160f457d16b8c112f26d3a78ea761097af47"
+        }
+      }
+    },
+    {
+      "index": 276,
+      "declaration": "NavierStokes.WeightedClasses.StripData",
+      "fieldIndex": 3,
+      "field": "epsilon_pos",
+      "fieldId": "_uniq.222943",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "b1758b3564a4105a6b6b1c5d5e3417f9d3acd7ea69d9f1c100e2d3892f547dcc",
+      "declarationLeanTypeSha256": "6b54435697b005787e50772e8571eb72c90795aff2d86799f583c6f67e27f63e",
+      "typedFieldSha256": "c5c50b70b111a860643c00588671c871668966536d008b52b50b0a7fc2028072",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "40c13370901fac8a307a6ba94da802db515f3e32742fe94dfae54f2a75a80fd8"
+        }
+      }
+    },
+    {
+      "index": 339,
+      "declaration": "NavierStokes.PrimaryODE.FrameData",
+      "fieldIndex": 6,
+      "field": "shear",
+      "fieldId": "_uniq.274529",
+      "rationale": [
+        "euclidean-description"
+      ],
+      "sourceSpanSha256": "ad13971e7bc3aaaa4e88a5393b8098af6c33a8baa2201c054c7b375abcf692a7",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "77903bd8eaabbd650d3815fb8c6ba48abcf5b50404b15b4e1ce69c20416cdb87",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "cb6b1be91d712eb2f9aa7feb95727122e6fc1281e23f3be9482945dfc511cb9c",
+          "newSha256": "82eb48076863c3bb88b1be4f325c82f7053275d73a5cc997734902d3a57885a5"
+        },
+        "typeTex": {
+          "oldSha256": "b88008cdc8062fc3f492c7ff1c58a5dd1df770d19eb61f4af6be75737eba9db3",
+          "newSha256": "c7230c2c3e903fc19304cf2e4dafec5ebeb92bc6b565dfac44e8c39fc2083974"
+        }
+      }
+    },
+    {
+      "index": 339,
+      "declaration": "NavierStokes.PrimaryODE.FrameData",
+      "fieldIndex": 7,
+      "field": "frame",
+      "fieldId": "_uniq.274530",
+      "rationale": [
+        "euclidean-description"
+      ],
+      "sourceSpanSha256": "ad13971e7bc3aaaa4e88a5393b8098af6c33a8baa2201c054c7b375abcf692a7",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "fa236fdbf4ee2b4db9d91192beec4fca4c64c17e967b652ffa9987cede8d5048",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "cfb4aef2cfc37fcc979ac901b13301885fe33b77ad6765096d4c3f811fed9987",
+          "newSha256": "2ce24114011094ef0c4ef0cfb1ec69562c325bd1efd1c3f852e44cbc05106514"
+        },
+        "typeTex": {
+          "oldSha256": "e1147617198d3b68c07db6762486d9027392189b27884e2f0faf0750e8672c2d",
+          "newSha256": "8b1026bfbc618c01cf1ea883d582088fdb7ca8fd18650fb26b26cb09cd4fb97d"
+        }
+      }
+    },
+    {
+      "index": 341,
+      "declaration": "NavierStokes.BasePhaseGeometry.FamilyData",
+      "fieldIndex": 2,
+      "field": "F",
+      "fieldId": "_uniq.276489",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "86a5b775d967d5dc3bc9a5e09ff29099bd84ae6534ba5dbd19254ee52d1263ff",
+      "declarationLeanTypeSha256": "995a96c10844cf1f991d19b59332025bc912a75c58c7447260fa96f5cfa95ff7",
+      "typedFieldSha256": "ce6397debc9526f40fa55ca92e423dbe71f27fd3c068c18bfdd1f41065232788",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "7a052bb2afadc9e544eb0b4c051551d1f0543ba50376faa6be3471307a4f136c",
+          "newSha256": "254cf5fa3c95a4665cb142a7e3f98a4ff650282e0ccfd695263dde52dd3550f4"
+        },
+        "typeTex": {
+          "oldSha256": "b2627d83c6b5f00eb2f9a05c4967c474930b3614534dbbecad4490d243710653",
+          "newSha256": "ff38001836fd961a2af3ccd0e4970f8f6a66980a99393f005a8448f75d24a450"
+        }
+      }
+    },
+    {
+      "index": 341,
+      "declaration": "NavierStokes.BasePhaseGeometry.FamilyData",
+      "fieldIndex": 3,
+      "field": "G",
+      "fieldId": "_uniq.276490",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "86a5b775d967d5dc3bc9a5e09ff29099bd84ae6534ba5dbd19254ee52d1263ff",
+      "declarationLeanTypeSha256": "995a96c10844cf1f991d19b59332025bc912a75c58c7447260fa96f5cfa95ff7",
+      "typedFieldSha256": "e111c2f13d03b8ee971d34a365b307fa35d46fa6f10bc747b303a7b60bafe9ca",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "2deb326f95ead81e760b4bd001163510282f229fd88b1e0540257c63bf70a304",
+          "newSha256": "8dc7659952fa7e84f2de457134cb9137bfa73459a8f0df519e06a1ce038c2fce"
+        },
+        "typeTex": {
+          "oldSha256": "b2627d83c6b5f00eb2f9a05c4967c474930b3614534dbbecad4490d243710653",
+          "newSha256": "ff38001836fd961a2af3ccd0e4970f8f6a66980a99393f005a8448f75d24a450"
+        }
+      }
+    },
+    {
+      "index": 341,
+      "declaration": "NavierStokes.BasePhaseGeometry.FamilyData",
+      "fieldIndex": 4,
+      "field": "F0",
+      "fieldId": "_uniq.276491",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "86a5b775d967d5dc3bc9a5e09ff29099bd84ae6534ba5dbd19254ee52d1263ff",
+      "declarationLeanTypeSha256": "995a96c10844cf1f991d19b59332025bc912a75c58c7447260fa96f5cfa95ff7",
+      "typedFieldSha256": "6bc139fd50bc5e136df359bc4704150395a8a65c5c00d31f4b8afeea88c0254e",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "cb021067841d9ef231ae11c7d7080257f26b41b5d6e56378cc44afe417e245b3",
+          "newSha256": "74f94cae79ac9d40911c002874bb8f3c299539f5112baf9c8ce33d1d8a7d0d4a"
+        },
+        "typeTex": {
+          "oldSha256": "b2627d83c6b5f00eb2f9a05c4967c474930b3614534dbbecad4490d243710653",
+          "newSha256": "ff38001836fd961a2af3ccd0e4970f8f6a66980a99393f005a8448f75d24a450"
+        }
+      }
+    },
+    {
+      "index": 341,
+      "declaration": "NavierStokes.BasePhaseGeometry.FamilyData",
+      "fieldIndex": 5,
+      "field": "G0",
+      "fieldId": "_uniq.276492",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "86a5b775d967d5dc3bc9a5e09ff29099bd84ae6534ba5dbd19254ee52d1263ff",
+      "declarationLeanTypeSha256": "995a96c10844cf1f991d19b59332025bc912a75c58c7447260fa96f5cfa95ff7",
+      "typedFieldSha256": "b2b3d8544a66a6a0bf87ef7a0e5b5497474e5a398f794dfc1c352c6eed177e12",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "56c361c5b00f0b89def503771372dbce17629242b59c1153c72078998e49c0b1",
+          "newSha256": "6eeaedbe5f28edb425a6e131a5ab4ce0cf21ba6540be06ac360e13344a33ca7c"
+        },
+        "typeTex": {
+          "oldSha256": "b2627d83c6b5f00eb2f9a05c4967c474930b3614534dbbecad4490d243710653",
+          "newSha256": "ff38001836fd961a2af3ccd0e4970f8f6a66980a99393f005a8448f75d24a450"
+        }
+      }
+    },
+    {
+      "index": 341,
+      "declaration": "NavierStokes.BasePhaseGeometry.FamilyData",
+      "fieldIndex": 8,
+      "field": "K",
+      "fieldId": "_uniq.276495",
+      "rationale": [
+        "euclidean-description"
+      ],
+      "sourceSpanSha256": "86a5b775d967d5dc3bc9a5e09ff29099bd84ae6534ba5dbd19254ee52d1263ff",
+      "declarationLeanTypeSha256": "995a96c10844cf1f991d19b59332025bc912a75c58c7447260fa96f5cfa95ff7",
+      "typedFieldSha256": "28292f498cf7e5723fe5572193d329dc06da0724bad2824aadfd3e80c40b90a0",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "5ceaefd318a4fa9115e48587d497aec4ae83c11ea5af0eed692296a98faee7bc",
+          "newSha256": "6c10a847866da3d044e3d2897016ddb390d476641a778ae62fd517afa793aad8"
+        },
+        "typeTex": {
+          "oldSha256": "ea499903826a65fc859be181df9ec10c6db37b89553c46d4876ee6adef734619",
+          "newSha256": "2461732512ed175094fa35226cbe7f0ddf67c67ecd0bea0c6f771e8f6c2bbccb"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 9,
+      "field": "K",
+      "fieldId": "_uniq.350616",
+      "rationale": [
+        "euclidean-description"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "be1ba23d94e61957bd871db1a3393342adad8bea3c74cd8e07e296013a3bb4a9",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "5ceaefd318a4fa9115e48587d497aec4ae83c11ea5af0eed692296a98faee7bc",
+          "newSha256": "6c10a847866da3d044e3d2897016ddb390d476641a778ae62fd517afa793aad8"
+        },
+        "typeTex": {
+          "oldSha256": "ea499903826a65fc859be181df9ec10c6db37b89553c46d4876ee6adef734619",
+          "newSha256": "2461732512ed175094fa35226cbe7f0ddf67c67ecd0bea0c6f771e8f6c2bbccb"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 10,
+      "field": "slope",
+      "fieldId": "_uniq.350617",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "372b526a4f0fe11ec6b45b9ae003df54571aa3a3198a3d8f3d46802d2981265a",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3a8f95756297418808671d1035572a278395443caaf805a42b33393365fa84aa",
+          "newSha256": "39fc4635ca52b761182d7405c088d4f9acb1d0ac3843fa84d65db7ed0434427e"
+        },
+        "typeTex": {
+          "oldSha256": "63899d911c8feb39e2dfd494b92c2ecaac8d33727504029496e7a79ac1cfb984",
+          "newSha256": "e151db6ab1956ca5e90d9e038ad8c3073662f2f1f7171371330fab5b5af0be15"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 11,
+      "field": "error",
+      "fieldId": "_uniq.350618",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "974c480bde4869962404b5c15eb513ad200a0d955d50e1ea80cb5c0547b9b8e8",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "da27d2c90f2d042f384a166853d3699fac58996d057037ca1bbd6e4e71ee5e3b",
+          "newSha256": "7fb86dee9e6917953706c828538bf72103b7d04c0e4b0f5ec793640c527bf560"
+        },
+        "typeTex": {
+          "oldSha256": "63899d911c8feb39e2dfd494b92c2ecaac8d33727504029496e7a79ac1cfb984",
+          "newSha256": "e151db6ab1956ca5e90d9e038ad8c3073662f2f1f7171371330fab5b5af0be15"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 38,
+      "field": "lam_pos",
+      "fieldId": "_uniq.350645",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "57ced3c2ec9016594cf02786f3f519e2aa129170568be703ec644fa780bd141d",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "0cfa98888193b872d95b7fc886e8ae39cd5bd80058f91528ebe6dbc68f5604c9"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 39,
+      "field": "u_pos",
+      "fieldId": "_uniq.350646",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "ae57b08b0c95f382fd60ead9f12cad291acd466209bc597917c07f3a9b944a6a",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "1f5ee9a5567bf0b42c82597b941b5a3975d3e8e353284c6ea72302f18a4a6cea"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 40,
+      "field": "L_pos",
+      "fieldId": "_uniq.350647",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "f5da3c4be31e88a75d4b7e5e4bf5d21cc0e8c08bc1122ef5beb473f17fee0bf2",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "71f26e00dc00bcc446bf79e59f29f3a114dc60327204b99b8cca92755db31d0e"
+        }
+      }
+    },
+    {
+      "index": 377,
+      "declaration": "NavierStokes.PrimaryPulseBounds.PhaseConstruction",
+      "fieldIndex": 42,
+      "field": "viscosity_nonneg",
+      "fieldId": "_uniq.350649",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "165f536465c5ca19c47e3ef6920a90441afef31e1c78f2f48c52a385d6a886a0",
+      "declarationLeanTypeSha256": "94267e207a758c91896194c45a6be53da454056fffcffe20d0ad5deb09c35a27",
+      "typedFieldSha256": "3a1b84b31a657d6e71043af9d6a127fdf894c6b8a5ce43b964faf554a1ce27e1",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "1d6c42c4ad1b7a1c21159b56f08af6cc965cb0aded46f6ce4211b8f2dce93f9a"
+        }
+      }
+    },
+    {
+      "index": 384,
+      "declaration": "NavierStokes.PulseCovariance.TangentPulse",
+      "fieldIndex": 2,
+      "field": "tangent",
+      "fieldId": "_uniq.358347",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "9e99ab29c5081a397d0d827a7aebe7d8a5fa6d092d32b574a58766e1847d2ce4",
+      "declarationLeanTypeSha256": "df15ee88efb9b625c5192f3700d17689b2e90175952cafb24baf44e6c502dc55",
+      "typedFieldSha256": "779dd895ed280e35a41640e9a4b56576e6bab289f694ce1b4fe49d7c627a604d",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "762e06ef12c36d77eb9f1f398f493b74771609c9a53f15c8e81fbc6949c5fe14",
+          "newSha256": "b7c0b9eab9af34e98058694f97e1edcf0db1d4c1a40031b5da0f77876e2c9f72"
+        },
+        "typeTex": {
+          "oldSha256": "6a797cad61aec9d13b484df4ea95d6999f1eaa7cab08b5962e4ce9e8ad9a0190",
+          "newSha256": "e3fa5e88dcf5e585fa45e228817ee924884c50b82baa35b55976368ddb0935c0"
+        }
+      }
+    },
+    {
+      "index": 397,
+      "declaration": "NavierStokes.MeanIncrementBounds.Triple",
+      "fieldIndex": 0,
+      "field": "radial",
+      "fieldId": "_uniq.365009",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "d0abee2f20d1c891d186ce33089c955ef5c394007967a9aaae8b2aedf5a13f46",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "6c6e80969998f24a75c85c3c80d8436cd0ce7ef0cb794c3564dc283fbfac331f",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3a138751265eb7397cfe246699a1f51db7de716dc60597ea1e1dc433362a57c4",
+          "newSha256": "b27f01242de5a71c81b6ba36ddb509e4624f76d7d1c0f7dc5dd4692503f69ded"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 397,
+      "declaration": "NavierStokes.MeanIncrementBounds.Triple",
+      "fieldIndex": 1,
+      "field": "angular",
+      "fieldId": "_uniq.365010",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "d0abee2f20d1c891d186ce33089c955ef5c394007967a9aaae8b2aedf5a13f46",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "e9e6aea0709b078fad8b0f02e701ece1aa3592888aa379b68b6c16380b843102",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "4a5f7769cefbaa50959f4f0252722215311d0b76f183642035209c2fe6f257bc",
+          "newSha256": "3efdd0039ddcfca2b9a806b4ae3029799d5248ff28ade87fd13e72fb629cc680"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 397,
+      "declaration": "NavierStokes.MeanIncrementBounds.Triple",
+      "fieldIndex": 2,
+      "field": "axial",
+      "fieldId": "_uniq.365011",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "d0abee2f20d1c891d186ce33089c955ef5c394007967a9aaae8b2aedf5a13f46",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "8db880b2004617d84f913b4a7215c9628a97714ed66155d8078fd933261a4c9f",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "968f3948853d7d2d81cd45a8aea7315429ade517fed443fbc830d3707fb80f5c",
+          "newSha256": "3bb02e590c6d30a133f3e2f9f593f6f7e4fd36eda9fece2f174411af0edee62e"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 399,
+      "declaration": "NavierStokes.CorrectionState.ExcludedErrors",
+      "fieldIndex": 0,
+      "field": "base",
+      "fieldId": "_uniq.365124",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "676c6dd4861884be99ba606b6c44b2f6bf4e5813beaeb0f2cd1246c1cb4a9c69",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "75e09bd1a7d01bd3469c369144439efa77cfe47a04ff0322ce0d80999c169407",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "d1b2552736e0b1242cfaa63ddf6cabdc442401bd03c3384efdc3e71d5c38fda4",
+          "newSha256": "749d34fb49714f6b1eb8a739aeabd1a40ec5baabdba7f1dae28907337b21f9d7"
+        },
+        "typeTex": {
+          "oldSha256": "8db3dabd6adb60d8357c43fb761fe690a0e0654b583c178bea74dc8b8fd65dcb",
+          "newSha256": "50258df44c50e9a79922e29e080124b652cc5d430f67ec1eed82288f169ec78f"
+        }
+      }
+    },
+    {
+      "index": 399,
+      "declaration": "NavierStokes.CorrectionState.ExcludedErrors",
+      "fieldIndex": 1,
+      "field": "gaussian",
+      "fieldId": "_uniq.365125",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "676c6dd4861884be99ba606b6c44b2f6bf4e5813beaeb0f2cd1246c1cb4a9c69",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "9df605e5106060e920bed075f8cf4cbdfca09ec2005314609666a00e020a6859",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "4691eaf1aae8461e743f2f136a76b3efc48153d5ea397a7b327e20cfadbdc054",
+          "newSha256": "8b3c970e73cd70115f5675f792b18300c3e873d4ac51cda49547e1b2b046ad61"
+        },
+        "typeTex": {
+          "oldSha256": "8db3dabd6adb60d8357c43fb761fe690a0e0654b583c178bea74dc8b8fd65dcb",
+          "newSha256": "50258df44c50e9a79922e29e080124b652cc5d430f67ec1eed82288f169ec78f"
+        }
+      }
+    },
+    {
+      "index": 399,
+      "declaration": "NavierStokes.CorrectionState.ExcludedErrors",
+      "fieldIndex": 2,
+      "field": "aliasError",
+      "fieldId": "_uniq.365126",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "676c6dd4861884be99ba606b6c44b2f6bf4e5813beaeb0f2cd1246c1cb4a9c69",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "03e1e971c434fe476bbf6e3be67ba474c1c6eabd1447cc7cfa8b1c92549ec9a2",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "ca22222a89033d0b72b1af6516b125f99a75e2d4e55871c79d7641bd9cd85ed8",
+          "newSha256": "ec3b29557786f2b95cf5cc9e3d266f063a594e031b98746ab1e4844faba8629f"
+        },
+        "typeTex": {
+          "oldSha256": "8db3dabd6adb60d8357c43fb761fe690a0e0654b583c178bea74dc8b8fd65dcb",
+          "newSha256": "50258df44c50e9a79922e29e080124b652cc5d430f67ec1eed82288f169ec78f"
+        }
+      }
+    },
+    {
+      "index": 400,
+      "declaration": "NavierStokes.CorrectionState.State",
+      "fieldIndex": 1,
+      "field": "pressure",
+      "fieldId": "_uniq.365178",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "8823595d8d37f650c7e4aa336d251b71ffc04f57a066ba193260a6c20468fcf1",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "e6d5aaaa8fde989888438812ac872f7f72659b3b25c11458563367200ee15322",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "020768b0c40e6e639f40227f4e971543dd25629bf01474c339195f4ccd1cd550",
+          "newSha256": "e84b19d72fde9f4e1221d21c5fc5401ff67179d6486d57a21b65949f166ecf90"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 400,
+      "declaration": "NavierStokes.CorrectionState.State",
+      "fieldIndex": 2,
+      "field": "oscillation",
+      "fieldId": "_uniq.365179",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "8823595d8d37f650c7e4aa336d251b71ffc04f57a066ba193260a6c20468fcf1",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "e92654c043dca7612bea957630e7b1f0333f6b467c6a5bc1092ee9c4b6097812",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "62f5ec30ec27dc8d604b13f2072c6710c045ffdbc1cd8b94e89f1dfeab2c0bbe",
+          "newSha256": "7a4786166d29b165a890ec22cb757e76bac1ff77bc6f335f2ce47443666924e4"
+        },
+        "typeTex": {
+          "oldSha256": "8db3dabd6adb60d8357c43fb761fe690a0e0654b583c178bea74dc8b8fd65dcb",
+          "newSha256": "50258df44c50e9a79922e29e080124b652cc5d430f67ec1eed82288f169ec78f"
+        }
+      }
+    },
+    {
+      "index": 400,
+      "declaration": "NavierStokes.CorrectionState.State",
+      "fieldIndex": 3,
+      "field": "oscillatoryPressure",
+      "fieldId": "_uniq.365180",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "8823595d8d37f650c7e4aa336d251b71ffc04f57a066ba193260a6c20468fcf1",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "0c2ac19f2c62bf564c5141f918793bb22bd775b35908fa1027dcf4ce13ed56af",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "923906b17d76ca6a30980db6f2a0107ff3fcf140a5c1d15f4ffe3bf17bc4254a",
+          "newSha256": "d1fb18a2de826cc859431d2b02eab96aef09b9dc1313e0136da745b24e95040b"
+        },
+        "typeTex": {
+          "oldSha256": "8f4b8431b3a0e5e9588e62cf2c1d96c2aebb5c4138524fabf6adab449e6036e4",
+          "newSha256": "40507551488d6da1ce162e6ac6848a1d1c407a0299bd4ac9e0d61a8f8c748037"
+        }
+      }
+    },
+    {
+      "index": 401,
+      "declaration": "NavierStokes.CorrectionState.Context",
+      "fieldIndex": 2,
+      "field": "virtualTheta",
+      "fieldId": "_uniq.365232",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "6ce411f044d585b3309813d5ce25174beae2557343c074635eac95df384430ef",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "43ec07118e810db5268d5be3b6b4655f287d3e1ee562e09792b5656331673b4d",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "f089b07fc4f79d5f60abc7ac2fc0b64b0ec7cc96804761faf0b0bdbdda0932a8",
+          "newSha256": "5351a9e5f28634724e59015eef8718ba883e66870548105caec274f68d6baf60"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 401,
+      "declaration": "NavierStokes.CorrectionState.Context",
+      "fieldIndex": 3,
+      "field": "virtualAxial",
+      "fieldId": "_uniq.365233",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "6ce411f044d585b3309813d5ce25174beae2557343c074635eac95df384430ef",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "e6d53b36a3805ae32c15d3fb52459a48b74ac6eae7b6727ec0f4b788d5e6670b",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "4ad16202091dc4cf50a12c9aab9e76002e2e07464b3c34cbc74ecd89e528d09a",
+          "newSha256": "772d80c961ef0886aea908a0b1211c6c066d96b4d62841d081b2cfc632077309"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 402,
+      "declaration": "NavierStokes.SignedMeanGain.Geometry",
+      "fieldIndex": 9,
+      "field": "epsilon_pos",
+      "fieldId": "_uniq.365271",
+      "rationale": [
+        "complete-proof-proposition"
+      ],
+      "sourceSpanSha256": "62c527985c8cdc56f42e86a52aca14c60a85db630e03573f0df3b10fd20fa30a",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedFieldSha256": "a3c966ef0f7c926efe81a7687fb3286246060eba9e49f84356241c447fea682c",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "newSha256": "29ae2fc33b4174c2d0a8d4974e4f0b1bf1e4c64d2f15167e496464426d6006b5"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 8,
+      "field": "pairs",
+      "fieldId": "_uniq.365634",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "d3a8c597f4de3c1fb73431ce573988c518ffbd2dd0aa348d95c5fdbc86b42fe3",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "8455d7d7ed927b8c309e8ba185f8d0d0663a71cf9f18e0ff2bd27dfd2dedf7be",
+          "newSha256": "f4b3b4a93e66ee9ba917dabcc9f8019bab7d6c910315fae249eb675d858d6555"
+        },
+        "typeTex": {
+          "oldSha256": "b525173f8ecaac17c2c7660a1d7caa20050e028cb41cae6d814e86c9f71ec652",
+          "newSha256": "3991fca5b566af0027185854108c1280f50fbc527d381a26b390a3a7b2ac5497"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 9,
+      "field": "position",
+      "fieldId": "_uniq.365635",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "b73d030e139d60ebec11128c1e12653bc68e9ae24cfe45fe8e252549fd722c50",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "077b769532f3dde30c6f292af7efeda96b957ef2c3c4cc2146c91eeca4ec9e52",
+          "newSha256": "512e468936ee06c120e767b374589a2a26fd7205bf8b596a0f449df58aa07eff"
+        },
+        "typeTex": {
+          "oldSha256": "6bb0cf2ed72cafcb58651ae1d2248141266c6dfebb2cd2be114541d6a2c69d14",
+          "newSha256": "e799b5d0b02d94c18619d80ad2d853ff5411344f889bcc07bc6121917a3e8a8e"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 10,
+      "field": "modelTarget",
+      "fieldId": "_uniq.365636",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "619f531b8b9ffe1cc7a950a5f17f95824e707e6c6d8e1a7e467f7b8617b201f9",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "01901ba12015d13bfb7e0caa61f42e92d9f8e8a232b25109d855bccf65cd21d6",
+          "newSha256": "ca34140325c84d1044ed1089e26f45606f5581a0ac457c772e40fc52bc137b0b"
+        },
+        "typeTex": {
+          "oldSha256": "3fd3ff9f798797543f12e4f89f13cba43d1a692820a5573e0cd37429a47493ec",
+          "newSha256": "6c18ad54377c503fc4baa101b4766844abb714a74cce97bf9f6c7e499df95517"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 11,
+      "field": "matrix",
+      "fieldId": "_uniq.365637",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "95447769d0c1a79cab1893e52ee1257585daed25729110a4a8d932bb711f4225",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "c3e6f8a143c78fa5cdcf52b9d08d9c88aaac193a46249ef11a540291cd52914a",
+          "newSha256": "ce2760a0fc803dccb167d3dc6499bee287c280b17de435c0d74ca097fb97c9e9"
+        },
+        "typeTex": {
+          "oldSha256": "f33a41bf3cf7dc6889d3350b9e00b5a830fcae3e1c7882ace9846874c65c4a16",
+          "newSha256": "5af9a400529a258d034972e97d6c2eecd8bd3ea52be7294d12c0d6f6844a9609"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 12,
+      "field": "target",
+      "fieldId": "_uniq.365638",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "d0cc1b6366e4413f9005ee1685e613f7f43022014cf72835dd86edda17fce6c3",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "c146db8663ab999e3e29df42de3e5c9da9aeaa81d5eea2680edac197a8f5d22f",
+          "newSha256": "9a91d794aca6b3fe69cef456dc4fc9d63d169a02c0f2aa43bde088d9bc356a85"
+        },
+        "typeTex": {
+          "oldSha256": "d4859b8c7c30a9afe635c62a90bd6ebb7320359c1914003a38493da92ea9dafb",
+          "newSha256": "59d781243dbc45501558acd48103b28399e61424805e80af0655e4f5824d4562"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 13,
+      "field": "mask",
+      "fieldId": "_uniq.365639",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "5fa0de68e1b1ac54675b5296ddd77f07ceef2245a0d25461447fad8ab7c55246",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "ab9ec36f723da7aa2cd96e809db24e0c9640695e4e5225beff65a6add3eb1478",
+          "newSha256": "0ad84635b626e7589d123d7283e308a93b7b716cfd2dcede1634249b6fbba1c5"
+        },
+        "typeTex": {
+          "oldSha256": "118d4696f8491af13a6f301de3943bb7416b90fe93b6e1c7110378b550cd4e00",
+          "newSha256": "43f94de179206d395ad8c7f3f7ea7a4c9d68c9f354deb09fa1685fee65efe4f5"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 14,
+      "field": "unit",
+      "fieldId": "_uniq.365640",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "71612532107fb45f00687a1a202a8c7423d6f211b404bdd9531c05582f0c1e84",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "a504ff3fa9fcc3221499db6f0fe3acd5a7b9a846581d752d5a64dd9e3bf45697",
+          "newSha256": "c2eea606dcbfdf2f5a3c3503d45d99c23c02fd5cedf725571581ea5b38083255"
+        },
+        "typeTex": {
+          "oldSha256": "ab991790d2c816c78e16cbbc95b162535adc73b3742357428f90cf6b494e44a3",
+          "newSha256": "5ba0f95fabf2b983b245187bd5f778e9869728b02c15e0fb9d4fe6a9bcbc1e35"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 15,
+      "field": "frequency",
+      "fieldId": "_uniq.365641",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "4c8e5f5d2b683151efaf5ed812fe6f0052ccdef6bee071300788dcb57949338b",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "abdea7298fa36a6c8ee378c2100e44a7d2575d9e09db7e317268ad27111b8f3d",
+          "newSha256": "1864d5cd3c4fa6e7bc9dd559cca9c6e39010cbf3253d9a85b05e0ccc0e8cc082"
+        },
+        "typeTex": {
+          "oldSha256": "e19aa5aa25ace0943d74cd92ca0cd99e527624bc1a442a59a6ac9a21f3ad4b24",
+          "newSha256": "a92efb0f21a5e5e66f09984148383470f1b2c4c47d4bf3ce80928a3865c4d21f"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 16,
+      "field": "phase",
+      "fieldId": "_uniq.365642",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "97624d872e469cb8a49a4f45d73f26f20c0615388c6f4398ed0270dacb5ee9ce",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e6edcf6eaa8b7ef2e27b3043ced2d2299268ad742312e46181514001519cf800",
+          "newSha256": "52b991e99f549317c36462a1b170bc3f06e4ba044da1af64514f999d9e3fa799"
+        },
+        "typeTex": {
+          "oldSha256": "7cd926d7af87f125f16d1c1a397b2217e45005e378804b3009795943b881de8c",
+          "newSha256": "e13b0946f52258bf127b666d345216ff666c004d9557d2beb74299f6e17e44ed"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 17,
+      "field": "angular",
+      "fieldId": "_uniq.365643",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "dcb11aab212b2d172f99e2871d97cb61f1b832195740b038b1ba45c53454c6ac",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3d03795adc4193f53351369995c8b191cd6b1c0cb3ef4be7855a58af38466d2c",
+          "newSha256": "5f04a2edc4774dd39102569d37248059f57356e20d98a8f6d1b016a8fa64a2ef"
+        },
+        "typeTex": {
+          "oldSha256": "c7fd4706a6b53b006598c863491317f2a08a93089d9fa3eb404fbc4fd1d11737",
+          "newSha256": "38ebb0b7f6fa1e42f4b0f992f6a612e756b2189137b9994f06023c03b23254bf"
+        }
+      }
+    },
+    {
+      "index": 403,
+      "declaration": "NavierStokes.SignedMeanGain.NativeData",
+      "fieldIndex": 26,
+      "field": "labels",
+      "fieldId": "_uniq.365652",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "3d9c0528ee1dff0328dae414a7e52568229067f40377f2331386aa81a5e1eb21",
+      "declarationLeanTypeSha256": "b0c2b884f9a26fd94fb294b74047941b0824a9cd780cd6ee1d253ae3886568e5",
+      "typedFieldSha256": "5251ba2802627a3ec5d2375ee16b98fe40f8143541f58ea585d2e19e53142740",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "da4617e6eb0871d0ca6ec9c7174cbbb0d12776d1fe624833573487aab89babf8",
+          "newSha256": "54ef39689bcdd5c1c74805215a39bc4bf33a96d3cef720f290c444c6edb538ee"
+        },
+        "typeTex": {
+          "oldSha256": "8fff939de89c26461c26828e9f8af70ca5f8a5a58ccc5ee3c3dc46c5a9fe7739",
+          "newSha256": "a4b601aa28f4919d7877e47cb264dd4864737d09478679548f302381dcec770a"
+        }
+      }
+    },
+    {
+      "index": 405,
+      "declaration": "NavierStokes.SignedMeanGain.Assembly",
+      "fieldIndex": 6,
+      "field": "label",
+      "fieldId": "_uniq.370324",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "db9d40bba97ab5c1c50e33a545f644bba52175bbaeb820ce3602b8ea86d515d2",
+      "declarationLeanTypeSha256": "0171b6bf9f9d2f8326671de8412ce15399da0ad9691a65235d547d549825753e",
+      "typedFieldSha256": "b35f138e662c7ab44f2074461051c66006b77c6528db78264848b3dbf4abefea",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "ca7c49f1d5c26a86734afbfbbe286c4f855b5ab72197daa2c03de4f10b1afac6",
+          "newSha256": "25cb4b533a5c036204a6fa65235856abee02be4b3a32b00dc4fc4a6d0e471992"
+        },
+        "typeTex": {
+          "oldSha256": "f475fb369cd7dd5cb2b72366634fb96bdfa2caa19e45bc7e7bb960bafd05134b",
+          "newSha256": "4e837bb8ed5577f8d9d3bfcd124e30d10e5d96a0b743667c2db6653da6017d21"
+        }
+      }
+    },
+    {
+      "index": 405,
+      "declaration": "NavierStokes.SignedMeanGain.Assembly",
+      "fieldIndex": 9,
+      "field": "window",
+      "fieldId": "_uniq.370327",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "db9d40bba97ab5c1c50e33a545f644bba52175bbaeb820ce3602b8ea86d515d2",
+      "declarationLeanTypeSha256": "0171b6bf9f9d2f8326671de8412ce15399da0ad9691a65235d547d549825753e",
+      "typedFieldSha256": "141a9e5dc80d05f7e0f04bfb089effe01e8136dae902430c3268c3842ab586fe",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3cd91469a116a80695bafc8b0a89c7fba73f577fda3220ed76f0c1593e3dd906",
+          "newSha256": "38df04b39822138140525aa018c8d4862aea68da617e52830aba8e8de97a7dce"
+        },
+        "typeTex": {
+          "oldSha256": "bbb3304d8a05a85b35578445d711c7cd572c55f6f8310cfe14361b97faad2d19",
+          "newSha256": "4c00db9be238b1ac135c8fe270685ea859ed83a6393f4f2540e2db181cce4a3c"
+        }
+      }
+    },
+    {
+      "index": 405,
+      "declaration": "NavierStokes.SignedMeanGain.Assembly",
+      "fieldIndex": 11,
+      "field": "auxiliary",
+      "fieldId": "_uniq.370329",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "db9d40bba97ab5c1c50e33a545f644bba52175bbaeb820ce3602b8ea86d515d2",
+      "declarationLeanTypeSha256": "0171b6bf9f9d2f8326671de8412ce15399da0ad9691a65235d547d549825753e",
+      "typedFieldSha256": "cee03d9d3a8341dec4ef4e957423223d835624a749210a697a41235324db08e3",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "bf849b3a96241a575279073e9a1241294a56de9dfd725549a280a2d65bbb2158",
+          "newSha256": "e52a71f4d1e8ea2a091d4135752dd2745cb96e96a399f37dcaf7026409bd57fe"
+        },
+        "typeTex": {
+          "oldSha256": "190e5107fea212039881b37c46ffeb5d3af27e1aeb844201f8cef48c3a0c7796",
+          "newSha256": "d5ab7aa21c4038755ccada4423f5dfd68d924f60aefb81f099fa58f6a6488c34"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 0,
+      "field": "radius",
+      "fieldId": "_uniq.497742",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "93a5b390982c596d1ec518a9968cb01b5bd8d5bd3c0de010da0290c7b9ca4bd5",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "cc2b3311c2658a73e50c07d2756139fec6ea5a3a476a539f9915f1d982aa3388",
+          "newSha256": "1611446ee7ba78418fc7c996882d30b356708749eb2996e838e465837c33f85b"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 1,
+      "field": "radialBase",
+      "fieldId": "_uniq.497743",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "12ac1620e8976cc72fca51265409c7bb8d2d987dedec995f1b73a6b6189d80d7",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "38c30fa505f565142051cfe264c1df665b6974905ac67e07249f5af6144ffaa2",
+          "newSha256": "93e464c508f495c77f8a116c7ded1662713535e9186652fe2cf0298ec402b19a"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 2,
+      "field": "frequencyBase",
+      "fieldId": "_uniq.497744",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "ef7d3e0a49b0c908ad1c601e9c29797367b234be8bb951380c6c69902e89ac3b",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e4565e5dcc6e78bdcb09edca663971a984b03548b246d3f0f69b09f72e76be9a",
+          "newSha256": "8a4c006810075cc7dabb16840b03cf961c37c31dfa33b01a11cecbefa0234571"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 3,
+      "field": "axialBase",
+      "fieldId": "_uniq.497745",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "7dad0e8fd4c994b994b75aa727e6e57fbb14a30b7e862db0124777fab776eb8e",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "d485eaace80be644de16663f55d2fdfc7e2e7b4ba4931270037c1a26cb7cb86a",
+          "newSha256": "85cedfd65fbedf33362b7163fa344bab89a3232c62497ef198cd6604b4040f5b"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 4,
+      "field": "phase",
+      "fieldId": "_uniq.497746",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "3a952c2006cf98c42e2c9bb6c82c6e384e8946f3ddc4831158f0801ede6d8f96",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "c1247cc95ca4a7ba47bd53275db23be477aeb75da56fa432f9793a9bd1b4cc19",
+          "newSha256": "9214c1806ce71e2a4a1d248dc4d838716c748727d3efd315bb5486295b4b23e8"
+        },
+        "typeTex": {
+          "oldSha256": "9e588397ea79521532e891ad84bb3ee5b53b4603d2267b0eba19b7eaf8d9bddd",
+          "newSha256": "c8088ca2b4bebebfbe043532432f248f4cdc897b38de5829df6e0b7b173c788b"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 5,
+      "field": "amplitude",
+      "fieldId": "_uniq.497747",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "5e3a9a44f70b3f69df8d8a87529ce51d6721796d70b376d78bbfd84c7620928d",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "e1b833868dbf9171a8f9acddda9a0af06d23c789aaf2fab591fe0c66634185d1",
+          "newSha256": "a11b7a095a08489bc1d82604d4b5d99f6df171e2cdee0aa0fd84031ffb677e57"
+        },
+        "typeTex": {
+          "oldSha256": "4740f73f6eea7d0fad926b5b1aeb48d302f777ceafde4c5906ebcb4185c0832d",
+          "newSha256": "1478d69c23c1ac723662b95ba6fab1f7fec31c2ff847893e5130ce883a37f7d3"
+        }
+      }
+    },
+    {
+      "index": 592,
+      "declaration": "NavierStokes.LinearWaveBounds.WaveCoefficients",
+      "fieldIndex": 6,
+      "field": "pressure",
+      "fieldId": "_uniq.497748",
+      "rationale": [
+        "right-associative-arrow-layout"
+      ],
+      "sourceSpanSha256": "414dc49873416dc9170f3cfccb851c0deaae231bb909a72fdcf380cd9f4fb584",
+      "declarationLeanTypeSha256": "1f07b718c8e6bca1e5f55cd52879a8659f0d17ad4796f4659ffe83ea4be4a4b6",
+      "typedFieldSha256": "a85018c147869cdeab7cebf76a670df1031dff26f259ba5182c70d78824d3c84",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "20d4a4cf6e6d62c488338d2f24e6adec48926066c5278c61c4e14d04c3bd968d",
+          "newSha256": "2722feb93cd3a8da21fcac0cc2b444018188b9eeed16f160f007c6c6bd13c256"
+        },
+        "typeTex": {
+          "oldSha256": "74481a00e17a6f8e6428feb135ab602be6436abaa6313e22a3af39c964803647",
+          "newSha256": "9141ecd0c3466f72ba7bf7082e9c7a5e4af90d56a94f6aeb33ea4220ccc7d29d"
+        }
+      }
+    },
+    {
+      "index": 643,
+      "declaration": "NavierStokes.CorrectionStep.CycleCoefficients",
+      "fieldIndex": 2,
+      "field": "gaussian",
+      "fieldId": "_uniq.547761",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "5ace7edac2014661c079800c58d251e9e650c5a6c289240486f121445987db69",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "b9a40387599607e6b0324b49ebd72241e98b80023b1d032bcd3f2ad18bc525ab",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "368f6b20a1d76512a7b884c3d3f05b181c0d1a61e0240c954d6a7916cdd160c5",
+          "newSha256": "78c62c3bcf4385565acf410f90ea12306ebd32d0af47e1ce2a8e5fbb8af10bda"
+        },
+        "typeTex": {
+          "oldSha256": "2a9d24067620e472c8bc3e1bb05381b484486715df551de881639dbc7c282cc1",
+          "newSha256": "060777cb268f9075edbc9691f25b7d286e85c258661be191ffe5b29f474e9936"
+        }
+      }
+    },
+    {
+      "index": 643,
+      "declaration": "NavierStokes.CorrectionStep.CycleCoefficients",
+      "fieldIndex": 3,
+      "field": "aliasCoefficients",
+      "fieldId": "_uniq.547762",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "5ace7edac2014661c079800c58d251e9e650c5a6c289240486f121445987db69",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "3dd09418c4a0deb1656c0cb744bf8704fd6f8b6a3cd858d6dca0a4c6bb898961",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3966769aedb060ad530880277c2046994a38434c3e445579874d62afb4730751",
+          "newSha256": "8e2a9987beb8851d8dcc4168ebaf1a104fd7258eaa52fbd9ab3dd45a1f312dde"
+        },
+        "typeTex": {
+          "oldSha256": "2a9d24067620e472c8bc3e1bb05381b484486715df551de881639dbc7c282cc1",
+          "newSha256": "060777cb268f9075edbc9691f25b7d286e85c258661be191ffe5b29f474e9936"
+        }
+      }
+    },
+    {
+      "index": 644,
+      "declaration": "NavierStokes.CorrectionStep.CycleState",
+      "fieldIndex": 2,
+      "field": "axisymmetricAlias",
+      "fieldId": "_uniq.548075",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "25cf3b6b23f2448341a54fb1416b0f001609fa9c89c81922c0e9b2b5659a0639",
+      "declarationLeanTypeSha256": "dd1ae3dd61bdd453e49159f6db096b9351cecff881e8fa1ad8d7d0c50eba7dc7",
+      "typedFieldSha256": "dc2c9e73657344ea10269171fa53db4948454fbda7a8f8f64d3d4c5472dc1d49",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "455f845aed6846f0ba8316a8853ca5ca6f46dbbf5ccd7a37930675b92c8c33f5",
+          "newSha256": "ab3c92a4e7e14e552217b8fe73bc3c825729da007243f717b9489f5395e5af79"
+        },
+        "typeTex": {
+          "oldSha256": "cc9276256852bef83c9e2310456a43d96bddfb18757169a16bac33831470d8b4",
+          "newSha256": "bcda9c3f7e2a594b0716025e1e9fa91d19df17eb350d1fa506645107d3e4dcde"
+        }
+      }
+    },
+    {
+      "index": 664,
+      "declaration": "NavierStokes.FiniteCorrection.IsState",
+      "fieldIndex": 0,
+      "field": "estimates",
+      "fieldId": "_uniq.560625",
+      "rationale": [
+        "constant-no-empty-application"
+      ],
+      "sourceSpanSha256": "a744a71660b8c69057c0375690955f6df0cf7f261670146c5777ce10f04ad434",
+      "declarationLeanTypeSha256": "7265642cce4f8f20e6a251f61f6ab5e4940902db18a6c007b1ac720cb13623f5",
+      "typedFieldSha256": "4a459636a4248173a13dd615172629fcd7ba454faec3929f7d135c2952145c71",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "b27ef8425d3410ce66ee565d876959832678e42387df4f93d416f11e759d71ff",
+          "newSha256": "5c98a8ecd67f1b36f38126df3d5827378e1641c33f2cd5f5884d165fa20d4b15"
+        }
+      }
+    },
+    {
+      "index": 664,
+      "declaration": "NavierStokes.FiniteCorrection.IsState",
+      "fieldIndex": 1,
+      "field": "potentials",
+      "fieldId": "_uniq.560626",
+      "rationale": [
+        "constant-no-empty-application"
+      ],
+      "sourceSpanSha256": "a744a71660b8c69057c0375690955f6df0cf7f261670146c5777ce10f04ad434",
+      "declarationLeanTypeSha256": "7265642cce4f8f20e6a251f61f6ab5e4940902db18a6c007b1ac720cb13623f5",
+      "typedFieldSha256": "394050aada53db8c43f479ae88e914212a85b30bf16ac3776ed4585452f56929",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "f741cc8d20e4ae2ca6f2a86ec49104523ea5c529bb37bd83a6a1883e30f4f408",
+          "newSha256": "8be9034d272922e9a9c734cc4d38940f6e2dbbe042ba07523e6d4fa06eb32651"
+        }
+      }
+    },
+    {
+      "index": 664,
+      "declaration": "NavierStokes.FiniteCorrection.IsState",
+      "fieldIndex": 20,
+      "field": "zero_mean_pulse_error",
+      "fieldId": "_uniq.560645",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "a744a71660b8c69057c0375690955f6df0cf7f261670146c5777ce10f04ad434",
+      "declarationLeanTypeSha256": "7265642cce4f8f20e6a251f61f6ab5e4940902db18a6c007b1ac720cb13623f5",
+      "typedFieldSha256": "c583d1cdbc581620c8b8d16d9a63a63996e21ca2d057a59ca1842294c71037c3",
+      "pairs": {
+        "typeTex": {
+          "oldSha256": "23db5705f3a4e4036de19c6e3cfade06cee6d05e7c8d84907992df52c949f2e5",
+          "newSha256": "b7fdc358ac3e08a2d75247c263c63ae750deed96f2c61e6b896173954d2d4bfe"
+        }
+      }
+    },
+    {
+      "index": 718,
+      "declaration": "NavierStokes.SmoothPowerMomentMatrix.Family",
+      "fieldIndex": 0,
+      "field": "exponent",
+      "fieldId": "_uniq.597432",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "60844ac9d957dddb601e568dbfabf0264ed078143577fdb510bae722dca8ebe7",
+      "declarationLeanTypeSha256": "b496b73c03b2c7917a480f32b870f563721a252bfc57b53eed676775e3c6e019",
+      "typedFieldSha256": "06e9b625e61bdb84eff5f0a242fd05b42f89a77655d44ff0e806b826dd64e677",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "1d1148319b8223a873f576bb67ce15f49ff171de1b8e9da1889689f53603499b",
+          "newSha256": "de2b592c5366aebd46bb2a0b6a476877b74bbe8b1f6a2d52225d1d8e3e82e9b7"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 718,
+      "declaration": "NavierStokes.SmoothPowerMomentMatrix.Family",
+      "fieldIndex": 1,
+      "field": "lower",
+      "fieldId": "_uniq.597433",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "60844ac9d957dddb601e568dbfabf0264ed078143577fdb510bae722dca8ebe7",
+      "declarationLeanTypeSha256": "b496b73c03b2c7917a480f32b870f563721a252bfc57b53eed676775e3c6e019",
+      "typedFieldSha256": "22c2055876f9249c949bc99d8bc48ac417ea581b725602019cb68b2758b96782",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "81b312fc52126f189922ed3cab325c394a98d23940dc3f13d037f4643733eb49",
+          "newSha256": "323cd6dddb117b56ed3c6e26e421d2890ab409af9c3d42fea1cce1da714d1167"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 718,
+      "declaration": "NavierStokes.SmoothPowerMomentMatrix.Family",
+      "fieldIndex": 2,
+      "field": "upper",
+      "fieldId": "_uniq.597434",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "60844ac9d957dddb601e568dbfabf0264ed078143577fdb510bae722dca8ebe7",
+      "declarationLeanTypeSha256": "b496b73c03b2c7917a480f32b870f563721a252bfc57b53eed676775e3c6e019",
+      "typedFieldSha256": "218aeff91240372b1c50feee44b145118df9e7483b976e360a708ab37a98f07c",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "0676485161f7a99edc68e79e6ddc190ba31d5e20fb2c79c218ef43d8a5792152",
+          "newSha256": "dc33082bde98172e0e8c9c71b10a8b6301c01cbbf701c32f793dbd99e47b5db7"
+        },
+        "typeTex": {
+          "oldSha256": "e5bddd3d4249391068ba551d3dfbb329a42c59968d2176678f3d11e504492d49",
+          "newSha256": "3ba25f98854c745d520a9e757486a50829bd9a8e02b6e0dd6e3d2eaafc89d3c3"
+        }
+      }
+    },
+    {
+      "index": 718,
+      "declaration": "NavierStokes.SmoothPowerMomentMatrix.Family",
+      "fieldIndex": 3,
+      "field": "bump",
+      "fieldId": "_uniq.597435",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "60844ac9d957dddb601e568dbfabf0264ed078143577fdb510bae722dca8ebe7",
+      "declarationLeanTypeSha256": "b496b73c03b2c7917a480f32b870f563721a252bfc57b53eed676775e3c6e019",
+      "typedFieldSha256": "48325879b63238c291000f7b1120ea7459b8891b9ba07f26f30fa618d51579f5",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "9b4a0eb170f6fc539b06d7df1a9cd6acf3364fcf07a723402ef2d55ec9a4d969",
+          "newSha256": "965af6c1a3cfc6b4735f166a65876cdbc25a457ff3a0a73b57a0399bcc49de4e"
+        },
+        "typeTex": {
+          "oldSha256": "854db071806e562b401c5b927a564dc61597e237511a20e1d8571d05e5a30baa",
+          "newSha256": "d87308d40e700a664a8cba55c7c89cf01717cd3823c9bb86fa141e18d631b960"
+        }
+      }
+    },
+    {
+      "index": 796,
+      "declaration": "NavierStokes.HeatedOutgoing.CompensationWitness",
+      "fieldIndex": 2,
+      "field": "coefficients",
+      "fieldId": "_uniq.662702",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "fa231cc4a4d5ad18963f70286f2dc0f200060c1e8e3b73d0c6030944b8343344",
+      "declarationLeanTypeSha256": "a62d939ed824a758d9bcffd0d0a362ae99dbf04d114ba7d8f11064a5dba36405",
+      "typedFieldSha256": "3b23f2c0aaa346247625e4c46dda1cb450f91557a71c62d8d95d7fd08ae2e233",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "3102ec7570b87ad38096ead2a02027d95d785393acfcc695ad863dbc80f0ccb9",
+          "newSha256": "5984b178156e746221306ed71797071c39b6c7f746a0aae5df53cc616a399af9"
+        },
+        "typeTex": {
+          "oldSha256": "da045463ed42e704c6239d4cf0105301586949e48990efa5d24d843adf35f548",
+          "newSha256": "9a5d4b666507e5ca8e6fd4f65d6cd98d25751ff42b9e6606ea57a4183affaaca"
+        }
+      }
+    },
+    {
+      "index": 859,
+      "declaration": "NavierStokes.ModulatedProfileJetRates.SmoothRepairFamily",
+      "fieldIndex": 0,
+      "field": "coefficients",
+      "fieldId": "_uniq.797953",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "5a1cdf7a67ece08a1653ffb2cb04d46f1de3f3446ad5e7f2cbb02d891afd87e2",
+      "declarationLeanTypeSha256": "7a716170dcf54e3fd24326590233bbc3f1e3d84d5d598a62b66cdfd340dc275f",
+      "typedFieldSha256": "2aa7a148dc869dc587ee7b95aff9db74f7f9bb989ecaf5637ab71d63a1e91133",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "41788d6afed9349db1d830c2dfb25d5b18a0d2938050f629e0bf3cf2ad92976a",
+          "newSha256": "15bf049c2abc3a26dd8075715b715485f59741f85e23cee6c51eb1c0e0ec1409"
+        },
+        "typeTex": {
+          "oldSha256": "7035a3b9a58f835e9abe94653a91148206eba30b3663e7e8f4b1f8b414f13065",
+          "newSha256": "d92df555706e232ca85a454fd5f303b6b556c91c4dab459e40cb390241a0f036"
+        }
+      }
+    },
+    {
+      "index": 866,
+      "declaration": "NavierStokes.PaperModulation.Construction",
+      "fieldIndex": 2,
+      "field": "coefficients",
+      "fieldId": "_uniq.804026",
+      "rationale": [
+        "fin-zero-based-ordinal"
+      ],
+      "sourceSpanSha256": "d5a2554d6279178ad0a9ace42d61d1206914925651171a0980e5c5ea6d879914",
+      "declarationLeanTypeSha256": "075385120c8f265413f37069a41b0263a6d9898e0d7729b9eb22924944a6196e",
+      "typedFieldSha256": "1d432570a1c769e159d94bf42a8a58eba1c7c31da3ef9f1583c4f31f4f0a5b19",
+      "pairs": {
+        "bindingTex": {
+          "oldSha256": "d0849d054e945fbcb4de52b66166d691eb5394aea3b1281edd8560a5b9a2be50",
+          "newSha256": "6b9a15fac400cd6473e9b5037940290458cd6fcbe61c740e61ffac8ceaac6405"
+        },
+        "typeTex": {
+          "oldSha256": "66004d8103f0d9f4f618c4dbb9885a98b69951912d55c47ec49cd809d410048d",
+          "newSha256": "f811298c209da14d8ccccb8c035112e0935097074fd06bb2083c95ec2c46c11e"
+        }
+      }
+    }
+  ]
+}

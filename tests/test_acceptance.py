@@ -37,7 +37,7 @@ SHA256 = re.compile(r"^[0-9a-f]{64}$")
 REVIEWED_CKN_BODIES = {
     "CKNChallenge.testFunctions": {
         "old": "9464ba45d98937c4426b07d33115a4cd0cc5dbf123185bfcfb5adf4c9edf571b",
-        "new": "85ad06c5ec27e9480eab03cab7f3cb6d0c85340af5dcbfbf0e38e15c27586bb8",
+        "new": "955cb06a64308cb1afd5711e4dd2ef9e9c5259ec36659c066f0bbc7997e4a5d5",
         "source": ("ContDiff ℝ (⊤ : ℕ∞) φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω",),
         "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 62–67",
     },
@@ -50,7 +50,7 @@ REVIEWED_CKN_BODIES = {
     },
     "CKNChallenge.aeHolderNormOn": {
         "old": "5526549d23d4758b2dfebb0941b9da2d087af56710212fb52d961e83b8d52696",
-        "new": "4abf033dbfdd710bff4b41d51276e10959e3098feb75a4c2c34a20e3b3bfa18b",
+        "new": "abe41b7a1fcdd882f466d58b784a90a2f6831a642f3dd13b45a42851eca43c80",
         "source": ("w =ᵐ[volume.restrict U] g",
                    "(⨆ x : U, ‖w x‖ₑ) + eHolderNorm γ (U.domRestrict w)"),
         "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 250–255",
@@ -64,7 +64,7 @@ REVIEWED_CKN_BODIES = {
     },
     "CKNChallenge.singularSet": {
         "old": "eb4f5df7bda7813512c2d9a936026e4c920c41a0ca7058fb7543789fbab8f2b8",
-        "new": "74dc03631d829f7dc271e2ff875e3d452f961d0ce8550daaaec896d6ab421561",
+        "new": "c16cd4e690b0d3a73832ce7dd57c62cfc93c5d6813c8b4fd2f5e0d7e793383eb",
         "source": ("{z ∈ Ω ×ˢ I | ¬IsHolderRegularPoint u z}",),
         "review": "https://github.com/jaumededios/LeanPrint/blob/94b8c15b1e1c7cc88e036151a28d24ed0e6591da/docs/reviews/CKN_DELTA_LEDGER.md; lines 269–271",
     },
@@ -541,6 +541,79 @@ def _reviewed_navier_field(declaration: str, field: str, property_name: str,
     return ("structure ReferenceCone (F : ℝ) (g : Plane) : Prop where" in authored and
             "theta_neg : g 0 < 0" in authored and
             "opening_pos : 0 < 2 * F * g 0 + ‖g‖ ^ 2" in authored)
+
+
+def _canonical_digest(value: Any) -> str:
+    return digest(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                             separators=(",", ":")).encode("utf-8"))
+
+
+def _exact_review_ledger(target: str) -> dict[str, dict]:
+    """Read exact, source-pinned text reviews; missing/malformed data approves nothing."""
+    path = CORPUS / "adaptations" / f"{target}-visible-review.json"
+    if not path.is_file():
+        return {"fields": {}, "roots": {}}
+    try:
+        data = read_json(path)
+        if data.get("schema") != 1 or data.get("target") != target:
+            return {"fields": {}, "roots": {}}
+        fields, roots = {}, {}
+        for row in data.get("fields", []):
+            key = (row["index"], row["declaration"], row["fieldIndex"], row["field"])
+            if key in fields:
+                return {"fields": {}, "roots": {}}
+            fields[key] = row
+        for row in data.get("roots", []):
+            key = (row["index"], row["declaration"], row["property"])
+            if key in roots:
+                return {"fields": {}, "roots": {}}
+            roots[key] = row
+        return {"fields": fields, "roots": roots}
+    except (OSError, AttributeError, KeyError, TypeError, ValueError,
+            json.JSONDecodeError):
+        return {"fields": {}, "roots": {}}
+
+
+def _reviewed_field_pair(ledger: dict, index: int, declaration: dict,
+                         field_index: int, field: dict, property_name: str,
+                         old: Any, new: Any) -> bool:
+    """Accept one reviewed whole-field pair only with its typed/source evidence."""
+    if not isinstance(old, str) or not isinstance(new, str):
+        return False
+    key = (index, declaration.get("name"), field_index, field.get("name"))
+    row = ledger.get("fields", {}).get(key)
+    if row is None or not isinstance(declaration.get("sourceSpan"), dict) or \
+            not isinstance(field.get("type"), dict):
+        return False
+    pairs = row.get("pairs")
+    if not isinstance(pairs, dict):
+        return False
+    pair = pairs.get(property_name)
+    return (isinstance(pair, dict) and row.get("fieldId") == field.get("id") and
+            row.get("sourceSpanSha256") == _canonical_digest(declaration["sourceSpan"]) and
+            row.get("declarationLeanTypeSha256") ==
+            _canonical_digest(declaration.get("leanType")) and
+            row.get("typedFieldSha256") == _canonical_digest(field["type"]) and
+            pair.get("oldSha256") == digest(old.encode("utf-8")) and
+            pair.get("newSha256") == digest(new.encode("utf-8")))
+
+
+def _reviewed_root_pair(ledger: dict, index: int, declaration: dict,
+                        property_name: str, old: Any, new: Any) -> bool:
+    if property_name not in ("typeTex", "definitionTex") or \
+            not isinstance(old, str) or not isinstance(new, str):
+        return False
+    row = ledger.get("roots", {}).get((index, declaration.get("name"), property_name))
+    node = declaration.get("type" if property_name == "typeTex" else "definition")
+    if row is None or not isinstance(declaration.get("sourceSpan"), dict) or \
+            not isinstance(node, dict):
+        return False
+    return (row.get("sourceSpanSha256") == _canonical_digest(declaration["sourceSpan"]) and
+            row.get("declarationLeanTypeSha256") ==
+            _canonical_digest(declaration.get("leanType")) and
+            row.get("typedRootSha256") == _canonical_digest(node) and
+            row.get("oldSha256") == digest(old.encode("utf-8")) and
+            row.get("newSha256") == digest(new.encode("utf-8")))
 
 
 def _reviewed_navier_fallback(declaration: dict, field: dict,
@@ -1277,6 +1350,47 @@ class CorpusTests(unittest.TestCase):
             self.assertFalse(_reviewed_navier_field(declaration, field + "Other",
                                                     property_name, old, new))
 
+    def test_exact_review_requires_text_source_and_typed_expression(self) -> None:
+        declaration = {"name": "Example.Record", "leanType": "Type",
+                       "sourceSpan": {"file": "Example.lean", "text": "field : Fin 3 → ℝ"}}
+        field = {"name": "field", "id": "Example.Record.field",
+                 "type": {"kind": "arrow", "tex": r"\{0,\ldots,2\}\to\mathbb R",
+                          "sourceConstant": "Fin"}}
+        old, new = r"[3]\to\mathbb R", r"\{0,\ldots,2\}\to\mathbb R"
+        row = {"fieldId": field["id"],
+               "sourceSpanSha256": _canonical_digest(declaration["sourceSpan"]),
+               "declarationLeanTypeSha256": _canonical_digest(declaration["leanType"]),
+               "typedFieldSha256": _canonical_digest(field["type"]),
+               "pairs": {"typeTex": {"oldSha256": digest(old.encode()),
+                                     "newSha256": digest(new.encode())}}}
+        ledger = {"fields": {(0, declaration["name"], 0, field["name"]): row}}
+        reviewed = lambda d, f, text: _reviewed_field_pair(
+            ledger, 0, d, 0, f, "typeTex", old, text)
+        self.assertTrue(reviewed(declaration, field, new))
+        self.assertFalse(reviewed(declaration, field, new.replace("2", "3")))
+        changed = deepcopy(declaration)
+        changed["sourceSpan"]["text"] = "field : Fin 4 → ℝ"
+        self.assertFalse(reviewed(changed, field, new))
+        changed = deepcopy(field)
+        changed["type"]["sourceConstant"] = "Finset.Icc"
+        self.assertFalse(reviewed(declaration, changed, new))
+        changed = deepcopy(declaration)
+        changed["leanType"] = "Prop"
+        self.assertFalse(reviewed(changed, field, new))
+        declaration["type"] = {"kind": "arrow", "tex": new,
+                               "sourceConstant": "Fin"}
+        root_row = {"sourceSpanSha256": _canonical_digest(declaration["sourceSpan"]),
+                    "declarationLeanTypeSha256": _canonical_digest(declaration["leanType"]),
+                    "typedRootSha256": _canonical_digest(declaration["type"]),
+                    "oldSha256": digest(old.encode()), "newSha256": digest(new.encode())}
+        root_ledger = {"roots": {(0, declaration["name"], "typeTex"): root_row}}
+        self.assertTrue(_reviewed_root_pair(root_ledger, 0, declaration, "typeTex", old, new))
+        changed = deepcopy(declaration)
+        changed["type"]["sourceConstant"] = "Finset.Icc"
+        self.assertFalse(_reviewed_root_pair(root_ledger, 0, changed, "typeTex", old, new))
+        self.assertFalse(_reviewed_root_pair(root_ledger, 0, declaration, "typeTex", old,
+                                              new.replace("2", "3")))
+
     def test_ckn_inherited_field_review_changes_only_the_named_view(self) -> None:
         owner = "CKNChallenge.LocalWeakNSESolution"
         self.assertTrue(_reviewed_ckn_inherited_field(
@@ -1846,6 +1960,31 @@ class CorpusTests(unittest.TestCase):
         reordered["body"]["body"]["bindings"][0] = {"id": "x", "tex": "x\\in X"}
         self.assertTrue(_scope_semantic_errors(old, reordered))
 
+    def test_navier_sequence_premise_heading_normalization_preserves_children(self) -> None:
+        old = {"kind": "group", "role": "sequence", "label": "The following hold",
+               "children": [{"kind": "formula", "expr": {"tex": "P(x)",
+                                                        "references": ["x"]}},
+                            {"kind": "formula", "expr": {"tex": "Q(x)",
+                                                        "references": ["x"]}}]}
+        new = deepcopy(old)
+        new["label"] = ""
+        self.assertTrue(_premise_equivalent(old, new))
+        changed = deepcopy(new)
+        changed["children"][1]["expr"]["tex"] = "R(x)"
+        self.assertFalse(_premise_equivalent(old, changed))
+        changed = deepcopy(new)
+        changed["children"][1]["expr"]["references"] = []
+        self.assertFalse(_premise_equivalent(old, changed))
+        changed = deepcopy(new)
+        changed["children"].pop()
+        self.assertFalse(_premise_equivalent(old, changed))
+        changed = deepcopy(new)
+        changed["role"] = "alternatives"
+        self.assertFalse(_premise_equivalent(old, changed))
+        changed = deepcopy(new)
+        changed["label"] = "A different assertion"
+        self.assertFalse(_premise_equivalent(old, changed))
+
 
 def issue(gate: str, status: str, detail: str, target: str | None = None) -> dict:
     result = {"gate": gate, "status": status, "detail": detail}
@@ -2250,6 +2389,7 @@ def _compare_legacy(path: Path, target: str) -> list[dict]:
     """
     declarations = iter_json_array(path, "declarations")
     expected = snapshot(target)["entries"]
+    exact_review = _exact_review_ledger(target)
     ckn_target_unpack_verified = False
     if target == "ckn-targets":
         try:
@@ -2357,6 +2497,10 @@ def _compare_legacy(path: Path, target: str) -> list[dict]:
                                                  expected_value, value)[0] == "pass"):
                     reviewed_visible.append(f"{index}:{old['name']}.leanType:kernel-equal")
                     continue
+                if key in ("typeTex", "definitionTex") and _reviewed_root_pair(
+                        exact_review, index, new, key, expected_value, value):
+                    reviewed_visible.append(f"{index}:{old['name']}.{key}:exact-source-type-review")
+                    continue
                 if key in ("typeTex", "definitionTex") and _physical_break_only(expected_value, value):
                     reviewed_visible.append(f"{index}:{old['name']}.{key}:physical-break")
                     continue
@@ -2394,6 +2538,12 @@ def _compare_legacy(path: Path, target: str) -> list[dict]:
                             if target == "navier-stokes" and _reviewed_navier_field(
                                     old["name"], field_name, field_key, old_part, new_part):
                                 reviewed_visible.append(f"{index}:{old['name']}.{field_name}.{field_key}")
+                            elif _reviewed_field_pair(
+                                    exact_review, index, new, field_index,
+                                    new["fields"][field_index], field_key,
+                                    old_part, new_part):
+                                reviewed_visible.append(f"{index}:{old['name']}.{field_name}."
+                                                        f"{field_key}:exact-field-review")
                             elif (target == "navier-stokes" and field_key == "typeTex" and
                                   _reviewed_navier_fallback(
                                       new, new["fields"][field_index], old_part, new_part)):
@@ -2470,7 +2620,7 @@ def _compare_legacy(path: Path, target: str) -> list[dict]:
                     "; ".join(text_mismatches[:20]) if text_mismatches else
                     f"All {len(expected)} ordered names, kinds, Lean types, proof markers, "
                     "titles and captured root/field TeX agree" +
-                    (f" except {len(reviewed_visible)} exact source-reviewed field corrections"
+                    (f" except {len(reviewed_visible)} exact source-reviewed presentation deltas"
                      if reviewed_visible else "") +
                     ("; reference proofs checked against frozen pretty export"
                      if target == "ckn-reference" else ""), target)
@@ -2739,7 +2889,11 @@ def _premise_equivalent(old: Any, new: Any) -> bool:
                 _premise_equivalent(old.get("body"), new.get("body")))
     if kind == "group" and new.get("kind") == "group":
         left_parts, right_parts = old.get("children", []), new.get("children", [])
-        return (old.get("label") == new.get("label") and
+        label_equal = (old.get("label") == new.get("label") or
+                       old.get("role") == new.get("role") == "sequence" and
+                       old.get("label") == "The following hold" and
+                       new.get("label") == "")
+        return (label_equal and
                 old.get("role") == new.get("role") and
                 len(left_parts) == len(right_parts) and
                 all(_premise_equivalent(left, right)

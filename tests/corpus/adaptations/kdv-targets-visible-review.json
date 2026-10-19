@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "target": "kdv-targets",
+  "basis": {
+    "review": "Independent exact mathematical/source/typed-structure review by core_design on 2026-10-19; every unique delta shape inspected, all 192 visible pairs approved. This ledger authorizes only the remaining root pairs; existing field-specific reviews remain independent.",
+    "deltaInventorySha256": "af4370fb9c34e2e7ae3d7b6706ae08184589b9911fd29fb3e500920135b07fd2",
+    "frozenSourcePath": "tests/corpus/analysisdefs/targets/KdV.lean",
+    "frozenSourceSha256": "0bc93b3ec671be652189e5ec87c0958d3400852f7a9a111bd245882d50d78509",
+    "frozenSnapshotSha256": "f18e4f710b762a932de2f4dbdfbbd6b3e4be089dacfaa566bde438af0a007718",
+    "freshLegacySha256": "de97f2f4181b11ee63a865dd44818a20db67e9ece0882569f5a30f79e724f45a"
+  },
+  "roots": [
+    {
+      "index": 0,
+      "declaration": "AnalysisDefsTargets.KdV.KdVData",
+      "property": "typeTex",
+      "rationale": "sort category label: Sets",
+      "sourceSpanSha256": "5ee73bb48528285893f66137f393e905a1a2fe1065808331c2dea4b2c42c3fe2",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedRootSha256": "263dd1c7217343b2bfcaefdfd15a4784ab3db5a904ae27d5b5588287aeb41291",
+      "oldSha256": "4abe4c98a69eb70ccc9ba70d12edf3ce240cc353209e495233731534de3a0c7e",
+      "newSha256": "3579bbc5ea9008b2d3c39d0765c84f40ee20f9890df344b6d8ae36b62b3e811c"
+    },
+    {
+      "index": 1,
+      "declaration": "AnalysisDefsTargets.KdV.HasH1Regularity",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "297449ee266c84339f7a23a3145b81f839aa0aa7093eca873beca27ca67a7afe",
+      "declarationLeanTypeSha256": "e6e21e7a96882ec8bc77b3f44d34c72aad0376b08939261757d318f097c3853a",
+      "typedRootSha256": "3d132cb12767ae9577be94b48b11a6fca10f910607519a5ff1de781cbbc851ca",
+      "oldSha256": "098dca3cb61d7116d481e19dfdeae33ccca5228f62eed470794c6fe7024be31f",
+      "newSha256": "18e1310ecbe7d3476f317821ba2b37fb44e2ca8b970c740589ccfe5174ede915"
+    },
+    {
+      "index": 2,
+      "declaration": "AnalysisDefsTargets.KdV.SolvesDistributionalKdV",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "59b5d9634d61fd0b0fa064de0b9a26c36bec4f68785dffa58694ed1c3e6e3bc6",
+      "declarationLeanTypeSha256": "da27c4a72ef662f83249ec43b4b27a8202151d40fdf3e546cd544cc1dc3b9c5a",
+      "typedRootSha256": "a4beb78e5eacb85ca93b7c3813bd2ab4c97b5ba3281ec02df1a1d265ed63b2ea",
+      "oldSha256": "2d8094772c44109fbcbdc1c787a557f3212ec305973093e775e9509e2deb5cc7",
+      "newSha256": "286eb73370f9dbcea7641b4b8c484a4f3658cd13e93f53c3e57317ef801c34f1"
+    },
+    {
+      "index": 3,
+      "declaration": "AnalysisDefsTargets.KdV.H1Solution",
+      "property": "typeTex",
+      "rationale": "sort category label: Sets",
+      "sourceSpanSha256": "ccc3595d8f020621b2640afc6b4c5deec2157a47f4e119eeb811b85b5c0a3413",
+      "declarationLeanTypeSha256": "c44f7ab8bbd24858d1bd1ab995f21c5f52c6a671907b29ed3a4b094345f70b21",
+      "typedRootSha256": "263dd1c7217343b2bfcaefdfd15a4784ab3db5a904ae27d5b5588287aeb41291",
+      "oldSha256": "4abe4c98a69eb70ccc9ba70d12edf3ce240cc353209e495233731534de3a0c7e",
+      "newSha256": "3579bbc5ea9008b2d3c39d0765c84f40ee20f9890df344b6d8ae36b62b3e811c"
+    },
+    {
+      "index": 4,
+      "declaration": "AnalysisDefsTargets.KdV.solitonProfile",
+      "property": "typeTex",
+      "rationale": "right-associated arrows; domain grouping retained",
+      "sourceSpanSha256": "caa05db5e957a4837093c25e41156218e44c5b8a848585ced6659f11158811c7",
+      "declarationLeanTypeSha256": "decbb4b4ab9988e60837c6000fd8535d63e87b9d59b139046cb9f9289d00e28c",
+      "typedRootSha256": "5ad12df2f7cf18ab1a12216510bf5914e430c1cbac6e39356565b0c8b27caa69",
+      "oldSha256": "601356ef08394e8705648b8d9a8ee0f8eb50f67a7778f317616bfe299fabb916",
+      "newSha256": "7a39c7e22f641dc5a75d598a3c380782c4a6e8b8426c3dd396a4008b5ead727d"
+    },
+    {
+      "index": 5,
+      "declaration": "AnalysisDefsTargets.KdV.solitonSum",
+      "property": "typeTex",
+      "rationale": "Fin zero-based finite range; right-associated arrows; domain grouping retained",
+      "sourceSpanSha256": "df11f29bb8fe71d5c29bc654458cc6fc686fa09eef8261d6abbb8ae5221b2446",
+      "declarationLeanTypeSha256": "1ce7687aa504a0aeb696bcfc52e5744b9b295a1974b42567fe4a12d76f8e233c",
+      "typedRootSha256": "64b1918ff988a19a2c741d75dba6435e05e2fa4dddfa5350fb3ee90feb2f36ad",
+      "oldSha256": "42f07650e7d86dc5ea197415f3961352147dce27c00085dfb3a14db219b69ff3",
+      "newSha256": "551e492060ad89d572d459332f0acec3ad0f502e7a1bef6e23f1fc5673239d1e"
+    },
+    {
+      "index": 6,
+      "declaration": "AnalysisDefsTargets.KdV.IsMultiSolitonAt",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions; right-associated arrows; domain grouping retained",
+      "sourceSpanSha256": "21b8fc5a4cdaf969e1a2aef971d69e0ed40df6a124dc13734e0874b44b534fbd",
+      "declarationLeanTypeSha256": "bc928ea15ac295f740771d32b4acd283031f454ef07851806c884a83f516adb9",
+      "typedRootSha256": "685c793adc5ef5f99765581227dcb14da39f61e170165aa9783aedbc884a9a7d",
+      "oldSha256": "9471fdcf55c4326269095207b07a2637fedc9718fa889d7eebe32e39e2bef0fa",
+      "newSha256": "b3549c20da173fdce3298630bbfe804cf5c6200f6c3b2240bfda4de81534e3e0"
+    },
+    {
+      "index": 7,
+      "declaration": "AnalysisDefsTargets.KdV.leftTailNonDispersion",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "6b1ab0793f1a3df453eae4eddb655e828ad541277671835e2725eab2e6d55aaf",
+      "declarationLeanTypeSha256": "da27c4a72ef662f83249ec43b4b27a8202151d40fdf3e546cd544cc1dc3b9c5a",
+      "typedRootSha256": "79d4f40f239c6aba900a2e52c130343563b85ae8a076213f72faa92fa2268152",
+      "oldSha256": "2d8094772c44109fbcbdc1c787a557f3212ec305973093e775e9509e2deb5cc7",
+      "newSha256": "286eb73370f9dbcea7641b4b8c484a4f3658cd13e93f53c3e57317ef801c34f1"
+    },
+    {
+      "index": 8,
+      "declaration": "AnalysisDefsTargets.KdV.nonDispersiveSchwartzSolutionsAreMultiSolitons",
+      "property": "typeTex",
+      "rationale": "sort category label: Propositions",
+      "sourceSpanSha256": "dd5a6861b1b647d0061a5db25e97be1e418f33a506974608a3534e4a0083f91b",
+      "declarationLeanTypeSha256": "1f655f9600c81b0304f43d69ee9dca253c1a9ea79dc3510452a42ae7ef42ac68",
+      "typedRootSha256": "0f1934e2e14dac5201bfa2bb1dad4147a16031744de7ad56349c706c8f7eaea8",
+      "oldSha256": "94e27a7a4278dff8b83bb8b80e2910be601bbdb63e14c74958ce8664a99acbbe",
+      "newSha256": "ca53f9adcf4c9d00931cdf44867ecf80cdaf9f7551d3bbb7c476cce05c78bd1b"
+    }
+  ],
+  "fields": []
+}

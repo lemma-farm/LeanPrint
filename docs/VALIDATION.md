@@ -1,5 +1,27 @@
 # Validation results
 
+## Frozen-consumer checkpoint (2026-10-19)
+
+At source revision `d7a27e6`, the frozen corpus run passed 50 checks with zero
+failures or blocks; 15 original fixture expectations have separately passing,
+reviewed companions. Its compiler-source fingerprint was identical before and
+after the run. Seven of eight targets regenerated from frozen source through
+strict native PDF and HTML. Navier–Stokes freshly exported its legacy document
+and plan and rendered HTML; its strict PDF remains blocked by a native TeX
+overflow, so this checkpoint does **not** establish eight-PDF acceptance.
+
+The generated-output review of these preserved artifacts reports 133 required
+checks passed, zero failed and two blocked: the missing Navier–Stokes PDF and
+the composite migration gate that requires it. All visible-text, source,
+kernel-type and nested-scope checks now pass against exact source- and
+type-pinned review pairs. Seven historical whole-wire comparisons remain
+blocked as diagnostic-only schema-change checks; they are not release gates.
+The reports are `output/acceptance/regression-corpus-final.json`,
+`output/acceptance/targets-regression-interrupted-d7.json` and
+`output/acceptance/targets-regression-generated-d7-reviewed.json`. Later
+sections describe earlier, differently scoped checkpoints; final native and
+profile changes still require their own fresh validation.
+
 ## Direct source-file PDF command (2026-10-18)
 
 The native command is `leanprint FILE.lean`, with optional `-o FILE.pdf`.
@@ -20,6 +42,27 @@ AnalysisDefs was then pinned to `1215da1` and both commands were run directly in
 the original checkout, producing PDFs beside their source files. Their extracted
 text matches the inspected drafts. The generated PDFs are 4 and 21 pages; these
 are draft checks, not a rerun of the full historical corpus or browser suite.
+
+## CKN body presentation review
+
+The three updated `ckn-expressions` body approvals retain the immutable golden
+and frozen source. The exact new TeX SHA-256 values are:
+
+| Definition | Approved body SHA-256 | Source-backed change |
+| --- | --- | --- |
+| `testFunctions` | `955cb06a64308cb1afd5711e4dd2ef9e9c5259ec36659c066f0bbc7997e4a5d5` | Aligned comprehension; the smoothness exponent retains the explicitly authored `(⊤ : ℕ∞)`. |
+| `aeHolderNormOn` | `abe41b7a1fcdd882f466d58b784a90a2f6831a642f3dd13b45a42851eca43c80` | Aligned infimum, representative and a.e. condition; norm bars correctly describe the seminormed vector-valued codomain. |
+| `singularSet` | `c16cd4e690b0d3a73832ce7dd57c62cfc93c5d6813c8b4fd2f5e0d7e793383eb` | Aligned comprehension retains cylinder membership and negated Hölder regularity. |
+
+Review compared [the frozen source](../tests/corpus/analysisdefs/examples/CKN.lean)
+at lines 62–67, 249–255 and 269–271 with the golden and current exported bodies.
+Their explicit application/binder trees agree under binder renaming, and the
+declarations' Lean type strings are unchanged. The selected plans retain every
+condition and the corresponding binder references, including the repeated
+representative and evaluation variables in the Hölder norm. This is a source,
+plan and TeX review, not a new kernel-equivalence proof or raster review.
+The [acceptance checker](../tests/test_acceptance.py) pins exact old/new pairs;
+these approvals do not normalize away other changes.
 
 ## PDF presentation restoration
 
