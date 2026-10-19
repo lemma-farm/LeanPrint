@@ -1573,6 +1573,7 @@ private def positiveRealBinderPresentation? (e : Expr) :
 numeral dictionary. A closed expression or a custom numeral is not a literal. -/
 private def scalarLiteralBoundPresentation? (e : Expr) :
     LatexPrinterM (Option RestrictionPresentation) := do
+  if let some presentation ← positiveRealBinderPresentation? e then return some presentation
   if (e.find? fun
       | .mdata md _ => md.getBool `LeanPrint.explicitType false
       | _ => false).isSome then return none
@@ -1614,7 +1615,6 @@ private def scalarLiteralBoundPresentation? (e : Expr) :
   if let some id ← membershipBinder? e then return some { binder := id }
   if let some ids ← pairMembershipBinders? e then
     return some { binder := ids.back!, binders := ids, replacement := some (← textOf e) }
-  if let some presentation ← positiveRealBinderPresentation? e then return some presentation
   if let some presentation ← scalarLiteralBoundPresentation? e then return some presentation
   if let some id ← positiveFunctionBinder? e then return some { binder := id }
   regularityBinderPresentation? e

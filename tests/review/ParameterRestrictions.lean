@@ -50,7 +50,7 @@ run_elab do
     throwError "The coupled margin did not remain the sole hypothesis"
   let shown := String.intercalate ";" (parameters.bindings.toList.map (·.tex))
   unless shown.contains "\\mathbb{N}" && shown.contains "3" &&
-      shown.contains "(1,\\infty)" && shown.contains "(0,\\infty)" do
+      shown.contains "(1,\\infty)" && shown.contains "\\mathbb R_{>0}" do
     throwError "Missing parameter domain or bound: {shown}"
   let sources := parameters.bindings.flatMap (·.originalBinding.sources)
   unless sources.size == 10 do

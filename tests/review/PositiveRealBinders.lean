@@ -16,6 +16,37 @@ def customOrder (x : ℝ) (order : LT ℝ) (_h : @LT.lt ℝ order 0 x) : Prop :=
 theorem positiveWitness : ∃ lower upper : ℝ, 0 < lower ∧ lower = upper := by
   exact ⟨1, 1, zero_lt_one, rfl⟩
 
+theorem epsilonDelta : ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ δ = ε := by
+  intro ε hε
+  exact ⟨ε, hε, rfl⟩
+
+private def checkQuantifierDomains : TermElabM Unit := do
+  let result ← LeanPrint.Compiler.compileDeclaration {name := ``epsilonDelta, occurrenceId := "epsilon-delta"}
+  let .scope _ false universal _ (.scope _ false existential _ conclusion _ _) _ _ := result.declaration.body
+    | throwError "The universal/existential quantifier order changed"
+  unless universal.size == 1 && existential.size == 1 do
+    throwError "The epsilon/delta binder count changed"
+  for binding in universal ++ existential do
+    unless binding.tex.contains "\\mathbb R_{>0}" do
+      throwError "Quantifiers disagree on the positive-real domain: {universal.map (·.tex)} / {existential.map (·.tex)}"
+    unless !binding.originalBinding.sources.isEmpty do
+      throwError "A positive-real binder lost its source evidence"
+  let .formula equation := conclusion | throwError "The delta/epsilon equation disappeared"
+  unless equation.tex.contains "=" do throwError "The quantified conclusion changed"
+  let epsilonIds := universal[0]!.originalBinding.sources.filterMap fun source =>
+    if (source.getObjValAs? Bool "isProp").toOption == some false then
+      (source.getObjValAs? String "id").toOption else none
+  let deltaId := existential[0]!.id
+  unless epsilonIds.size == 1 && !epsilonIds[0]!.isEmpty && !deltaId.isEmpty &&
+      epsilonIds[0]! != deltaId && equation.references.contains epsilonIds[0]! &&
+      equation.references.contains deltaId do
+    throwError "The quantified conclusion lost a binder identity"
+  unless universal[0]!.originalBinding.sources.any (fun source =>
+      (source.getObjVal? "type" >>= (·.getObjValAs? String "tex")).toOption.any (·.contains "0 <")) &&
+      existential[0]!.originalBinding.sources.any (fun source =>
+        (source.getObjValAs? String "tex").toOption.any (·.contains "0 <")) do
+    throwError "A quantifier lost its original positivity condition"
+
 private def check (name : Name) (recognized : Bool) (domain : String := "\\mathbb R_{>0}") : TermElabM Unit := do
   forallTelescope (← getConstInfo name).type fun xs _ => do
     let condition ← inferType xs.back!
@@ -28,8 +59,12 @@ private def check (name : Name) (recognized : Bool) (domain : String := "\\mathb
       let shown := (presentation.replacement.map (·.plain)).getD ""
       unless shown.contains domain do
         throwError "Positive-real abbreviation omitted its real domain in {name}"
+      let (groups, _) ← ((MathPresentation.boundedGroups (xs.map (·, false))).run {}).run {}
+      unless groups.map (·.tex.plain) == #[shown] do
+        throwError "Grouped and individual binders disagree in {name}: {groups.map (·.tex.plain)} / {shown}"
 
 run_elab do
+  checkQuantifierDomains
   check ``positive true
   check ``reversed true
   check ``nonzeroBound true "(1,\\infty)"

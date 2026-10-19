@@ -63,7 +63,7 @@ run_elab do
   unless multiple.contains "1 < x < 7" && !multiple.contains "\\in (1,\\infty)" do
     throwError "One of two scalar bounds was overwritten: {multiple}"
   let separate ← grouping ``separateBounds
-  unless separate.contains "x\\in (1,\\infty)" && separate.contains "y\\in (0,\\infty)" do
+  unless separate.contains "x\\in (1,\\infty)" && separate.contains "y\\in \\mathbb R_{>0}" do
     throwError "Separate scalar bounds were not attached to their own variables: {separate}"
   let mixed ← grouping ``mixedRestrictions
   unless mixed.contains "K\\text{ is compact}" && mixed.contains "\\in K" &&
@@ -71,7 +71,7 @@ run_elab do
     throwError "Scalar compaction displaced mixed compactness or membership formatting: {mixed}"
   let membership ← grouping ``membershipAndBound
   unless membership.contains "\\in [0,1]" && membership.contains "0 < x" &&
-      !membership.contains "x\\in (0,\\infty)" do
+      !membership.contains "x\\in (0,\\infty)" && !membership.contains "\\mathbb R_{>0}" do
     throwError "Scalar compaction displaced the existing membership domain: {membership}"
 
 section
