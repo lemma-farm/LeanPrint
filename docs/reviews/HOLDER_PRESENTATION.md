@@ -10,8 +10,10 @@ shared planner now uses one “Given” context when the categories interleave.
 Its ordered binding list is unchanged. Ordinary parameter/hypothesis headers
 keep their existing labels.
 
-The Mathlib printer now uses `inf {objective | variable ∈ domain, condition}`
-for one constrained variable with a short-height objective. Longer telescopes
+The Mathlib printer uses `inf {C ∈ domain | condition}` when the objective is
+the bound variable (including its standard scalar inclusion), and
+`inf {objective | variable ∈ domain, condition}` otherwise. This applies to
+one constrained variable with a short-height objective. Longer telescopes
 and tall objectives retain the optimization layout, using normal row spacing.
 This is a structural choice, not a declaration-name check or a TeX-length
 threshold. Typed `Tex` fragments retain the original semantic owners. Neither
@@ -31,7 +33,7 @@ the PDF adapter nor LiveVerso needs a special case.
 - Strict native PDF generation: the complete defining equation fits on one
   line. Canonical TeX agrees with the PDF input and renderer trace. Source
   metadata, Lean type, documentation and sorry status match the baseline.
-- Chromium at 1200, 700 and 360 px: all 38 navigation markers respond to both
+- Chromium at 1200, 700 and 360 px: all navigation markers respond to both
   hover and click; parameter targets and canonical formula traces survive.
   No page overflow or KaTeX errors. The equation fits at 700 and 1200 px.
 - The existing Node suite passed 181 tests; the existing core Lean checks passed.

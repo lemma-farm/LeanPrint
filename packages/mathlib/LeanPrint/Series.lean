@@ -81,31 +81,52 @@ private def variationalObjective (e : Expr) : LatexPrinterM (Tex × Bool) := do
     else "\\bigl[" ++ tex ++ "\\bigr]"
   return (operand, height ≥ 2)
 
+private structure ExtremumBound where
+  expr : Expr
+  isProp : Bool
+  domain : Tex
+  tex : Tex
+  deriving Inhabited
+
+/-- Standard scalar inclusions can share the variable's domain annotation.
+Arbitrary coercions and authored notation must keep their own objective. -/
+private def isExtremumVariable (objective bound : Expr) : LatexPrinterM Bool := do
+  if objective == bound then return true
+  let .const name _ := objective.getAppFn | return false
+  unless name == ``ENNReal.ofNNReal || name == ``NNReal.toReal do return false
+  if (← lookup name).isSome || (← hasMatchingNotation objective) then return false
+  return objective.getAppArgs == #[bound]
+
 /-- One constrained variable uses set-builder notation; larger problems retain
 an optimization layout. All bounds stay in order and at normal mathematical
 size. Proof-dependent objectives retain proof names; mixed extrema stay nested. -/
 private partial def variationalExtremum (op : Name) (e : Expr)
-    (bounds : Array (Bool × Tex) := #[]) : LatexPrinterM LatexData := do
+    (bounds : Array ExtremumBound := #[]) : LatexPrinterM LatexData := do
   if let some args := cargs? e op then
     let g ← ensureLam args.back! none
     let ty ← whnf (← inferType g)
     let proofBinder ← isProp ty.bindingDomain!
     return ← withBindingBodyUnusedName g fun name body => do
-      let bound ← if proofBinder && !g.bindingBody!.hasLooseBVar 0 then textOf ty.bindingDomain!
-        else if proofBinder then pure tex!"{← renderBinderName name}:{← textOf ty.bindingDomain!}"
-        else pure tex!"{← renderBinderName name}\\in {← textOf ty.bindingDomain!}"
-      variationalExtremum op body (bounds.push (proofBinder, bound))
-  guard (bounds.size ≥ 2 && bounds.any (·.1))
+      let domain ← textOf ty.bindingDomain!
+      let bound ← if proofBinder && !g.bindingBody!.hasLooseBVar 0 then pure domain
+        else if proofBinder then pure tex!"{← renderBinderName name}:{domain}"
+        else pure tex!"{← renderBinderName name}\\in {domain}"
+      variationalExtremum op body (bounds.push {
+        expr := ← getFVarFromUserName name, isProp := proofBinder, domain, tex := bound })
+  guard (bounds.size ≥ 2 && bounds.any (·.isProp))
   let symbol := if op == ``iInf then "\\inf" else "\\sup"
   let (objective, tall) ← variationalObjective e
   -- A single constrained variable reads naturally as a set comprehension.
   -- Its ordinary TeX break opportunities are measured by each output adapter.
   -- Longer telescopes and tall objectives keep the optimization layout.
-  if bounds.size == 2 && !bounds[0]!.1 && bounds[1]!.1 && !tall then
+  if bounds.size == 2 && !bounds[0]!.isProp && bounds[1]!.isProp && !tall then
+    if ← isExtremumVariable e bounds[0]!.expr then
+      return .Atom (symbol ++ setComprehensionTex
+        (objective ++ "\\in " ++ bounds[0]!.domain) bounds[1]!.tex) 1 none none
     return .Atom (symbol ++ setComprehensionTex objective
-      (Tex.intercalate ",\\;\\allowbreak " (bounds.map (·.2)))) 1 none none
-  let rows := bounds.map fun (proof, bound) =>
-    (if proof then "\\text{subject to }" else "\\text{over }") ++ bound
+      (Tex.intercalate ",\\;\\allowbreak " (bounds.map (·.tex)))) 1 none none
+  let rows := bounds.map fun bound =>
+    (if bound.isProp then "\\text{subject to }" else "\\text{over }") ++ bound.tex
   return .Atom ("\\begin{aligned}[t]&" ++ symbol ++ "\\quad " ++ objective ++
     "\\\\&" ++ Tex.intercalate "\\\\&" rows ++ "\\end{aligned}") 2 none none
 

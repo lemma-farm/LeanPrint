@@ -23,7 +23,7 @@ run_cmd do
   unless declaration.context.size == 6 && (declaration.context.filter (·.isProp)).size == 2 do
     throwError "A parameter or metric-space hypothesis disappeared"
   let some equation := declaration.equation | throwError "Missing defining equation"
-  unless equation.tex.contains "\\inf\\left\\{" && equation.tex.contains "\\middle|" &&
+  unless equation.tex.contains "\\inf\\left\\{C\\in \\mathbb R_{\\geq0}\\;\\middle|" &&
       equation.tex.contains "\\forall" && equation.tex.contains "d_{\\mathrm{ext}}" &&
       !equation.tex.contains "\\begin{aligned}" do
     throwError "Expected a compact, fully expanded constrained infimum: {equation.tex}"

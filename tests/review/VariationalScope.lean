@@ -11,6 +11,25 @@ private def localTargets : LeanTeX.Tex → Array FVarId
     | .local id => #[id] ++ localTargets body
     | _ => localTargets body
 
+-- The variable's domain belongs before the bar when it is itself the objective.
+run_cmd liftTermElabM do
+  let e ← elabTerm (← `(⨆ (x : ℝ≥0∞) (_ : 0 < x), x)) none
+  synthesizeSyntheticMVarsNoPostponing
+  let text ← LeanTeX.run_latexPP (← instantiateMVars e) {}
+  unless text.contains "\\sup\\left\\{x\\in [0,\\infty]\\;\\middle|" do
+    throwError "The domain of an extremal variable was not attached to it: {text}"
+
+-- Identical typography is not evidence that the objective is the bound variable.
+@[tex_notation r"@x@"]
+opaque sameTypography (x : ℝ≥0∞) : ℝ≥0∞ := x + x
+
+run_cmd liftTermElabM do
+  let e ← elabTerm (← `(⨅ (x : ℝ≥0∞) (_ : 0 < x), sameTypography x)) none
+  synthesizeSyntheticMVarsNoPostponing
+  let text ← LeanTeX.run_latexPP (← instantiateMVars e) {}
+  unless text.contains "\\inf\\left\\{x\\;\\middle|\\;x\\in" do
+    throwError "A distinct objective was mistaken for its printed variable: {text}"
+
 -- The whole sum is the objective of the infimum, including its second term.
 -- This is the same binding shape used by the a.e. Hölder norm.
 run_cmd liftTermElabM do

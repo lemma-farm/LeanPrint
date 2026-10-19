@@ -148,7 +148,10 @@ neutral `Policy.contextLabel` (default “Given”) instead of repeating heading
 Every binding and hypothesis remains present, including proof dependencies.
 
 The Mathlib profile presents a single constrained extremum as a set
-comprehension. Longer index telescopes and tall objectives keep an optimization
+comprehension: `inf {C ∈ D | P(C)}` when the objective is the variable, and
+`inf {F(C) | C ∈ D, P(C)}` otherwise. Recognition uses Lean expressions,
+including standard scalar inclusions, rather than matching displayed names.
+Longer index telescopes and tall objectives keep an optimization
 layout with normal alignment spacing. The rule composes typed `Tex` fragments;
 neither backend recognizes particular declarations or reconstructs their bounds.
 
