@@ -1,0 +1,18 @@
+\hypersetup{colorlinks=true,linkcolor=ink,urlcolor=ink}
+\pagestyle{fancy}\fancyhf{}\fancyfoot[L]{\footnotesize\color{muted}LeanPrint}\fancyfoot[R]{\footnotesize\thepage}
+% The body emits section marks at their actual page positions. Page references
+% detect declarations continued from a preceding page; registrations stay out
+% of the body's measurement boxes.
+\renewcommand{\PrintSectionMark}[1]{\markboth{#1}{#1}}
+\newcommand{\PrintContinuationChecks}{}
+\makeatletter
+\newcommand{\PrintRegisterDeclaration}[3]{\g@addto@macro\PrintContinuationChecks{%
+  \ifnum\getpagerefnumber{#1}>0
+    \ifnum\getpagerefnumber{#1}<\value{page}\ifnum\getpagerefnumber{#2}<\value{page}\else\def\PrintContinuedName{#3}\fi\fi
+  \fi}}
+\makeatother
+\newcommand{\PrintPageHeading}{\begingroup\def\PrintContinuedName{}\PrintContinuationChecks\ifx\PrintContinuedName\empty\nouppercase{\rightmark}\else\textsf{\PrintContinuedName}\enspace\textnormal{(continued)}\fi\endgroup}
+\fancyhead[L]{\footnotesize\color{muted}\PrintPageHeading}
+\renewcommand{\headrulewidth}{0.3pt}
+\raggedbottom\raggedright\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}

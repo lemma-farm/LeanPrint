@@ -14,6 +14,17 @@ rev = "9f8096e40b31715b1d8d5997f15a0bd832f7e37d"
 [[lean_lib]]
 name = "LeanPrintVerso"
 globs = ["LeanPrintVerso", "LeanPrintVerso.+"]
+needs = ["articleTemplate", "articleStyle"]
+
+[[input_file]]
+name = "articleTemplate"
+path = "LeanPrintVerso/Examples/Article.tex.jinja"
+text = true
+
+[[input_file]]
+name = "articleStyle"
+path = "LeanPrintVerso/Examples/Article.sty"
+text = true
 
 [[lean_exe]]
 name = "leanprint-tex"

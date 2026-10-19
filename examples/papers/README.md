@@ -1,0 +1,49 @@
+# Annotated mathematical examples
+
+These are ordinary Lean source files in a small Lake project. They require
+**LeanPrint and Mathlib only**. No AnalysisDefs checkout, access permission,
+export wrapper, or document driver is needed.
+
+With LeanPrint's [PDF command installed](../../docs/INSTALL.md), run:
+
+```sh
+cd examples/papers
+lake update
+lake exe cache get
+leanprint CKN.lean
+leanprint CoarseDeGiorgi.lean
+```
+
+The last two commands produce `CKN.pdf` and `CoarseDeGiorgi.pdf` beside their
+sources. `lake build` checks both Lean files without producing PDFs. This
+project uses the mathematical profile from the same LeanPrint checkout.
+
+| Source | Contents |
+| --- | --- |
+| [CKN.lean](CKN.lean) | A self-contained, three-dimensional formulation of the Caffarelli–Kohn–Nirenberg statements, with local definitions and presentation annotations. The three final theorem proofs use `sorry`; this is a rendering example, not a verified proof of CKN. |
+| [CoarseDeGiorgi.lean](CoarseDeGiorgi.lean) | Coarse De Giorgi regularity and sharpness, including the required geometry and analytic definitions. Target propositions are definitions, not claimed proofs. |
+
+The CKN example is a standalone formulation, not the separate, dimension-
+parameterized AnalysisDefs library document. The historical sources under
+`tests/corpus/` remain immutable comparison fixtures; these files are the
+maintained examples to read, edit, and run.
+CKN retains the standalone source's explicit notation declarations, including
+their visible Lean source; it is not a visual baseline for the newer CKN PDF.
+
+## Origins
+
+CKN retains Scott Armstrong and Vlad Vicol's Apache-2.0 attribution. It was
+adapted from the frozen standalone source
+`tests/corpus/analysisdefs/examples/CKN.lean` (SHA-256
+`7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825`):
+the generic Mathlib presentation import replaces the downstream profile,
+selection occurs after projection annotations, and legacy export commands are
+removed. Mathematical statements are unchanged.
+
+CDG comes from AnalysisDefs' `AnalysisDefsTargets/CoarseDeGiorgiMathlib.lean`
+at revision `09234d0`. It already defines its required vocabulary locally and
+uses only Mathlib and LeanPrint imports. The source records its upstream
+CoarseDeGiorgi challenge comparator and revision. See the retained
+[AnalysisDefs notice](../../tests/corpus/licenses/analysisdefs/NOTICE.md),
+[source licenses](../../tests/corpus/licenses/analysisdefs/LICENSES/), and
+[attribution inventory](../../docs/ATTRIBUTION.md).

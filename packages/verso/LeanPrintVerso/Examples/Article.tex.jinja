@@ -1,0 +1,16 @@
+\documentclass[{{ body_size }}pt,a4paper,fleqn]{article}
+\usepackage{fontspec}
+\directlua{luaotfload.add_fallback("leanprint", {"DejaVuSans:mode=node;", "LatinModernMath:mode=node;"})}
+{{ main_font }}
+{{ sans_font }}
+{{ mono_font }}
+\usepackage[left=36mm,right=19mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor,amsmath,amssymb,fancyhdr,enumitem,hyperref,needspace,mdframed}
+\usepackage{breqn,refcount}
+\setlength{\mathindent}{0pt}
+% Presentation packages and mathematical macros follow.
+{{ presentation_packages }}
+{{ component_style }}{{ article_style }}{{ running_headings }}{{ registrations }}\begin{document}
+{\fontsize{20}{24}\selectfont\bfseries\color{ink}{{ title }}\par}
+{{ body }}\end{document}

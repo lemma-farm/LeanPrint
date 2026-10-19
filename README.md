@@ -29,6 +29,11 @@ Import `LeanPrint.Compiler` for in-process `compileDeclaration`, `compileDeclara
 
 ## Build and validation
 
+For complete, annotated documents, start with the
+[CKN and Coarse De Giorgi examples](examples/papers/README.md). They need only
+LeanPrint and Mathlib, with no AnalysisDefs library access. The
+[small PDF host example](examples/pdf/README.md) shows how to embed the renderer.
+
 Install the toolchain in `lean-toolchain`, then build the independent Lean package:
 
 ```sh

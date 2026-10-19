@@ -1,5 +1,8 @@
 # A PDF host example
 
+For complete mathematical source files, see the standalone
+[CKN and Coarse De Giorgi examples](../papers/README.md).
+
 This is an example consumer of the supported optional `leanprint-verso` package.
 PDF remains a tested output. The example's article layout and LuaLaTeX invocation
 are not requirements of LeanPrint, LiveVerso, or a future visual-paper plugin.
@@ -79,6 +82,11 @@ literal source untouched; code identifiers can break after dots and underscores.
 This is a small existing authoring convention, not a Markdown implementation.
 
 ## Aesthetic specification
+
+The article wrapper is a readable
+[LaTeX/Jinja template](../../packages/verso/LeanPrintVerso/Examples/Article.tex.jinja).
+Its [template guide](../../packages/verso/LeanPrintVerso/Examples/README.md)
+describes the slots, custom wrappers, and Jinja compatibility.
 
 The example CLI accepts a partial JSON specification with `--spec FILE.json`.
 The [bundled example](article-style.json) spells out the physical defaults:

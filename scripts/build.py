@@ -93,7 +93,9 @@ class Builder:
             raise RuntimeError(f'Import cycle at {module}')
         self.active.add(module)
         deps = [self.module(dep) for dep in imports(source)]
-        digest = hashlib.sha256(source.read_bytes() + Path(__file__).read_bytes() + '\n'.join(deps).encode() +
+        resources = b''.join((source.parent / name).read_bytes() for name in
+                            re.findall(r'include_str\s+"([^"\n]+)"', source.read_text()))
+        digest = hashlib.sha256(source.read_bytes() + resources + Path(__file__).read_bytes() + '\n'.join(deps).encode() +
                                 (ROOT / 'lean-toolchain').read_bytes()).hexdigest()
         output = BUILD / Path(*module.split('.')).with_suffix('.olean')
         stamp = output.with_suffix('.sha256')

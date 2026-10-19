@@ -1,0 +1,11 @@
+name = "leanprint-paper-examples"
+version = "0.1.0"
+defaultTargets = ["Papers"]
+
+[[require]]
+name = "leanprint-mathlib"
+path = "../../packages/mathlib"
+
+[[lean_lib]]
+name = "Papers"
+roots = ["CKN", "CoarseDeGiorgi"]
