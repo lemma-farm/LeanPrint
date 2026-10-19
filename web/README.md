@@ -101,6 +101,13 @@ The bundle starts with the installed KaTeX `LICENSE` text in a preserved JS
 banner. Distribute the complete generated file, including that banner, when
 embedding it through a native adapter. The builder fails if the matching
 installed license file is absent.
+Hosts that already publish the matching KaTeX fonts can pass an output filename
+and font directory as positional arguments, for example
+`node scripts/build_browser_runtime.mjs runtime.js -verso-data/katex/fonts/`.
+This keeps all 20 font faces using WOFF2 and omits embedded font bytes. The
+directory resolves against the page URL, including its deployment prefix;
+the host must serve the matching fonts with its static assets. The default
+bundle remains self-contained for standalone and offline use.
 An existing compatible installation can instead be selected with
 `ESBUILD_MODULE`, `KATEX_MODULE`, and `KATEX_CSS`; no dependency directory is
 copied. The native Verso `Interactive.withRuntimeAsset` opt-in helper accepts
@@ -152,3 +159,26 @@ their typed marker still reaches the host preview/activation callbacks.
 Single-declaration panels omit the redundant document H1 by default;
 `showDocumentTitle: true` retains it. Supported browsers share one constructed
 KaTeX stylesheet across panels, with a style-element fallback elsewhere.
+
+### Compact publication packets
+
+Publications can emit `PlannedDocument.presentationJson` from
+`LeanPrint.Core.Presentation`. It fully validates the canonical plan before
+producing a packet tagged `format: "leanprint-presentation"` and
+`presentationVersion: 1`. The canonical schema and evidence contract are unchanged.
+Keep the canonical plan and capture for verification; a display packet is not
+canonical evidence.
+
+The packet retains displayed formulas, typed reference fragments, source text,
+Lean signatures, context rows, structure fields, macros, glyphs and occurrence
+identities. It omits canonical declaration bodies and evidence trees, retaining
+small binding inventories for display reference checks. Canonical contract
+versions 3–6 are supported. `checkPresentation` validates this separate display
+contract; `checkPlan`/`decodePlan` continue to require the full canonical contract.
+`renderPlan`, `declarationsOf` and browser mounting accept either input and use
+the same renderer, escaping, KaTeX trust checks and navigation handling.
+
+`node scripts/check_presentation_parity.mjs` from the repository root checks the
+Lean producer against the TypeScript projection and compares rendered HTML and
+reference traces on contract fixtures. Pass a publication's `-verso-data`
+directory to check its captured canonical plans and report payload byte counts.

@@ -3,7 +3,13 @@
 export const READING_FLOW_CSS = `
 .logic-binders,.logic-body,.equation-parts,.math-with-fragments{overflow:visible}
 .logic-scope,.logic-assumption{overflow-x:auto}
+/* Joined quantifier headers share a line; later nested clauses retain their boundary. */
+.logic-scope .logic-scope,.logic-scope .logic-assumption,
+.logic-assumption .logic-scope,.logic-assumption .logic-assumption{border-left:1px solid #d6d6dc;padding-left:.55rem}
 .logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body>.logic-group{flex-basis:100%}
+.logic-scope.joined-scope>.logic-body>.logic-scope>.logic-body>.logic-scope{flex-basis:100%}
+:is(.logic-binders,.declaration-signature) .katex-base.leanprint-wrap{display:inline;white-space:normal}
+:is(.logic-binders,.declaration-signature) :is(.katex,.katex-html){white-space:normal}
 .math-with-fragments{vertical-align:baseline}
 .logic-scope.compact-body{display:block}
 .logic-scope.compact-body>.logic-binders,

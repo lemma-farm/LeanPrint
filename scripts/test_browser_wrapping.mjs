@@ -45,10 +45,47 @@ try {
       ]}
     }
   }}]);
+  const nestedScopes = fixturePlan([{id: 'NestedScopes', displayBody: {
+    kind: 'scope', label: 'For every', joinNextScope: true,
+    bindings: [{id: 'd', formula: {tex: 'd \\in \\mathbb N'}}], body: {
+      kind: 'scope', label: 'For every', bindings: [{id: 'g', formula: {tex: '\\gamma \\in [0,1)'}}], body: {
+        kind: 'scope', label: 'There exist', continuation: 'such that',
+        bindings: [{id: 'C', formula: {tex: 'C > 0'}}], body: {
+          kind: 'scope', label: 'If', bindings: [{id: 'H', formula: {tex: 'H(P)'}}], body: {
+            kind: 'scope', label: 'There exists', continuation: 'such that the following hold',
+            bindings: [{id: 'A', formula: {tex: 'A > 0'}}], body: {
+              kind: 'group', role: 'sequence', label: '', children: [
+                {kind: 'formula', expr: {tex: 'a \\leq A'}},
+                {kind: 'formula', expr: {tex: 'b \\leq A'}},
+              ]
+            }
+          }
+        }
+      }
+    }
+  }}]);
+  const assumptionTex = String.raw`P\text{ satisfies the standard}\allowbreak\text{ probabilistic assumptions}\allowbreak\text{ with }(\gamma;E,\Psi,K,S)`;
+  const assumption = fixturePlan([{id: 'StandingAssumptions',
+    signature: {tex: assumptionTex,
+      fragments: [{kind: 'reference', target: {id: '9', declaration: 'Example.assumptions'},
+        children: [{kind: 'text', tex: assumptionTex}]}]}, displayBody: {
+    kind: 'scope', label: 'If', assumptions: true,
+    bindings: [{id: 'law', formula: {tex: assumptionTex,
+      fragments: [{kind: 'reference', target: {id: '9', declaration: 'Example.assumptions'},
+        children: [{kind: 'text', tex: assumptionTex}]}]}}],
+    body: {kind: 'formula', expr: {tex: 'Q'}}
+  }}]);
+  const spaceTex = String.raw`w\in\operatorname{Homogenization.H10}(d,\allowbreak U)`;
+  const space = fixturePlan([{id: 'SobolevSpace', displayBody: {
+    kind: 'scope', label: 'There exists', bindings: [{id: 'w', formula: {tex: spaceTex,
+      fragments: [{kind: 'reference', target: {id: '10', declaration: 'Example.space'},
+        children: [{kind: 'text', tex: spaceTex}]}]}}],
+    body: {kind: 'formula', expr: {tex: 'Q'}}
+  }}]);
   browser = await chromium.launch({headless: true, executablePath: process.env.PLAYWRIGHT_EXECUTABLE,
     args: ['--no-sandbox']});
   const page = await browser.newPage();
-  for (const width of [700, 360]) {
+  for (const width of [700, 360, 320]) {
     await page.setViewportSize({width, height: 900});
     await page.setContent('<div id="mount"></div>');
     await page.addScriptTag({path: bundle});
@@ -100,6 +137,39 @@ try {
     assert.ok(compactResult.formulas.includes(weakDerivative));
     await page.setContent('<div id="mount"></div>');
     await page.addScriptTag({path: bundle});
+    const prose = await page.evaluate(plan => {
+      const activations = [];
+      const mounted = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan,
+        {onActivate: target => activations.push(target.declaration)});
+      const root = mounted.root, binder = root.querySelector('.logic-binders');
+      const notation = root.querySelector('.declaration-signature');
+      root.querySelector('[data-lean-ref="9"]').dispatchEvent(new MouseEvent('click', {bubbles: true}));
+      return {width: binder.clientWidth, contentWidth: binder.scrollWidth,
+        notationWidth: notation.clientWidth, notationContentWidth: notation.scrollWidth,
+        breaks: binder.querySelectorAll('wbr').length, activations,
+        formula: mounted.trace.find(event => event.kind === 'formula').tex};
+    }, assumption);
+    assert.ok(prose.contentWidth <= prose.width + 2, `Prose assumption clips at ${width}px: ${JSON.stringify(prose)}`);
+    assert.ok(prose.notationContentWidth <= prose.notationWidth + 2,
+      `Prose notation clips at ${width}px: ${JSON.stringify(prose)}`);
+    assert.ok(prose.breaks, 'Authored binder breaks survive semantic reference wrappers');
+    assert.equal(prose.formula, assumptionTex);
+    assert.deepEqual(prose.activations, ['Example.assumptions']);
+    await page.setContent('<div id="mount"></div>');
+    await page.addScriptTag({path: bundle});
+    const fenced = await page.evaluate(plan => {
+      const mounted = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan);
+      const binder = mounted.root.querySelector('.logic-binders');
+      return {width: binder.clientWidth, contentWidth: binder.scrollWidth,
+        breaks: binder.querySelectorAll('wbr').length,
+        formula: mounted.trace.find(event => event.kind === 'formula').tex};
+    }, space);
+    assert.ok(fenced.contentWidth <= fenced.width + 2,
+      `Explicit parenthesized break clips at ${width}px: ${JSON.stringify(fenced)}`);
+    assert.ok(fenced.breaks >= 2, 'Explicit breaks inside ordinary parentheses survive');
+    assert.equal(fenced.formula, spaceTex);
+    await page.setContent('<div id="mount"></div>');
+    await page.addScriptTag({path: bundle});
     const introduction = await page.evaluate(plan => {
       const mounted = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan);
       const root = mounted.root;
@@ -120,8 +190,28 @@ try {
     if (width === 700)
       assert.ok(Math.abs(introduction.headers[0] - introduction.headers[1]) < 2,
         'A short quantified introduction should share one header line');
+    await page.setContent('<div id="mount"></div>');
+    await page.addScriptTag({path: bundle});
+    const nesting = await page.evaluate(plan => {
+      const root = window.LeanPrintRuntime.mountLeanPrint(document.querySelector('#mount'), plan).root;
+      const scopes = [...root.querySelectorAll('.logic-scope')];
+      const rails = scopes.filter(scope => getComputedStyle(scope).display !== 'contents')
+        .map(scope => ({left: scope.getBoundingClientRect().left,
+          border: parseFloat(getComputedStyle(scope).borderLeftWidth)}));
+      return {pageWidth: document.documentElement.scrollWidth, viewport: innerWidth,
+        joined: getComputedStyle(scopes[1]).display, rails,
+        groupLeft: root.querySelector('.logic-group').getBoundingClientRect().left};
+    }, nestedScopes);
+    assert.ok(nesting.pageWidth <= nesting.viewport + 2);
+    assert.equal(nesting.joined, 'contents', 'joined quantifiers stay on one line');
+    assert.equal(nesting.rails.length, 4);
+    assert.ok(nesting.rails.every(rail => rail.border >= 1), 'each nested logical scope has a visible rail');
+    assert.ok(nesting.rails.every((rail, i) => i === 0 || rail.left > nesting.rails[i - 1].left),
+      'nested clauses step inward without losing their scope');
+    assert.ok(nesting.groupLeft > nesting.rails.at(-1).left,
+      'the condition list stays inside its introducing scope');
   }
-  console.log('Reference-aware wrapping, atomic fractions and navigation passed at 700px and 360px.');
+  console.log('Reference-aware wrapping, atomic fractions and navigation passed at 700px, 360px and 320px.');
 } finally {
   await browser?.close();
   fs.rmSync(scratch, {recursive: true, force: true});

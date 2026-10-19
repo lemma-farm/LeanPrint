@@ -30,6 +30,19 @@ test('KaTeX font embedding preserves CSS and fails on missing assets', () => {
   } finally { fs.rmSync(scratch, {recursive: true, force: true}); }
 });
 
+test('host fonts retain every face using only its WOFF2 URL', () => {
+  const cssPath = path.join(path.dirname(require.resolve('katex')), 'katex.min.css');
+  const source = fs.readFileSync(cssPath, 'utf8');
+  const css = readKatexCss(cssPath, '-verso-data/katex/fonts/');
+  assert.equal((css.match(/@font-face/g) || []).length, 20);
+  assert.equal((css.match(/@font-face/g) || []).length, (source.match(/@font-face/g) || []).length);
+  assert.equal((css.match(/url\("-verso-data\/katex\/fonts\/[^)]+\.woff2"\)/g) || []).length, 20);
+  assert.doesNotMatch(css, /\.woff[)'" ]|\.ttf|data:font/);
+  assert.match(css, /font-display:block/);
+  assert.equal(css.slice(css.lastIndexOf('@font-face')).replace(/^@font-face\{[^}]*\}/, ''),
+    source.slice(source.lastIndexOf('@font-face')).replace(/^@font-face\{[^}]*\}/, ''));
+});
+
 test('KaTeX omits only unsupported inner-environment positioning hints', () => {
   const cases = [
     String.raw`\begin{aligned}[t]&a=b\\&c=d\end{aligned}`,
