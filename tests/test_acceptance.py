@@ -3488,11 +3488,17 @@ def check_cli_contract() -> list[dict]:
             schema_result = issue("cli-schema", "pass", "Unknown schema rejected with diagnostic")
 
         hostile = "<img src=x onerror=alert(1)> & Ω"
-        source.write_text(json.dumps({"schema": 3, "contractVersion": 1,
-                                      "title": "fallback probe", "assets": {},
-                                      "blocks": [{"kind": "formula", "expr": {"tex": "",
-                                                  "leanFallback": hostile, "references": []}}],
-                                      "declarations": []}, ensure_ascii=False), encoding="utf-8")
+        fixture = {"schema": 3, "contractVersion": 1,
+                   "title": "fallback probe", "assets": {"htmlMacros": {}},
+                   "blocks": [{"kind": "formula", "expr": {"tex": "",
+                               "leanFallback": hostile, "references": []}}],
+                   "declarations": []}
+        canonical = subprocess.run(
+            ["node", "--input-type=module", "-e",
+             "import fs from 'node:fs'; import {completeFixturePlan} from './web/test_fixtures.ts'; "
+             "process.stdout.write(JSON.stringify(completeFixturePlan(JSON.parse(fs.readFileSync(0,'utf8')))));"],
+            cwd=ROOT, input=json.dumps(fixture, ensure_ascii=False), text=True, capture_output=True, check=True)
+        source.write_text(canonical.stdout, encoding="utf-8")
         good = subprocess.run([*command, str(source), "--format", "html", "--output", str(output)],
                               cwd=ROOT, env=env, text=True, capture_output=True)
         if good.returncode:

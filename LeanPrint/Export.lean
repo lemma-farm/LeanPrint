@@ -99,16 +99,18 @@ private def validatePresentationTeX (j : Json) : CoreM Unit := do
   if let some (key, value) := unresolvedPresentationSlot? j then
     throwError "Unresolved notation template in {key}: {value}"
 
-partial def texFragments : Tex → Array Core.MathFragment
-  | .text value => if value.isEmpty then #[] else #[.text value]
-  | .fallback source presentation => #[.fallback presentation source]
-  | .append left right => texFragments left ++ texFragments right
+private partial def appendTexFragments (acc : Array Core.MathFragment) : Tex → Array Core.MathFragment
+  | .text value => if value.isEmpty then acc else acc.push (.text value)
+  | .fallback source presentation => acc.push (.fallback presentation source)
+  | .append left right => appendTexFragments (appendTexFragments acc left) right
   | .reference target body =>
-    let children := texFragments body
-    match target.identity with
-    | .constant name => #[.reference { id := referenceId name, declaration := some name.toString, occurrence := some target.occurrence } children]
-    | .local id => #[.reference { id := referenceId id.name, bindingId := some id.name.toString, occurrence := some target.occurrence } children]
-    | .literal _ | .expression _ => #[.group children]
+    let children := appendTexFragments #[] body
+    acc.push <| match target.identity with
+    | .constant name => .reference { id := referenceId name, declaration := some name.toString, occurrence := some target.occurrence } children
+    | .local id => .reference { id := referenceId id.name, bindingId := some id.name.toString, occurrence := some target.occurrence } children
+    | .literal _ | .expression _ => .group children
+
+def texFragments (value : Tex) : Array Core.MathFragment := appendTexFragments #[] value
 
 def texFragmentsJson (value : Tex) : Json := toJson (texFragments value)
 
@@ -186,6 +188,15 @@ def generatedLeanSource (e : Expr) : LatexPrinterM String := do
   profilePrinterM "LeanPrint.leanSource" (← getOptions) do
     return (← withOptions (·.setBool `pp.proofs true) <| PrettyPrinter.ppExpr e).pretty
 
+private def renderedExpression (e : Expr) (j : Json) (tex : Tex) (size : Nat) : LatexPrinterM Json := do
+  let j := j.setObjVal! "tex" (str tex.plain)
+    |>.setObjVal! "fragments" (texFragmentsJson tex)
+    |>.setObjVal! "display" (toJson (decide (size > 1)))
+  if tex.hasFallback then
+    return j.setObjVal! "leanSource" (str (← generatedLeanSource e))
+      |>.setObjVal! "fallbackSources" (toJson tex.fallbackSources)
+  return j
+
 mutual
 partial def expression (e : Expr) (needsTex : Bool := true)
     (rootPresentation : Option LatexData := none) : LatexPrinterM Json := do
@@ -237,13 +248,7 @@ partial def expression (e : Expr) (needsTex : Bool := true)
               return result.setObjVal! "tex" (str "") |>.setObjVal! "display" (toJson false)
             let printed ← latexPP e
             let (printedTex, printedSize) := printed.render
-            let result := result.setObjVal! "tex" (str printedTex.plain)
-              |>.setObjVal! "fragments" (texFragmentsJson printedTex)
-              |>.setObjVal! "display" (toJson (decide (printedSize > 1)))
-            if printedTex.hasFallback then
-              return result.setObjVal! "leanSource" (str (← generatedLeanSource e))
-                |>.setObjVal! "fallbackSources" (toJson printedTex.fallbackSources)
-            return result
+            renderedExpression e result printedTex printedSize
     let mut j ← expressionCore e
     -- Keep free-variable identity even when compact mode omits ordinary
     -- application arguments. A renderer must never guess dependencies from TeX.
@@ -284,16 +289,9 @@ partial def expression (e : Expr) (needsTex : Bool := true)
       | some printed => withReference e printed
       | none => latexPP e
     let (printedTex, printedSize) := printed.render
-    j := j.setObjVal! "tex" (str printedTex.plain)
-      |>.setObjVal! "fragments" (texFragmentsJson printedTex)
-      |>.setObjVal! "display" (toJson (decide (printedSize > 1)))
     j := if (match e with | .mdata md _ => md.getBool `LeanPrint.explicitType false | _ => false) then
       j.setObjVal! "typedTex" (str printedTex.plain) else j
-    if printedTex.hasFallback then
-      let source ← generatedLeanSource e
-      j := j.setObjVal! "leanSource" (str source)
-        |>.setObjVal! "fallbackSources" (toJson printedTex.fallbackSources)
-    return j
+    renderedExpression e j printedTex printedSize
 
 partial def expressionCore (e : Expr) : LatexPrinterM Json := do
   profilePrinterM "LeanPrint.structure" (← getOptions) do

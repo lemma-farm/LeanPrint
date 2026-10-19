@@ -73,14 +73,20 @@ def run_web_corpus_gate() -> dict:
             "detail": result.stdout.strip()}
 
 
-def run_native_layout_gate() -> dict:
-    """Require real native execution of each frozen TeX/PDF layout port."""
-    name = "legacy-native-layout"
+NATIVE_SUITES = (
+    ("legacy-native-layout", "test_legacy_layout", "LegacyLayoutPorts", 25),
+    ("native-section-pagination", "test_native_pagination", "NativePaginationTests", 5),
+    ("native-alignment", "test_native_alignment", "NativeAlignmentTests", 1),
+    ("native-article-specification", "test_article_spec", "ArticleSpecificationTests", 3),
+)
+
+
+def run_native_gate(name: str, module: str, case: str, expected_count: int) -> dict:
+    """Require the complete suite through the production native renderer."""
     if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
         return {"gate": name, "status": "blocked",
-                "detail": "LEANPRINT_NATIVE_COMMAND is unset; Python oracle results are not native layout evidence"}
-    module = load("test_legacy_layout")
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.LegacyLayoutPorts)
+                "detail": "LEANPRINT_NATIVE_COMMAND is unset; native rendering was not checked"}
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(getattr(load(module), case))
     stream = io.StringIO()
     previous_oracle = os.environ.pop("LEANPRINT_LAYOUT_ORACLE", None)
     try:
@@ -89,58 +95,8 @@ def run_native_layout_gate() -> dict:
         if previous_oracle is not None:
             os.environ["LEANPRINT_LAYOUT_ORACLE"] = previous_oracle
     count = outcome.testsRun
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 25 else "fail"
+    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == expected_count else "fail"
     return {"gate": name, "status": status, "tests": count,
-            "failures": len(outcome.failures), "errors": len(outcome.errors),
-            "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
-
-
-def run_native_pagination_gate() -> dict:
-    """Require focused production section/page-boundary and running-head probes."""
-    name = "native-section-pagination"
-    if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
-        return {"gate": name, "status": "blocked",
-                "detail": "LEANPRINT_NATIVE_COMMAND is unset; native PDF pagination was not checked"}
-    module = load("test_native_pagination")
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.NativePaginationTests)
-    stream = io.StringIO()
-    outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
-    count = outcome.testsRun
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 5 else "fail"
-    return {"gate": name, "status": status, "tests": count,
-            "failures": len(outcome.failures), "errors": len(outcome.errors),
-            "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
-
-
-def run_native_alignment_gate() -> dict:
-    """Keep LaTeX positioning in the canonical native/PDF path."""
-    name = "native-alignment"
-    if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
-        return {"gate": name, "status": "blocked",
-                "detail": "LEANPRINT_NATIVE_COMMAND is unset; native alignment was not checked"}
-    module = load("test_native_alignment")
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.NativeAlignmentTests)
-    stream = io.StringIO()
-    outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
-    count = outcome.testsRun
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and count == 1 else "fail"
-    return {"gate": name, "status": status, "tests": count,
-            "failures": len(outcome.failures), "errors": len(outcome.errors),
-            "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
-
-
-def run_article_specification_gate() -> dict:
-    """Check shared editorial policy and physical settings through the CLI."""
-    name = "native-article-specification"
-    if not os.environ.get("LEANPRINT_NATIVE_COMMAND"):
-        return {"gate": name, "status": "blocked",
-                "detail": "LEANPRINT_NATIVE_COMMAND is unset; article settings were not checked"}
-    module = load("test_article_spec")
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.ArticleSpecificationTests)
-    stream = io.StringIO()
-    outcome = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)
-    status = "blocked" if outcome.skipped else "pass" if outcome.wasSuccessful() and outcome.testsRun == 3 else "fail"
-    return {"gate": name, "status": status, "tests": outcome.testsRun,
             "failures": len(outcome.failures), "errors": len(outcome.errors),
             "skipped": len(outcome.skipped), "detail": stream.getvalue().strip()}
 
@@ -436,10 +392,7 @@ def main() -> int:
     checks = run_unit_gates(include_install=args.full)
     if args.full:
         checks.append(run_web_corpus_gate())
-        checks.append(run_native_layout_gate())
-        checks.append(run_native_pagination_gate())
-        checks.append(run_native_alignment_gate())
-        checks.append(run_article_specification_gate())
+        checks.extend(run_native_gate(*suite) for suite in NATIVE_SUITES)
         acceptance = load("test_acceptance")
         checks.extend(acceptance.check_generated(args.output_root))
         checks.extend(acceptance.check_cli_contract())

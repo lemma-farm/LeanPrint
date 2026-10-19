@@ -1,13 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {katexRenderer} from './katex.ts';
+import {readKatexCss} from './katex-notice.ts';
 import {renderPlan} from './render.ts';
 import {completeFixturePlan} from './test_fixtures.ts';
 
 const require = createRequire(import.meta.url);
 const katex = require(process.env.KATEX_MODULE || 'katex');
 const render = katexRenderer(katex);
+
+test('KaTeX font embedding preserves CSS and fails on missing assets', () => {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'leanprint-katex-css-'));
+  try {
+    fs.mkdirSync(path.join(scratch, 'fonts'));
+    for (const extension of ['woff2', 'woff', 'ttf'])
+      fs.writeFileSync(path.join(scratch, `fonts/test.${extension}`), Buffer.from([0, 1, 2]));
+    const cssPath = path.join(scratch, 'katex.min.css');
+    fs.writeFileSync(cssPath, `a{src:url(fonts/test.woff2)}\nb{src:url('fonts/test.woff')}\nc{src:url("fonts/test.ttf")}\nd{src:url(https://example.com/font.woff2)}`);
+    assert.equal(readKatexCss(cssPath), 'a{src:url(data:font/woff2;base64,AAEC)}\nb{src:url(data:font/woff;base64,AAEC)}\nc{src:url(data:font/ttf;base64,AAEC)}\nd{src:url(https://example.com/font.woff2)}');
+    fs.unlinkSync(path.join(scratch, 'fonts/test.woff2'));
+    assert.throws(() => readKatexCss(cssPath), /ENOENT/);
+    fs.writeFileSync(cssPath, 'a{src:url(fonts/unresolved file.woff2)}');
+    assert.equal(readKatexCss(cssPath), 'a{src:url(fonts/unresolved file.woff2)}');
+    assert.throws(() => readKatexCss(path.join(scratch, 'missing.css')), /ENOENT/);
+  } finally { fs.rmSync(scratch, {recursive: true, force: true}); }
+});
 
 test('KaTeX omits only unsupported inner-environment positioning hints', () => {
   const cases = [

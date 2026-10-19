@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {decodePlan, PlanContractError} from './contract.ts';
-import {declarationsOf, resolvedDeclarationIntroduction, resolvedFieldPresentation} from './plan.ts';
+import {checkPlan, declarationsOf, resolvedDeclarationIntroduction, resolvedFieldPresentation} from './plan.ts';
 import {fixturePlan, fixtureFormula} from './test_fixtures.ts';
 import {renderPlan} from './render.ts';
 import {mutateContractFixture} from './test_contract_fixtures.ts';
@@ -30,6 +30,22 @@ test('validation is not cached by mutable object identity', () => {
   const value = structuredClone(base); decodePlan(value);
   delete value.blocks[0].value.contextRows;
   assert.throws(() => decodePlan(value), /contextRows/);
+});
+
+test('checked indexes retain attachment order and references without caching input', () => {
+  const value = read('valid-v5-attached.json');
+  const block = value.blocks[0];
+  const expected = [block.owner, block.attachments[0].declaration];
+  const first = checkPlan(value);
+  assert.equal(first.plan, value);
+  first.declarations.forEach((declaration, i) => assert.equal(declaration, expected[i]));
+  assert.equal(first.declarations.length, expected.length);
+  first.declarations.reverse();
+  const next = checkPlan(value);
+  assert.notEqual(next.declarations, first.declarations);
+  next.declarations.forEach((declaration, i) => assert.equal(declaration, expected[i]));
+  delete block.owner.contextRows;
+  assert.throws(() => checkPlan(value), /contextRows/);
 });
 
 test('rendering checks its boundary exactly once', () => {

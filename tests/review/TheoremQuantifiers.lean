@@ -68,12 +68,25 @@ run_elab do
     throwError "Witness order or identities changed"
   unless witnesses.all (fun b => b.tex.contains "<" || b.tex.contains ">") do
     throwError "Both positivity constraints must be attached to their witnesses: {witnesses.map (·.tex)}"
-  if join then throwError "Existential and universal scopes must remain distinct"
-  let .scope _ false _ _ _ _ _ := after
+  unless join do throwError "Short existential and universal introductions should flow together"
+  let .scope _ false universals _ conclusion _ _ := after
     | throwError "The universal body must remain after the existential witnesses"
+  unless universals.size == 1 do throwError "The universal binder changed"
+  let cId := witnesses[0]!.id
+  let kId := witnesses[1]!.id
+  let xId := universals[0]!.id
+  unless !cId.isEmpty && !kId.isEmpty && !xId.isEmpty &&
+      cId != kId && cId != xId && kId != xId do
+    throwError "Witness and universal binder identities changed"
+  let .formula equation := conclusion
+    | throwError "The universal conclusion was changed"
+  unless equation.references.contains cId && equation.references.contains kId &&
+      equation.references.contains xId do
+    throwError "The conclusion lost a quantified binder reference"
   let barrier ← compileDeclaration { name := ``positiveThenUnrelated, occurrenceId := "barrier" }
-  let .scope _ false bs _ _ _ _ := barrier.declaration.body
+  let .scope _ false bs _ _ _ barrierJoin := barrier.declaration.body
     | throwError "Missing existential scope"
+  if barrierJoin then throwError "A conjunction boundary became a quantifier join"
   -- The intervening product identity is not a restriction on one witness.
   -- Keep it and the later positivity in the body instead of crossing that claim.
   unless (allTex barrier.declaration.body).contains "1" do
@@ -90,8 +103,10 @@ run_elab do
   let member ← compileDeclaration { name := ``positiveMember, occurrenceId := "positive-member" }
   let .scope _ false memberBindings _ _ _ _ := member.declaration.body
     | throwError "Missing positive membership scope"
-  unless memberBindings[0]!.tex.contains "<" && memberBindings[0]!.tex.contains "\\in" do
-    throwError "Membership erased an earlier positivity restriction"
+  unless memberBindings.size == 1 &&
+      memberBindings[0]!.tex.contains "\\mathbb R_{>0}" &&
+      memberBindings[0]!.tex.contains "C \\in [0,1]" do
+    throwError "Positive-real domain or interval membership disappeared: binder={memberBindings.map (·.tex)}"
   let functions ← compileDeclaration { name := ``positiveFunctions, occurrenceId := "functions" }
   let .scope _ false functionBindings _ functionBody _ _ := functions.declaration.body
     | throwError "Missing positive function witnesses"

@@ -17,9 +17,6 @@ private def indexedUnion (family : Expr) : LatexPrinterM LatexData := do
     let body ← latexPP (lam.bindingBody!.instantiate1 i)
     return rowTex tex!"\\bigcup_\{{← textOf i}\\in {← textOf lam.bindingDomain!}} {body.toAtom.render.1}"
 
-private def reconstructibleInstance (arg : Expr) : MetaM Bool :=
-  ambientPresentationInstance arg
-
 @[latex_pp_app any] def analysisRelationsApp : LatexAppPrinter := fun f raw ks => do
   let .const name _ := f | failure
   if (← lookup name).isSome then failure
@@ -30,7 +27,7 @@ private def reconstructibleInstance (arg : Expr) : MetaM Bool :=
     -- silently replaced by the ambient spaces' usual norms.
     for arg in raw, kind in ks do
       if kind.bInfo.isInstImplicit && !(← isProof arg) then
-        guard (← reconstructibleInstance arg)
+        guard (← ambientPresentationInstance arg)
     return (← latexPP g).protectRight 50 ++ LatexData.nonAssocOp " = " 50 ++
       applied ((atom "O").sub (← latexPP l)) (← latexPP h)
   | ``Set.image, #[g, s] =>
@@ -66,7 +63,7 @@ private def reconstructibleInstance (arg : Expr) : MetaM Bool :=
     -- Uniformity on the whole actual domain, not merely on compact subsets.
     for arg in raw, kind in ks do
       if kind.bInfo.isInstImplicit && !(← isProof arg) then
-        guard (← reconstructibleInstance arg)
+        guard (← ambientPresentationInstance arg)
     let functionType ← whnf (← inferType g)
     let .forallE _ domain _ _ := functionType | failure
     return rowTex tex!"{(← latexPP family).toAtom.render.1}\\longrightarrow {(← latexPP g).toAtom.render.1}\\text\{ uniformly on }{← textOf domain}\\text\{ along }{← textOf p}"

@@ -64,9 +64,6 @@ open LeanPrint.Core
 private abbrev VBlock (g : _root_.Verso.Doc.Genre) := _root_.Verso.Doc.Block g
 private abbrev VInline (g : _root_.Verso.Doc.Genre) := _root_.Verso.Doc.Inline g
 
-private def textBlock {g : _root_.Verso.Doc.Genre} (s : String) : VBlock g :=
-  .para #[.text s]
-
 private def bindingBlock {g : _root_.Verso.Doc.Genre}
     (mkInline : Formula → VInline g) (b : PlannedBinding) : VBlock g :=
   .para #[mkInline b.formula]
@@ -79,44 +76,44 @@ partial def logicalBlocksWith {g : _root_.Verso.Doc.Genre}
   | .formula f => #[mkBlock f]
   | .scope label _ bindings continuation body _ _ =>
       let suffix := match body with | .group .sequence .. => ":" | _ => ""
-      (if label.isEmpty then #[] else #[textBlock label]) ++
+      (if label.isEmpty then #[] else #[paragraph label]) ++
       bindings.map (bindingBlock mkInline) ++
-      (if continuation.isEmpty then #[] else #[textBlock (continuation ++ suffix)]) ++
+      (if continuation.isEmpty then #[] else #[paragraph (continuation ++ suffix)]) ++
       logicalBlocksWith mkInline mkBlock body
   | .assumption label _bindings premises continuation body =>
-      (if label.isEmpty then #[] else #[textBlock label]) ++
+      (if label.isEmpty then #[] else #[paragraph label]) ++
       premises.flatMap (logicalBlocksWith mkInline mkBlock) ++
-      (if continuation.isEmpty then #[] else #[textBlock continuation]) ++
+      (if continuation.isEmpty then #[] else #[paragraph continuation]) ++
       logicalBlocksWith mkInline mkBlock body
   | .letBindings label bindings body =>
-      (if label.isEmpty then #[] else #[textBlock label]) ++
+      (if label.isEmpty then #[] else #[paragraph label]) ++
       bindings.map (bindingBlock mkInline) ++
       logicalBlocksWith mkInline mkBlock body
   | .group .sequence label children =>
-      (if label.isEmpty then #[] else #[textBlock label]) ++
+      (if label.isEmpty then #[] else #[paragraph label]) ++
       children.flatMap (logicalBlocksWith mkInline mkBlock)
   | .group .alternatives label children =>
-      #[textBlock (if label.isEmpty then "Alternatives" else label),
+      #[paragraph (if label.isEmpty then "Alternatives" else label),
         .ol 1 (children.map fun child =>
           Lean.Doc.ListItem.mk (logicalBlocksWith mkInline mkBlock child))]
   | .group .equivalence label children =>
-      #[textBlock (if label.isEmpty then "Equivalent statements" else label)] ++
+      #[paragraph (if label.isEmpty then "Equivalent statements" else label)] ++
       ((children.mapIdx fun i child =>
-        (if i == 0 then #[] else #[textBlock "⇔"]) ++
+        (if i == 0 then #[] else #[paragraph "⇔"]) ++
         logicalBlocksWith mkInline mkBlock child).foldl (· ++ ·) #[])
 
 private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
     (mkInline : Formula → VInline g) (mkBlock : Formula → VBlock g)
     (d : PlannedDeclaration) : Array (VBlock g) := Id.run do
   let mut out : Array (VBlock g) := #[]
-  if !d.original.doc.isEmpty then out := out.push (textBlock d.original.doc)
+  if !d.original.doc.isEmpty then out := out.push (paragraph d.original.doc)
   if let some signature := d.introduction.signature then
     out := out.push (mkBlock signature)
   for row in d.contextRows do
-    if !row.label.isEmpty then out := out.push (textBlock row.label)
+    if !row.label.isEmpty then out := out.push (paragraph row.label)
     out := out ++ row.bindings.map (bindingBlock mkInline)
   if let some lead := d.introduction.lead then out := out.push (mkBlock lead)
-  if !d.introduction.label.isEmpty then out := out.push (textBlock d.introduction.label)
+  if !d.introduction.label.isEmpty then out := out.push (paragraph d.introduction.label)
   if d.original.kind != .structure then
     out := out ++ logicalBlocksWith mkInline mkBlock d.displayBody
   let fieldBlocks (field : PlannedField) : Array (VBlock g) :=
@@ -124,7 +121,7 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
     let description := field.presentation.description
     let introduction := if caption.isEmpty then description else
       caption ++ (if description.isEmpty then "" else ": " ++ description)
-    (if introduction.isEmpty then #[] else #[textBlock introduction]) ++
+    (if introduction.isEmpty then #[] else #[paragraph introduction]) ++
       logicalBlocksWith mkInline mkBlock field.body
   for parent in d.parents do
     out := out.push (.para (#[.text "Extends ", mkInline parent.original.type] ++
@@ -135,7 +132,7 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
       | some components => #[.text " with old fields ", mkInline components]
       | none => #[]))
     out := out ++ parent.fields.flatMap fieldBlocks
-  if !d.fieldsLabel.isEmpty then out := out.push (textBlock d.fieldsLabel)
+  if !d.fieldsLabel.isEmpty then out := out.push (paragraph d.fieldsLabel)
   out := out ++ d.fields.flatMap fieldBlocks
   return out
 
@@ -191,7 +188,7 @@ private partial def partWith {g : _root_.Verso.Doc.Genre}
     | .editorialGroup _ heading note children =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
       content := content.push (.para #[.bold #[.text heading]])
-      if !note.isEmpty then content := content.push (textBlock note)
+      if !note.isEmpty then content := content.push (paragraph note)
       for child in children do
         let .declaration decl := child
           | throw "Editorial groups contain declarations only"
@@ -204,7 +201,7 @@ private partial def partWith {g : _root_.Verso.Doc.Genre}
       content := content ++ attachedDeclarationBlocksWith mkInline mkBlock owner attachments
     | .paragraph s =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
-      content := content.push (textBlock s)
+      content := content.push (paragraph s)
     | .formula f =>
       if sawSubpart then throw s!"Content after a section in '{title}' cannot retain order in Verso Part"
       content := content.push (mkBlock f)
@@ -240,11 +237,11 @@ private partial def flatBlocksWith {g : _root_.Verso.Doc.Genre}
         #[.para #[.bold #[.text title]]] ++ flatBlocksWith mkInline mkBlock children
     | .editorialGroup _ title note children =>
         #[.para #[.bold #[.text title]]] ++
-          (if note.isEmpty then #[] else #[textBlock note]) ++
+          (if note.isEmpty then #[] else #[paragraph note]) ++
           flatBlocksWith mkInline mkBlock children
     | .declaration d => declarationBlocksWith mkInline mkBlock d
     | .attachedDeclarations owner attachments => attachedDeclarationBlocksWith mkInline mkBlock owner attachments
-    | .paragraph s => #[textBlock s]
+    | .paragraph s => #[paragraph s]
     | .formula f => #[mkBlock f]
     | .literal source => #[.para #[.code source.text]]
     | .inclusion _ children => flatBlocksWith mkInline mkBlock children

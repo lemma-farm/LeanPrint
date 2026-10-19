@@ -21,7 +21,7 @@ LiveVerso owns the editor's persistent Lean sessions and incremental updates. A 
 | `packages/slides` | Optional Verso Slides adapter |
 | `packages/proofwidgets` | Optional expression presenter |
 | `web` | Strict plan decoder, pure renderer and optional per-occurrence browser mounts; reference live adapters |
-| `python`, `experiments`, `tests`, `scripts` | Reference implementations, feasibility probes and validation |
+| `python`, `tests`, `scripts`, `benchmarks` | Reference implementations, regression checks and measurements |
 
 Supported behavior is established per adapter and test; a generic genre projection is not a claim that every host feature is implemented. See [extension APIs](docs/EXTENDING.md) and [architecture decisions](docs/decisions/0001-shared-semantics-external-adapters.md).
 
@@ -35,7 +35,7 @@ Install the toolchain in `lean-toolchain`, then build the independent Lean packa
 lake build
 ```
 
-Mathematical profiles and host adapters have separate Lake packages. The [installation guide](docs/INSTALL.md) describes dependencies and distinguishes the interim reference CLI from the native Verso production route. The browser uses KaTeX; PDF generation requires LuaLaTeX and the fonts/packages listed in the guide. Python and Playwright are validation dependencies.
+Mathematical profiles and host adapters have separate Lake packages. The [installation guide](docs/INSTALL.md) describes dependencies, the native Verso command and optional reference tooling. The browser uses KaTeX; PDF generation requires LuaLaTeX and the fonts/packages listed in the guide. Python and Playwright are validation dependencies.
 
 To build a PDF from a Lean file:
 
@@ -60,7 +60,7 @@ mkdir -p ~/.local/bin
 cp .lake/build/bin/leanprint ~/.local/bin/leanprint
 ```
 
-Native PDF provides declaration anchors; term-level navigation is currently available through browser/Manual host bindings. Full upstream Blueprint and an incremental editor UI are outside the tested capabilities. The large Navier benchmark currently produces a 293.5 MB plan; see the measured performance before treating full-document regeneration as interactive.
+Native PDF provides declaration anchors; term-level navigation is currently available through browser/Manual host bindings. Full upstream Blueprint and an incremental editor UI are outside the tested capabilities. The recorded Navier publication baseline produced a 293.5 MB plan; see the measured performance before treating full-document regeneration as interactive.
 
 From the repository root, the migration harness can reuse already-built dependencies without changing their source projects:
 

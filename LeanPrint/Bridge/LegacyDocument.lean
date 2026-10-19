@@ -16,14 +16,10 @@ private def obj := Json.mkObj
 private def fragmentText (value : String) : Json :=
   obj [("kind", toJson "text"), ("tex", toJson value)]
 private def fragmentsOrText (j : Json) (fragmentKey textKey : String) : Array Json :=
-  match field j fragmentKey with
-  | .arr values =>
-    if values.isEmpty then
-      let value := text j textKey
-      if value.isEmpty then #[] else #[fragmentText value]
-    else values
-  | _ => let value := text j textKey
-    if value.isEmpty then #[] else #[fragmentText value]
+  let values := array (field j fragmentKey)
+  if !values.isEmpty then values else
+  let value := text j textKey
+  if value.isEmpty then #[] else #[fragmentText value]
 private def binding (j : Json) :=
   if (text j "bindingTex").isEmpty then text j "nameTex" ++ " : " ++ text (field j "type") "tex"
   else text j "bindingTex"

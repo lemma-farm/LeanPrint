@@ -1,6 +1,62 @@
 # Validation results
 
-## Current checkpoint (2026-10-19, `3085c77`)
+## Cleanup follow-up (2026-10-19)
+
+The cleanup removes 138 net implementation lines by reusing existing helpers,
+sharing native validation runners and KaTeX asset loading, retaining the
+declaration index already collected during validation, and accumulating TeX
+fragments without repeated array concatenation. Public entry points, dependency
+versions, supported contracts and mathematical presentation rules are unchanged.
+
+The complete historical corpus passes 50 checks with zero failures or blocks:
+20 original Lean fixtures pass unchanged and 15 have exact-diagnostic,
+source-pinned passing companions. This includes 53 Python behavior checks and
+30 physical native layout/pagination checks. Compiler fingerprints match before
+and after execution (`output/cleanup-audit/corpus-full.json`). Browser evidence
+records 169 passing Node tests, 70 Chromium mount checks, narrow/wide wrapping,
+packed-package typing, and byte-identical CKN/CDG HTML, traces and embedded fonts
+(`output/cleanup-browser/review.json`). All nine portable legacy web checks also
+pass; their synthetic packets were repaired to satisfy the existing strict
+contract, without weakening production validation or the original assertions.
+
+Replaying ten saved plans gives byte-identical native TeX and traces against the
+pre-cleanup renderer. Two examples had older saved preambles; an additional
+comparison with the preserved `3085c77` executable establishes exact equality
+for those examples too (`output/cleanup-audit/saved-plan-replay.json` and
+`old-binary-replay.json`). Seven CLI error/help cases retain exact output and
+exit status. Independent review found no remaining correctness issue.
+
+All ten documents also regenerate from source through strict native PDF and
+HTML. Navier's first process was terminated after export and planning; the
+resumed renderer reproduced the exact fresh plan hash before producing both
+outputs. The staged `targets-*.json` reports record this recovery explicitly.
+All 135 generated-document checks and the exact Navier theorem-type kernel
+certificate pass. Seven historical whole-wire comparisons remain diagnostic
+schema-change exclusions, not missing required checks.
+
+All 51 compiler/profile/review fixtures pass. Two obsolete review assertions
+were repaired to check the responsible planning stage and the exact positive
+real domain while retaining ordered conditions and binder references. Nine
+additional native alignment, article, logical-flow and embedding checks pass.
+The optional native executables rebuild successfully; the new binary passes
+106 native/browser contract cases. Manual, Blog, literate, interactive, Slides,
+ProofWidgets and actual unsaved-buffer Lean compilation checks pass. Both CLI
+security gates pass after repairing their malformed synthetic input; the HTML
+escaping assertion is unchanged. The consolidated evidence and resolved harness
+failures are recorded in `output/cleanup-audit/final-validation.json`.
+
+The checked working tree also contains separate planner and browser wrapping
+work in `LeanPrint/Core/Plan.lean`, `tests/Core.lean`, `web/reading-flow.ts`,
+`web/mount.ts`, and `scripts/test_browser_wrapping.mjs`. These edits are preserved
+and excluded from the cleanup commit; the reports distinguish browser checks
+before and after the concurrent wrapping changes. The combined checkout again
+passes all 169 Node tests, 70 Chromium mount checks, and wrapping at
+700/360/320 px, with all 46 browser input hashes stable during execution
+(`output/cleanup-browser/combined-checkout/review.json`). Evidence is local under
+`output/cleanup-audit/` and `output/cleanup-browser/`. This does not certify a
+fresh dependency download or the complete LiveVerso editor application.
+
+## Rendering checkpoint (2026-10-19, `3085c77`)
 
 Evidence paths below refer to local, regenerable artifacts in the gitignored
 `output/` directory.

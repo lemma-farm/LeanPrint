@@ -466,9 +466,16 @@ function checkCoverage(plan: Value, declarations: Value[]): void {
   }
   for (const f of fallback) require(plan.diagnostics.entries.some((d: Value) => d.code === 'presentation.fallback' && d.occurrenceKey === f.occurrenceKey), '$/diagnostics', 'fallback occurrence lacks diagnostic');
 }
-/** Validate in place, retaining object references. Call at each untrusted ingress;
- * no mutation-sensitive identity cache or implicit freezing is used. */
-export function decodePlan(value: unknown): RenderPlan {
+/** Internal operation-local result, not an immutable cache or trust token.
+ * Consume synchronously within the operation that called checkPlan. Public
+ * entry points always check their own input, including previously seen objects.
+ */
+export interface CheckedPlan {
+  plan: RenderPlan;
+  declarations: PlannedDeclaration[];
+}
+
+export function checkPlan(value: unknown): CheckedPlan {
   const plan = value as Value;
   object(plan, '$');
   require(plan.schema === 3, '$/schema', 'Expected LeanPrint plan schema 3');
@@ -483,7 +490,7 @@ export function decodePlan(value: unknown): RenderPlan {
   for (const [name, value] of Object.entries(plan.assets.glyphs))
     require(Array.from(name).length === 1 && typeof value === 'string',
       `$/assets/glyphs/${name}`, 'A mathematical glyph must map one character to TeX');
-  const declarations: Value[] = [];
+  const declarations: PlannedDeclaration[] = [];
   const visit = (blocks: Value[], p: string): void => blocks.forEach((b, i) => {
     const path = `${p}/${i}`;
     if (b.kind === 'declaration') {checkDeclaration(b.value, `${path}/value`, plan.contractVersion); declarations.push(b.value);}
@@ -512,6 +519,9 @@ export function decodePlan(value: unknown): RenderPlan {
   visit(plan.blocks, '$/blocks');
   if (plan.contractVersion === 1) require(sameJson(plan.declarations, declarations), '$/declarations', 'flat declaration index contradicts ordered blocks');
   checkCoverage(plan, declarations);
-  return plan as RenderPlan;
+  return {plan: plan as RenderPlan, declarations};
 }
+/** Validate in place, retaining object references. Call at each untrusted ingress;
+ * no mutation-sensitive identity cache or implicit freezing is used. */
+export function decodePlan(value: unknown): RenderPlan { return checkPlan(value).plan; }
 export function validatePlan(value: unknown): asserts value is RenderPlan { decodePlan(value); }

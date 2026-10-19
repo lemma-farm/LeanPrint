@@ -5,8 +5,6 @@ list of typeclasses. The original telescope remains in the semantic export. -/
 open Lean Meta LeanTeX
 namespace LeanPrint.SpaceHierarchy
 
-private def textOf (e : Expr) : LatexPrinterM Tex := return (← latexPP e).render.1
-
 /-- Indefinite articles for the controlled mathematical noun phrases below.
 Scalar adjectives such as “real” and “complex” belong to the whole phrase. -/
 private def indefinitePhrase (phrase : String) : String :=

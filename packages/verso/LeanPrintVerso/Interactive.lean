@@ -12,9 +12,6 @@ namespace LeanPrintVerso.Interactive
 
 open LeanPrint.Core
 
-private def singletonPlan (d : PlannedDeclaration) (assets : Assets) : PlannedDocument :=
-  PlannedDocument.ofBlocks d.original.title #[.declaration d] assets
-
 block_extension Block.panel (plan : PlannedDocument) (instanceKey : String) where
   data := Json.mkObj [("plan", toJson plan), ("instanceKey", toJson instanceKey)]
   traverse _ _ _ := pure none
@@ -37,7 +34,7 @@ the host supplies its own callbacks to `mountLeanPrint` for this container. -/
 def declaration (d : PlannedDeclaration) (instanceKey : String)
     (assets : Assets := {}) : Doc.Block Genre.Manual :=
   let embedded := LeanPrintVerso.Manual.embedDeclaration d
-  .other (Block.panel (singletonPlan d assets) instanceKey) embedded.blocks
+  .other (Block.panel (PlannedDocument.ofBlocks d.original.title #[.declaration d] assets) instanceKey) embedded.blocks
 
 /-- Register the browser runtime IIFE only for documents that opt in. The
 caller supplies the build artifact; this Lean package has no JS build dep. -/

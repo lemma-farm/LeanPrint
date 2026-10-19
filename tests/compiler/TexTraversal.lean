@@ -1,4 +1,4 @@
-import LeanTeX.Defs
+import LeanPrint.Export
 
 open Lean LeanTeX
 
@@ -23,6 +23,17 @@ private def check (label : String) (tree : Tex) (text : String)
   unless tree.fallbackSources == sources do
     throw <| IO.userError s!"{label}: source occurrences lost or reordered"
 
+private def checkFragments (label : String) (tree : Tex)
+    (expected : Array LeanPrint.Core.MathFragment) : IO Unit := do
+  unless toJson (LeanPrint.texFragments tree) == toJson expected do
+    throw <| IO.userError s!"{label}: fragment identity, boundaries or order changed"
+
+private def expectedLeaf (i : Nat) : LeanPrint.Core.MathFragment :=
+  .reference {id := referenceId `Traversal.δ, declaration := some "Traversal.δ", occurrence := some (2 * i)}
+    #[.text s!"λ_{i}=",
+      .reference {id := referenceId `Traversal.δ, declaration := some "Traversal.δ", occurrence := some (2 * i + 1)}
+        #[.fallback s!"⟨𝕂,{i}⟩;" s!"source {i % 7}"]]
+
 def checks : IO Unit := do
   -- The terminal projection must use presentation, not source, and retain
   -- duplicate/empty fallback evidence across nested reference boundaries.
@@ -32,6 +43,20 @@ def checks : IO Unit := do
     "αβγ" #["", "same", "same"]
   check "no fallback" (reference 0 (.append (.text "") (.text "∀ ε > 0")))
     "∀ ε > 0" #[]
+  let localId : FVarId := ⟨`actualBinder⟩
+  let localTarget : LeanPrint.Core.NavigationTarget := {
+    id := referenceId localId.name, bindingId := some "actualBinder", occurrence := some 7 }
+  checkFragments "nested ownership boundaries"
+    (reference 0 (.append (.text "")
+      (.append (.reference {identity := .literal (mkNatLit 1), occurrence := 1} (.text "1"))
+        (.reference {identity := .expression (mkConst ``Nat), occurrence := 2}
+          (.append (.reference {identity := .local localId, occurrence := 7} (.fallback "same" "x"))
+            (.append (.fallback "same" "x") (.fallback "" "")))))))
+    #[.reference {id := referenceId `Traversal.δ, declaration := some "Traversal.δ", occurrence := some 0}
+      #[.group #[.text "1"], .group #[.reference localTarget #[.fallback "x" "same"],
+        .fallback "x" "same", .fallback "" ""]]]
+  checkFragments "empty reference retained" (reference 3 (.text ""))
+    #[.reference {id := referenceId `Traversal.δ, declaration := some "Traversal.δ", occurrence := some 3} #[]]
   -- Expected text/evidence are specified from the sequence, independently of
   -- each tree's association and of the traversal under test.
   let count := 8192
@@ -43,6 +68,12 @@ def checks : IO Unit := do
   check "right spine" (indices.foldr (fun i tree => .append (leaf i) tree) (.text ""))
     expected sources
   check "balanced" (balanced 13 0) expected sources
+  let fragments := (indices.map expectedLeaf).toArray
+  checkFragments "left-spine fragments"
+    (indices.foldl (fun tree i => .append tree (leaf i)) (.text "")) fragments
+  checkFragments "right-spine fragments"
+    (indices.foldr (fun i tree => .append (leaf i) tree) (.text "")) fragments
+  checkFragments "balanced fragments" (balanced 13 0) fragments
 
 end TexTraversal
 

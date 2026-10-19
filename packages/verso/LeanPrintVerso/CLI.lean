@@ -47,23 +47,18 @@ private def parseArgs : List String → Except String Args
   | "render" :: input :: rest => parseFlags input rest none none none false none
   | _ => .error usage
 
-private def liftResult (result : Except String α) : IO α :=
-  match result with
-  | .ok value => pure value
-  | .error message => throw <| IO.userError message
-
 private def loadPlan (input : System.FilePath) (policy : Option Policy) : IO PlannedDocument := do
-  let json ← liftResult <| Json.parse (← IO.FS.readFile input)
-  let schema ← liftResult <| json.getObjValAs? Nat "schema"
+  let json ← IO.ofExcept <| Json.parse (← IO.FS.readFile input)
+  let schema ← IO.ofExcept <| json.getObjValAs? Nat "schema"
   if schema == 3 then
     if policy.isSome then
       throw <| IO.userError "Presentation settings require source JSON; an existing plan already contains its editorial decisions. Use only body/article settings, or recompile with the desired presentation policy."
-    liftResult <| decodePlan json
+    IO.ofExcept <| decodePlan json
   else if schema == 2 || schema == 1 then
-    let document ← liftResult <| LeanPrint.Bridge.Legacy.anyDocument json
-    liftResult <| validate document
+    let document ← IO.ofExcept <| LeanPrint.Bridge.Legacy.anyDocument json
+    IO.ofExcept <| validate document
     let planned := plan document (policy.getD {})
-    liftResult <| validatePlannedDocument planned
+    IO.ofExcept <| validatePlannedDocument planned
     pure planned
   else throw <| IO.userError s!"Unsupported LeanPrint schema: {schema}"
 
@@ -98,10 +93,10 @@ def run (args : Args) : IO Unit := do
     | none => pure ({} : LeanPrintVerso.Examples.Specification)
     | some path => do
       let source ← IO.FS.readFile path
-      let json ← liftResult <| Json.parse source
-      liftResult <| LeanPrintVerso.Examples.Specification.fromJson json
+      let json ← IO.ofExcept <| Json.parse source
+      IO.ofExcept <| LeanPrintVerso.Examples.Specification.fromJson json
   let planned ← loadPlan args.input spec.presentation
-  let result ← liftResult <| LeanPrintVerso.Examples.Article.renderWithTrace
+  let result ← IO.ofExcept <| LeanPrintVerso.Examples.Article.renderWithTrace
     planned spec.bodyOptions spec.article
   let cwd ← IO.currentDir
   let output := if args.output.isAbsolute then args.output else cwd / args.output
@@ -155,7 +150,7 @@ private def buildFile (input : System.FilePath) (destination : Option System.Fil
       worker.toString, source.toString, setup.toString, plan.toString]
     if !compilation.isEmpty then (← IO.getStderr).putStr compilation
     let planned ← loadPlan plan none
-    let rendered ← liftResult <| LeanPrintVerso.Examples.Article.renderWithTrace planned
+    let rendered ← IO.ofExcept <| LeanPrintVerso.Examples.Article.renderWithTrace planned
     let tex := scratch / "document.tex"
     let pdf := scratch / "document.pdf"
     IO.FS.writeFile tex rendered.asString
@@ -175,7 +170,7 @@ def LeanPrintVerso.CLI.main (argv : List String) : IO UInt32 := do
     | [input] => LeanPrintVerso.CLI.buildFile input none
     | [input, "-o", output] | [input, "--output", output] =>
       LeanPrintVerso.CLI.buildFile input (some output)
-    | _ => LeanPrintVerso.CLI.run (← LeanPrintVerso.CLI.liftResult
+    | _ => LeanPrintVerso.CLI.run (← IO.ofExcept
         (LeanPrintVerso.CLI.parseArgs argv))
     return 0
   catch error =>

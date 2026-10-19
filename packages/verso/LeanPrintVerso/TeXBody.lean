@@ -463,10 +463,12 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       #[.raw "Notation", ← formulaInline glyphs signature
         (path ++ "/introduction/signature")]
   output := output.push (.raw "\\smallskip\n")
+  if value.original.kind != .literal then
+    output := output.push (← contextRows glyphs value.contextRows (path ++ "/context"))
+  if let some lead := value.introduction.lead then
+    output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
   match value.original.kind with
   | .literal =>
-    if let some lead := value.introduction.lead then
-      output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
     if !value.introduction.label.isEmpty then
       output := output.push (row glyphs value.introduction.label .empty)
     if let some written := value.original.writtenAs then
@@ -475,18 +477,12 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       output := output.push <| .environment "quote" #[] #[]
         #[.raw "\\ttfamily ", escapedText glyphs source.text]
   | .theorem =>
-    output := output.push (← contextRows glyphs value.contextRows (path ++ "/context"))
-    if let some lead := value.introduction.lead then
-      output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
     let rendered ← logical options glyphs value.displayBody (path ++ "/displayBody")
     let statement : TeX := .environment "PrintStatement" #[] #[] #[rendered.block]
     output := output.push <| if value.introduction.label.isEmpty then statement else
       line <| cmd "PrintWithMarginLabel"
         #[escapedText glyphs value.introduction.label, statement]
   | .definition =>
-    output := output.push (← contextRows glyphs value.contextRows (path ++ "/context"))
-    if let some lead := value.introduction.lead then
-      output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
     let rendered ← logical options glyphs value.displayBody (path ++ "/displayBody")
     let label := if attachmentCaption.isSome && value.original.relationship.isSome then
       "Coercions" else attachmentCaption.getD value.introduction.label
@@ -494,9 +490,6 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
       line <| cmd "PrintWithMarginLabel"
         #[escapedText glyphs label, rendered.block]
   | .structure =>
-    output := output.push (← contextRows glyphs value.contextRows (path ++ "/context"))
-    if let some lead := value.introduction.lead then
-      output := output.push (← formulaDisplay glyphs lead (path ++ "/introduction/lead"))
     if !value.introduction.label.isEmpty then
       output := output.push (row glyphs value.introduction.label .empty)
     for i in [:value.parents.size] do
@@ -529,6 +522,9 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
   let mut pending := leadingHeadings
   for i in [:items.size] do
     let path := s!"{basePath}/{i}"
+    let withHeadings (rendered : TeX) : TeX :=
+      if pending.isEmpty then rendered else
+        line <| cmd "KeepSectionFirst" #[seq pending, rendered]
     match items[i]! with
     | .declaration value =>
       let state ← get
@@ -538,20 +534,16 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
       if value.original.newPage && state.declarations > 0 then
         output := output.push (.raw "\\clearpage\n")
       let rendered ← declaration options glyphs value number (path ++ "/declaration") grouped
-      if pending.isEmpty then
-        output := output.push rendered
-      else
-        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
-        pending := #[]
+      output := output.push (withHeadings rendered)
+      pending := #[]
     | .attachedDeclarations owner attachments =>
       let state ← get
       let number := state.headings + 1
       modify fun state => {state with declarations := state.declarations + 1, headings := number}
       if owner.original.newPage && state.declarations > 0 then output := output.push (.raw "\\clearpage\n")
       let principal ← declaration options glyphs owner number (path ++ "/owner/declaration")
-      if pending.isEmpty then output := output.push principal else
-        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, principal]
-        pending := #[]
+      output := output.push (withHeadings principal)
+      pending := #[]
       for j in [:attachments.size] do
         let item := attachments[j]!
         modify fun state => {state with declarations := state.declarations + 1}
@@ -561,26 +553,17 @@ private partial def blocks (options : Options) (glyphs : Json) (items : Array Pl
         output := output.push rendered
     | .paragraph text =>
       let rendered := line <| cmd "PrintComment" #[prose glyphs text]
-      if pending.isEmpty then
-        output := output.push rendered
-      else
-        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
-        pending := #[]
+      output := output.push (withHeadings rendered)
+      pending := #[]
     | .formula formula =>
       let rendered ← formulaDisplay glyphs formula (path ++ "/expr")
-      if pending.isEmpty then
-        output := output.push rendered
-      else
-        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
-        pending := #[]
+      output := output.push (withHeadings rendered)
+      pending := #[]
     | .literal source =>
       let rendered := TeX.environment "quote" #[] #[]
         #[.raw "\\ttfamily ", escapedText glyphs source.text]
-      if pending.isEmpty then
-        output := output.push rendered
-      else
-        output := output.push <| line <| cmd "KeepSectionFirst" #[seq pending, rendered]
-        pending := #[]
+      output := output.push (withHeadings rendered)
+      pending := #[]
     | .section _ title _ children =>
       let state ← get
       let number := state.sections + 1

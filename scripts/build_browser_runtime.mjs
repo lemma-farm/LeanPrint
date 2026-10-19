@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {readKatexNotice, katexJsBanner} from '../web/katex-notice.ts';
+import {readKatexCss, readKatexNotice, katexJsBanner} from '../web/katex-notice.ts';
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const webRoot = path.join(projectRoot, 'web');
@@ -28,13 +28,7 @@ catch (error) {
 }
 let css;
 try {
-  css = fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
-    (_all, relative) => {
-      const bytes = fs.readFileSync(path.join(path.dirname(cssPath), relative));
-      const mime = relative.endsWith('.woff2') ? 'font/woff2'
-        : relative.endsWith('.woff') ? 'font/woff' : 'font/ttf';
-      return `url(data:${mime};base64,${bytes.toString('base64')})`;
-    });
+  css = readKatexCss(cssPath);
 } catch {
   process.stderr.write('KaTeX stylesheet or fonts are unavailable. Set KATEX_CSS to the matching installed katex.min.css.\n');
   process.exit(2);

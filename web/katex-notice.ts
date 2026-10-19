@@ -2,6 +2,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+export function readKatexCss(cssPath: string): string {
+  return fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
+    (_all, relative: string) => {
+      const bytes = fs.readFileSync(path.join(path.dirname(cssPath), relative));
+      const mime = relative.endsWith('.woff2') ? 'font/woff2'
+        : relative.endsWith('.woff') ? 'font/woff' : 'font/ttf';
+      return `url(data:${mime};base64,${bytes.toString('base64')})`;
+    });
+}
+
 export function readKatexNotice(modulePath) {
   let dir = path.dirname(path.resolve(modulePath));
   while (true) {

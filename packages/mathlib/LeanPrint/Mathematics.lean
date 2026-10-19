@@ -227,7 +227,7 @@ def applicationArguments (args : Array Expr) : LatexPrinterM LatexData := do
 
 /-- A notation that omits a typeclass dictionary is safe only for the instance
 selected in the current context. An explicit alternative must remain visible. -/
-def ambientPresentationInstance (candidate : Expr) : MetaM Bool := withoutModifyingState do
+def ambientPresentationInstance (candidate : Expr) : MetaM Bool :=
   dictionaryMatchesNotationContext candidate
 
 /-- Instances hidden by `explicitArgs` that cannot use ordinary notation. -/

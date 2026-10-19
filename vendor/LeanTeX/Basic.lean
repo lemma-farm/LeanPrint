@@ -423,9 +423,7 @@ def runLatexPP (e : Expr) (config : Config := {}) : MetaM LatexData := do
 
 /-- Run the LaTeX pretty printer for the expression `e`, using the given configuration. -/
 def run_latexPP (e : Expr) (config : Config) : MetaM String := do
-  let pp : LatexPrinterM LatexData := latexPP e
-  let data : LatexData ← (pp.run config).run' {}
-  return data.latex.1
+  return (← runLatexPP e config).latex.1
 
 /-- Pretty prints an expression that is a function application using the printers tagged with the
 `latex_pp_app` attribute for the specified kind. If they fail, tries using `kind.getRoot` and

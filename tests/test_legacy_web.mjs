@@ -10,6 +10,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {renderPlan, referenceTex} from '../web/render.ts';
+import {completeFixturePlan} from '../web/test_fixtures.ts';
 import {LivePlanClient, compilerResult, sourceHash, SnapshotMismatchError,
   StaleVersionError} from '../web/live.ts';
 
@@ -24,8 +25,8 @@ function declaration(id, displayBody, extra = {}) {
     displayBody, contextRows: [], fields: [], parents: [], ...extra};
 }
 function document(declarations, blocks = declarations.map(value => ({kind: 'declaration', value}))) {
-  return {schema: 3, contractVersion: 1, title: 'Legacy corpus migration',
-    assets: {texPreamble: '', htmlMacros: {}, glyphs: {}}, blocks, declarations};
+  return completeFixturePlan({schema: 3, contractVersion: 1, title: 'Legacy corpus migration',
+    assets: {texPreamble: '', htmlMacros: {}, glyphs: {}}, blocks, declarations});
 }
 
 test('all 65 frozen named tests have an explicit migration disposition', async () => {
@@ -118,7 +119,10 @@ test('literal fallback stays escaped and scoped macros do not leak', () => {
   assert.ok(!html.includes('<img src=x'));
   assert.ok(html.includes('unknown \\term'));
   assert.equal(trace.filter(e => e.kind === 'formula' && e.leanFallback !== null).length, 1);
-  fallback.displayBody = leaf('');
+  plan.blocks[0].value.displayBody.expr.leanFallback = null;
+  // Rebuild matching retained evidence and coverage after changing the canonical fixture.
+  completeFixturePlan(plan);
+  assert.equal(plan.blocks[0].value.logicalEvidence.body.formula.value.leanFallback, null);
   assert.throws(() => renderPlan(plan, {renderMath: textMath}), /unresolved mathematical presentation/);
 });
 

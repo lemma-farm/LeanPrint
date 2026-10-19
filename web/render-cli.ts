@@ -4,7 +4,7 @@ import path from 'node:path';
 import {createRequire} from 'node:module';
 import {renderPlan} from './render.ts';
 import {katexRenderer} from './katex.ts';
-import {readKatexNotice, katexHtmlComment} from './katex-notice.ts';
+import {readKatexCss, readKatexNotice, katexHtmlComment} from './katex-notice.ts';
 
 const [input, output, explicitTrace] = process.argv.slice(2);
 if (!input || !output) throw new Error('usage: node web/render-cli.ts PLAN.json OUTPUT.html [TRACE.json]');
@@ -23,13 +23,7 @@ try {
 }
 let css: string;
 try {
-  css = fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
-  (_all: string, relative: string) => {
-    const bytes = fs.readFileSync(path.join(path.dirname(cssPath), relative));
-    const mime = relative.endsWith('.woff2') ? 'font/woff2'
-      : relative.endsWith('.woff') ? 'font/woff' : 'font/ttf';
-    return `url(data:${mime};base64,${bytes.toString('base64')})`;
-  });
+  css = readKatexCss(cssPath);
 } catch {
   process.stderr.write('KaTeX stylesheet or fonts are unavailable. Set KATEX_CSS to the matching installed katex.min.css.\n');
   process.exit(2);

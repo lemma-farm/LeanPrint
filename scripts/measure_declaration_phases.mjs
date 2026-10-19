@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
+import {readKatexCss} from '../web/katex-notice.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const require = createRequire(path.join(root, 'web/package.json'));
@@ -16,12 +17,7 @@ const katexModule = require.resolve(process.env.KATEX_MODULE || 'katex');
 const directory = path.resolve(process.argv[2] || path.join(root, 'output/host-performance'));
 const lean = JSON.parse(fs.readFileSync(path.join(directory, 'lean.json'), 'utf8'));
 const cssPath = path.join(path.dirname(katexModule), 'katex.min.css');
-const css = fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
-  (_all, relative) => {
-    const bytes = fs.readFileSync(path.join(path.dirname(cssPath), relative));
-    const mime = relative.endsWith('.woff2') ? 'font/woff2' : relative.endsWith('.woff') ? 'font/woff' : 'font/ttf';
-    return `url(data:${mime};base64,${bytes.toString('base64')})`;
-  });
+const css = readKatexCss(cssPath);
 const built = await esbuild.build({stdin: {resolveDir: root, sourcefile: 'phase-benchmark.ts', contents: `
 import {checkPlan} from './web/plan.ts';
 import {renderCheckedPlan} from './web/render.ts';

@@ -18,7 +18,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 import time
 
 import build as build_harness
@@ -30,6 +29,7 @@ MANIFEST = ROOT / "tests/corpus/manifest.json"
 OUTPUT = ROOT / "output/acceptance"
 PLAN_PROBE = ROOT / "tests/corpus/adaptations/PlanProbe.lean"
 INVALID_TEMPLATE = ROOT / "tests/corpus/adaptations/InvalidTemplate.lean"
+CONVERTER = ROOT / "scripts/Convert.lean"
 COMPANION_GENERATOR = ROOT / "tests/corpus/adaptations/generate.py"
 FB06_LEDGER = ROOT / "tests/corpus/adaptations/fb06.json"
 PLAN_INPUTS = {
@@ -45,25 +45,6 @@ FRESH_OUTPUTS = {
     "PredicateScope.lean": ROOT / "output/predicate-scope.json",
 }
 
-BRIDGE_MAIN = r'''import LeanPrint.Bridge.Legacy
-import LeanPrint.Core.Plan
-
-open Lean LeanPrint.Core
-
-def main (args : List String) : IO UInt32 := do
-  let some source := args.head? | IO.eprintln "Missing legacy JSON path"; return 2
-  let data ← IO.FS.readFile source
-  let .ok json := Json.parse data | IO.eprintln "Invalid JSON"; return 2
-  match LeanPrint.Bridge.Legacy.anyDocument json with
-  | .error message =>
-      IO.eprintln s!"Legacy document ingress rejected the input: {message}"
-      return 2
-  | .ok document =>
-      IO.println (plan document).toJson.compress
-      return 0
-'''
-
-
 def digest(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -78,7 +59,7 @@ def compiler_fingerprint() -> str:
              ROOT / "packages/verso/Main.lean",
              ROOT / "tests/HeldOut.lean",
              MANIFEST, ROOT / "tests/corpus/python_migration.json",
-             PLAN_PROBE, INVALID_TEMPLATE, COMPANION_GENERATOR, FB06_LEDGER,
+             PLAN_PROBE, INVALID_TEMPLATE, CONVERTER, COMPANION_GENERATOR, FB06_LEDGER,
              PLAN_INPUTS["nested-assumption-probe"],
              ROOT / "lakefile.toml", ROOT / "lean-toolchain",
              ROOT / "packages/mathlib/lakefile.toml",
@@ -303,7 +284,7 @@ def run_heldout_example(timeout: int) -> dict:
 def bridge_plans(timeout: int, ready: dict[str, bool]) -> list[dict]:
     rows = []
     prerequisite = run([sys.executable, str(ROOT / "scripts/build.py"),
-                        "LeanPrint.Bridge.Legacy", "LeanPrint.Core.Plan"], timeout=timeout)
+                        str(CONVERTER)], timeout=timeout)
     if prerequisite.returncode:
         status = classify_failure(prerequisite.stdout)
         return [{"fixture": name, "status": status, "detail": "New bridge/plan compilation failed",
@@ -314,37 +295,30 @@ def bridge_plans(timeout: int, ready: dict[str, bool]) -> list[dict]:
                 for name in PLAN_INPUTS]
     env = os.environ.copy()
     env.update(json.loads(environment.stdout))
-    with tempfile.TemporaryDirectory(prefix="leanprint-corpus-bridge-") as scratch:
-        bridge = Path(scratch) / "CorpusBridge.lean"
-        bridge.write_text(BRIDGE_MAIN)
-        for name, source in PLAN_INPUTS.items():
-            if not ready.get(name):
-                rows.append({"fixture": name, "status": "blocked", "detail": "Fresh new-compiler export unavailable"})
+    for name, source in PLAN_INPUTS.items():
+        if not ready.get(name):
+            rows.append({"fixture": name, "status": "blocked", "detail": "Fresh new-compiler export unavailable"})
+            continue
+        if not source.is_file():
+            rows.append({"fixture": name, "status": "blocked", "detail": f"Missing {source}"})
+            continue
+        try:
+            target = OUTPUT / "corpus-plan" / (name + ".json")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            result = run(["lean", "--run", str(CONVERTER), str(source), str(target)],
+                         timeout=timeout, env=env)
+            if result.returncode:
+                rows.append({"fixture": name, "status": "fail",
+                             "detail": f"Bridge returned {result.returncode}: {result.stdout[-3000:]}"})
                 continue
-            if not source.is_file():
-                rows.append({"fixture": name, "status": "blocked", "detail": f"Missing {source}"})
-                continue
-            try:
-                result = run(["lean", "--run", str(bridge), str(source)],
-                             timeout=timeout, env=env)
-                if result.returncode:
-                    rows.append({"fixture": name, "status": "fail",
-                                 "detail": f"Bridge returned {result.returncode}: {result.stdout[-3000:]}"})
-                    continue
-                plan = json.loads(result.stdout)
-                if plan.get("schema") != 3:
-                    rows.append({"fixture": name, "status": "fail", "detail": "Bridge did not emit schema 3"})
-                    continue
-                target = OUTPUT / "corpus-plan" / (name + ".json")
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n")
-                if str(ROOT / "python") not in sys.path:
-                    sys.path.insert(0, str(ROOT / "python"))
-                from leanprint.render_tex import declarations_of
-                rows.append({"fixture": name, "status": "pass", "declarations": len(declarations_of(plan)),
-                             "output": str(target.relative_to(ROOT))})
-            except (subprocess.TimeoutExpired, ValueError) as exc:
-                rows.append({"fixture": name, "status": "fail", "detail": str(exc)})
+            plan = json.loads(target.read_text())
+            if str(ROOT / "python") not in sys.path:
+                sys.path.insert(0, str(ROOT / "python"))
+            from leanprint.render_tex import declarations_of
+            rows.append({"fixture": name, "status": "pass", "declarations": len(declarations_of(plan)),
+                         "output": str(target.relative_to(ROOT))})
+        except (subprocess.TimeoutExpired, ValueError) as exc:
+            rows.append({"fixture": name, "status": "fail", "detail": str(exc)})
     return rows
 
 

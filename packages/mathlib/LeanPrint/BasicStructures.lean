@@ -47,16 +47,13 @@ private partial def finsetLiteral? (e : Expr) : MetaM (Option (Array Expr)) := d
     return some (#[args[3]!] ++ tail)
   return none
 
-private def ambientInstance (arg : Expr) : MetaM Bool :=
-  ambientPresentationInstance arg
-
 /-- The normalized interval Fourier coefficient, using the exact convention in
 `fourierCoeffOn_eq_integral` and `fourier_coe_apply`: period b-a, phase n*x
 (no translation by a), Lebesgue measure, and complex scalar action. -/
 private def intervalFourierCoefficient (raw : Array Expr) : LatexPrinterM LatexData := do
   guard (raw.size == 8)
-  guard (← ambientInstance raw[1]!)
-  guard (← ambientInstance raw[2]!)
+  guard (← ambientPresentationInstance raw[1]!)
+  guard (← ambientPresentationInstance raw[2]!)
   let a := (← latexPP raw[3]!).toAtom.render.1
   let b := (← latexPP raw[4]!).toAtom.render.1
   let frequency ← latexPP raw[7]!
@@ -100,7 +97,7 @@ latex_pp_const_rule Complex.ofReal := do
   if [``BddAbove, ``BddBelow, ``IsClosed, ``Set.indicator].contains name then
     for arg in raw, kind in kinds do
       if kind.bInfo.isInstImplicit && !(← isProof arg) then
-        guard (← ambientInstance arg)
+        guard (← ambientPresentationInstance arg)
   if name == ``Set.indicator then
     if args.size < 3 then return ← latexPP (← etaExpand (mkAppN f raw))
     guard (args.size == 3)
@@ -111,13 +108,13 @@ latex_pp_const_rule Complex.ofReal := do
   if name == ``BoundedContinuousFunction then
     guard (args.size == 2)
     for arg in raw, kind in kinds do
-      if kind.bInfo.isInstImplicit then guard (← ambientInstance arg)
+      if kind.bInfo.isInstImplicit then guard (← ambientPresentationInstance arg)
     return atomTex tex!"C_b\\!\\left({← textOf args[0]!};{← textOf args[1]!}\\right)"
   if name == ``Pi.single then
     if raw.size < 7 then return ← latexPP (← etaExpand (mkAppN f raw))
     guard (raw.size == 7)
     -- The zero section may be dependent; retain its actual selected zero.
-    guard (← ambientInstance (mkApp raw[2]! raw[6]!).headBeta)
+    guard (← ambientPresentationInstance (mkApp raw[2]! raw[6]!).headBeta)
     return atomTex ("\\begin{cases}" ++ (← textOf raw[5]!) ++ "&\\text{if }" ++
       (← textOf raw[6]!) ++ "=" ++ (← textOf raw[4]!) ++ "\\\\" ++
       "0&\\text{otherwise}\\end{cases}")
@@ -126,7 +123,7 @@ latex_pp_const_rule Complex.ofReal := do
     return ← intervalFourierCoefficient raw
   if name == ``Finset.HasAntidiagonal.antidiagonal then
     if raw.size < 4 then return ← latexPP (← etaExpand (mkAppN f raw))
-    guard (raw.size == 4 && (← ambientInstance raw[1]!))
+    guard (raw.size == 4 && (← ambientPresentationInstance raw[1]!))
     let iname ← getUnusedName `i (mkAppN f raw)
     return ← withLocalDeclD iname raw[0]! fun i => do
       let jname ← getUnusedName `j (mkAppN f raw)

@@ -168,8 +168,8 @@ try {
   report.stages.browserFetchParseAndVisible = {wallMs: round(performance.now() - started),
     ...visible, pageErrors};
   report.endToVisibleWallMs = round(performance.now() - pipelineStarted);
-  report.status = visible.schema === 3 && visible.contractVersion === 3
-    && visible.declarations === visible.expectedDeclarations
+  // Indexing and mounting above already enforce the shared strict plan contract.
+  report.status = visible.declarations === visible.expectedDeclarations
     && visible.katexErrors === 0 && visible.visible && visible.fonts === 'loaded'
     && pageErrors.length === 0 ? 'pass' : 'fail';
   // Evidence hashing happens after the visible clock stops. It is not part of
