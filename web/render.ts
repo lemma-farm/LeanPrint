@@ -5,7 +5,7 @@ import {READING_FLOW_CSS, REFERENCE_HIT_CSS} from './reading-flow.ts';
  * browser, a static builder, or a test without owning the live transport.
  */
 import type {NavigationContext, NavigationTarget} from './navigation.ts';
-import {checkPlan, resolvedFieldPresentation, resolvedDeclarationIntroduction, type CheckedPlan, PlanContractError as RenderError} from './plan.ts';
+import {checkRenderInput, resolvedFieldPresentation, resolvedDeclarationIntroduction, type CheckedPlan, PlanContractError as RenderError} from './plan.ts';
 export {declarationsOf, PlanContractError as RenderError} from './plan.ts';
 
 export type TraceEvent = { kind: string; path: string; [key: string]: unknown };
@@ -123,7 +123,7 @@ export function referenceTex(fragments: any[],
 
 /** A renderer never follows expr arguments or reinterprets a connective. */
 export function renderPlan(plan: unknown, options: RenderOptions): RenderResult {
-  return renderCheckedPlan(checkPlan(plan), options);
+  return renderCheckedPlan(checkRenderInput(plan), options);
 }
 
 /** Internal continuation of a checked synchronous operation. This is not a
