@@ -1,5 +1,5 @@
 {
-  "body": {"compactRows": true},
+  "body": {"compactRows": true, "wrapRows": false},
   "article": {
     "fontFamily": "latinModern",
     "bodySize": 11,

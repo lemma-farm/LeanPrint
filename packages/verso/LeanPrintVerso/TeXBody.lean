@@ -37,6 +37,9 @@ structure Options where
   sectionOffset : Nat := 0
   /-- Permit measured one-row alternatives for compact logical and field rows. -/
   compactRows : Bool := true
+  /-- Let compact rows wrap as paragraphs, useful inside proofs. Tall mathematics
+  still uses the expanded layout. Ignored when compactRows is false. -/
+  wrapRows : Bool := false
   deriving Inhabited
 
 private structure RenderState where
@@ -209,8 +212,11 @@ private structure RenderedLogical where
   /-- Heads and the first condition, without frames or a second formula traversal. -/
   leading : TeX := .empty
 
-private def measured (candidate fitted expanded : TeX) : TeX :=
-  cmd "PrintMeasured" #[candidate, fitted, expanded]
+private def measured (candidate fitted expanded : TeX) (wrap : Bool := false) : TeX :=
+  cmd (if wrap then "PrintWrapped" else "PrintMeasured") #[candidate, fitted, expanded]
+
+private def inlineBox (options : Options) : TeX :=
+  .raw (if options.wrapRows then "\\unhbox\\PrintInlineBox" else "\\usebox{\\PrintInlineBox}")
 
 /-- A list item owns its marker on the first line. A tall but width-fitting
 formula stays on that line; TeX then sizes the line from its actual box. -/
@@ -281,21 +287,21 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       if let some inline := printedBody.oneLine then
         let separator := if continuation.isEmpty then ",\\quad " else "\\quad "
         let compact := seq #[inlineHead, .raw separator, inline]
-        let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
-        return ⟨measured compact fitted framed, some compact, none, some pieces,
-          measured compact fitted leading⟩
+        let fitted := logicalRow glyphs "" (inlineBox options)
+        return ⟨measured compact fitted framed options.wrapRows, some compact, none, some pieces,
+          measured compact fitted leading options.wrapRows⟩
     if options.compactRows && joinNextScope then
       if let some child := printedBody.scope then
         -- A joined introduction is still two clauses. Keep their boundary
         -- visible when physical width permits the one-line alternative.
         let separator := if continuation.isEmpty then ";\\enspace " else "\\enspace "
         let candidate := seq #[inlineHead, .raw separator, child.inlineHead]
-        let fitted := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"), child.remainder]
+        let fitted := seq #[logicalRow glyphs "" (inlineBox options), child.remainder]
         let expanded := seq #[head, .raw "\\PrintScopeKeepNext\n", printedBody.block]
-        let fittedLead := seq #[logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}"),
+        let fittedLead := seq #[logicalRow glyphs "" (inlineBox options),
           child.leadingRemainder]
-        return ⟨measured candidate fitted expanded, none, none, some pieces,
-          measured candidate fittedLead leading⟩
+        return ⟨measured candidate fitted expanded options.wrapRows, none, none, some pieces,
+          measured candidate fittedLead leading options.wrapRows⟩
     return {block := framed, scope := some pieces, leading}
   | .assumption label bindings premises continuation body =>
     if premises.size != bindings.size then
@@ -335,10 +341,10 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
           if continuation.isEmpty then .empty else
             seq #[logicalLabel glyphs continuation, .raw "\\enspace "],
           conclusion]
-        let fitted := logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")
+        let fitted := logicalRow glyphs "" (inlineBox options)
         return {
-          block := measured candidate fitted expanded,
-          leading := measured candidate fitted leading}
+          block := measured candidate fitted expanded options.wrapRows,
+          leading := measured candidate fitted leading options.wrapRows}
     return {block := expanded, leading}
   | .group role label children =>
     if children.isEmpty then throw "Empty planned logical group"
@@ -390,8 +396,8 @@ private def field (options : Options) (glyphs : Json) (value : PlannedField)
           seq #[.raw "{\\small\\color{leanname}\\mdseries\\sffamily ",
             name, .raw "}\\hspace{4mm}"]
         let candidate := seq #[caption, inline]
-        let fitted := line <| cmd "PrintFieldInline" #[.raw "\\usebox{\\PrintInlineBox}"]
-        measured candidate fitted expanded
+        let fitted := line <| cmd "PrintFieldInline" #[inlineBox options]
+        measured candidate fitted expanded options.wrapRows
       else expanded
     else expanded
   -- The boundary belongs to the field, so a page break cannot strand it
@@ -619,6 +625,10 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \ifdim\wd\PrintInlineBox<\linewidth
     \ifdim\dimexpr\ht\PrintInlineBox+\dp\PrintInlineBox\relax<2\baselineskip #2\else #3\fi
   \else #3\fi}
+% Unbox ordinary inline material so TeX can break at spaces/math penalties.
+% Keep the same height guard as the measured one-line alternative.
+\newcommand{\PrintWrapped}[3]{\sbox{\PrintInlineBox}{#1}%
+  \ifdim\dimexpr\ht\PrintInlineBox+\dp\PrintInlineBox\relax<2\baselineskip #2\else #3\fi}
 \newcommand{\PrintMeasuredItem}[3]{\sbox{\PrintInlineBox}{#1}%
   \ifdim\wd\PrintInlineBox<\linewidth #2\else #3\fi}
 \newcommand{\PrintFieldInline}[1]{\PrintRow{}{#1}}
@@ -629,12 +639,14 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \newcommand{\PrintWithMarginLabel}[2]{\begingroup\def\PrintPendingMargin{#1}#2\endgroup}
 \newsavebox{\PrintMeasureBox}
 \newcommand{\PrintUnboxed}[1]{\par #1\par}
-\newcommand{\KeepBlock}[2]{\par\begingroup\setbox\PrintMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #2\par}\ifdim\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox\relax<#1\textheight\Needspace{\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox+6pt\relax}\fi #2\par\endgroup}
+% Component rows own their spacing; the host's prose parskip stays outside.
+\newcommand{\KeepBlock}[2]{\par\begingroup\setlength{\parskip}{0pt}\setbox\PrintMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #2\par}\ifdim\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox\relax<#1\textheight\Needspace{\dimexpr\ht\PrintMeasureBox+\dp\PrintMeasureBox+6pt\relax}\fi #2\par\endgroup}
 \newcommand{\KeepIfFits}[1]{\KeepBlock{0.70}{#1}}
 % Keep a section title with its first block when both fit on one page.
 % Oversized first blocks start on a fresh page and may then split naturally.
 \newsavebox{\PrintSectionMeasureBox}
 \newcommand{\KeepSectionFirst}[2]{\par\begingroup
+  \setlength{\parskip}{0pt}%
   \setbox\PrintSectionMeasureBox=\vbox{\hsize=\linewidth\let\KeepIfFits\PrintUnboxed #1#2\par}%
   \ifdim\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox\relax<\textheight
     \Needspace{\dimexpr\ht\PrintSectionMeasureBox+\dp\PrintSectionMeasureBox+6pt\relax}%
@@ -723,7 +735,7 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
   \fi\advance\PrintScopeDepth by 1\relax
   \PrintScopeKeepNext
 }{\PrintCloseScope}
-\newenvironment{PrintStatement}{\par\addvspace{5pt}}{\par\addvspace{3pt}}
+\newenvironment{PrintStatement}{\par\setlength{\parskip}{0pt}\addvspace{5pt}}{\par\addvspace{3pt}}
 \newenvironment{PrintConditions}{\begin{list}{\textcolor{muted}{\scriptsize$\bullet$}}{\setlength{\leftmargin}{9pt}\setlength{\labelwidth}{4pt}\setlength{\labelsep}{5pt}\setlength{\topsep}{\PrintRowSep}\setlength{\partopsep}{0pt}\setlength{\parsep}{0pt}\setlength{\itemsep}{\PrintRowSep}}}{\end{list}}
 "###
 

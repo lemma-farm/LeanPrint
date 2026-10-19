@@ -99,6 +99,9 @@ class ArticleSpecificationTests(unittest.TestCase):
             "article": {"fontFamily": "dejavu", "bodySize": 12, "runningHeadings": False}})
         self.assertNotEqual(default, restyled)
         self.assertEqual(default_trace, trace)
+        wrapped, wrapped_trace, _ = self.invoke(plan, {"body": {"wrapRows": True}})
+        self.assertEqual(default_trace, wrapped_trace)
+        self.assertIn(r"\PrintWrapped{", wrapped.split(r"\begin{document}", 1)[1])
         self.assertIn(r"\documentclass[12pt", restyled)
         body = restyled.split(r"\begin{document}", 1)[1]
         self.assertNotIn(r"\PrintMeasured{", body)
@@ -113,6 +116,7 @@ class ArticleSpecificationTests(unittest.TestCase):
         self.invoke(source_document())
         invalid = [
             {"unknown": {}}, {"body": {"compactRow": True}},
+            {"body": {"wrapRows": "yes"}},
             {"article": {"fontFamily": "unknown"}}, {"article": {"bodySize": 9}},
             {"article": {"runningHeadings": "yes"}},
             {"presentation": {"fieldDescriptions": "hide"}},

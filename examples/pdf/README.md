@@ -40,6 +40,11 @@ math environment and supplies layout commands, not a document class, fonts,
 page geometry, title, or running header. The example in
 `LeanPrintVerso.Examples.Article` shows a complete assembly.
 
+Single declarations and extracted `PrintStatement` fragments use the same
+internal row spacing as the article. The component resets paragraph spacing
+locally; a host's prose `\parskip` is preserved outside it. Hosts can adjust
+`\PrintRowSep` (3pt by default) without changing logical scope or mathematics.
+
 When composing independently compiled fragments, pass a nonempty
 `TeXBody.Options.anchorNamespace` and unique host occurrence IDs. Continue
 numbering with `nextDeclarationOffset` and `nextSectionOffset` from the preceding
@@ -60,8 +65,12 @@ The article defaults to Latin Modern text with the existing Unicode fallback,
 section running heads, and declaration continuation heads. Hosts using the
 example directly can pass `Article.Style` for font family, 10/11/12 point body
 size and running headings. `TeXBody.Options.compactRows` controls physical
-scope, implication and field joins. Fit checks use actual width and height and never shrink
-mathematics to force it onto a line. These typed adapter options do not change
+scope, implication and field joins. `wrapRows := true` lets these compact rows
+flow across lines at normal text and mathematical breakpoints, useful in proofs.
+The default (`false`) requires the compact row to fit on one line. Both modes
+expand tall mathematics and never shrink it to force a fit. Neither mode joins
+across a semantic boundary that the shared plan has kept separate.
+These typed adapter options do not change
 which formulas or descriptions the shared plan selects.
 
 Prose supports text, backticked code and explicitly dollar-delimited math.
@@ -76,7 +85,7 @@ The [bundled example](article-style.json) spells out the physical defaults:
 
 ```json
 {
-  "body": {"compactRows": true},
+  "body": {"compactRows": true, "wrapRows": false},
   "article": {
     "fontFamily": "latinModern",
     "bodySize": 11,
@@ -99,6 +108,10 @@ list items still measure their formulas to align short formulas with the bullet
 and expand tall or wide formulas. Omitted settings use
 typed defaults; unknown keys and wrong types are errors. JSON uses Lean's
 existing parser, so this adds no configuration dependency. YAML is not parsed.
+For proof paragraphs, use `"body": {"wrapRows": true}`; `compactRows: false`
+overrides wrapping. Formula content, references and the semantic trace remain
+identical. Long indivisible mathematical objects still need their own notation
+or a display layout; wrapping does not scale or rewrite them.
 
 Shared content policy is an optional separate `presentation` object, for example
 `"presentation": {"fieldDescriptions": "display"}`. It accepts the fields of

@@ -25,12 +25,16 @@ class NativeLogicalFlowTests(unittest.TestCase):
         self.addCleanup(self.scratch.cleanup)
         self.folder = Path(self.scratch.name)
 
-    def _native_tex(self, plan: dict) -> str:
+    def _native_tex(self, plan: dict, specification: dict | None = None) -> str:
         source = self.folder / "plan.json"
         output = self.folder / "native.tex"
         source.write_text(json.dumps(plan, ensure_ascii=False), encoding="utf-8")
-        result = subprocess.run([*self.command, "render", str(source), "--format", "tex",
-                                 "--output", str(output)], cwd=ROOT, capture_output=True,
+        command = [*self.command, "render", str(source), "--format", "tex", "--output", str(output)]
+        if specification is not None:
+            spec = self.folder / "spec.json"
+            spec.write_text(json.dumps(specification), encoding="utf-8")
+            command += ["--spec", str(spec)]
+        result = subprocess.run(command, cwd=ROOT, capture_output=True,
                                 text=True, timeout=180)
         self.assertEqual(result.returncode, 0, result.stdout[-1000:] + result.stderr[-2000:])
         return output.read_text(encoding="utf-8")
@@ -54,6 +58,74 @@ class NativeLogicalFlowTests(unittest.TestCase):
             pages.append(" ".join(word.text or "" for word in page_words))
             words.extend(dict(word.attrib, text=word.text or "", page=number) for word in page_words)
         return words, pages
+
+    def test_host_paragraph_spacing_does_not_change_embedded_math(self) -> None:
+        plan = json.loads(gzip.decompress((ROOT / "tests/fixtures/coarse-opening-plan.json.gz").read_bytes()))
+        preamble, body = self._native_tex(plan).split(r"\begin{document}", 1)
+        identity = body.index(r"\textsf{openKuhnSimplex}")
+        declaration = body[body.rfind(r"\KeepIfFits{", 0, identity):].split(r"\end{document}")[0]
+        theorem_plan = single_declaration(json.loads(SEED.read_text()))
+        theorem_item = theorem_plan["blocks"][0]["value"]
+        theorem_item["body"] = theorem_item["displayBody"] = group(leaf("a=a"), leaf("b=b"))
+        replace_single_declaration(theorem_plan, canonical_rekey(
+            theorem_item, theorem_item["occurrenceKey"], theorem_plan["contractVersion"]))
+        theorem = self._native_tex(theorem_plan)
+        statement = r"\begin{PrintStatement}" + theorem.split(r"\begin{PrintStatement}", 1)[1].split(
+            r"\end{PrintStatement}", 1)[0] + r"\end{PrintStatement}"
+        fragments = [declaration, r"\KeepSectionFirst{\PrintSection{1}{Embedded}}{" + declaration + "}",
+                     statement]
+        samples = []
+        for spacing in [0, 5]:
+            pages = []
+            for fragment in fragments:
+                pages.append(rf"\setlength{{\parskip}}{{{spacing}pt}}" + fragment +
+                    rf"\ifdim\parskip={spacing}pt\else\errmessage{{Host spacing leaked}}\fi\clearpage")
+            words, _ = self._pdf_words(preamble + r"\begin{document}" + "\n".join(pages) + r"\end{document}")
+            samples.append(words)
+        self.assertEqual([w["text"] for w in samples[0]], [w["text"] for w in samples[1]])
+        self.assertEqual({w["page"] for w in samples[0]}, {0, 1, 2})
+        for page in range(3):
+            baseline, embedded = ([w for w in sample if w["page"] == page] for sample in samples)
+            # Headers and footers use the host template; compare the component's
+            # actual words between its first content row and the footer.
+            baseline = [w for w in baseline if 45 < float(w["yMin"]) < 760]
+            embedded = [w for w in embedded if 45 < float(w["yMin"]) < 760]
+            self.assertTrue(baseline)
+            self.assertEqual(len(baseline), len(embedded))
+            a0, b0 = float(baseline[0]["yMin"]), float(embedded[0]["yMin"])
+            for a, b in zip(baseline, embedded):
+                self.assertAlmostEqual(float(a["yMin"]) - a0, float(b["yMin"]) - b0, delta=.1,
+                                       msg=f"Host paragraph gap changed {a['text']!r} on page {page}")
+
+    def test_compact_rows_can_wrap_without_changing_scope_or_tall_math(self) -> None:
+        seed = json.loads(SEED.read_text())
+        plan = single_declaration(seed)
+        declaration = plan["blocks"][0]["value"]
+        declaration["displayBody"] = scope("For every", [
+            _binding(seed, 0, r"x\in\mathbb R\text{ with }0<x<1", "wrap-x")],
+            leaf(r"\lvert f(x)-g(x)\rvert<\varepsilon"), compact=True)
+        declaration["body"] = declaration["displayBody"]
+        replace_single_declaration(plan, canonical_rekey(declaration, declaration["occurrenceKey"], plan["contractVersion"]))
+        tex = self._native_tex(plan, {"body": {"wrapRows": True}})
+        preamble, body = tex.split(r"\begin{document}", 1)
+        statement = r"\begin{PrintStatement}" + body.split(r"\begin{PrintStatement}", 1)[1].split(
+            r"\end{PrintStatement}", 1)[0] + r"\end{PrintStatement}"
+        words, _ = self._pdf_words(preamble + r"\begin{document}\hsize=180pt\linewidth=180pt" +
+                                   statement + r"\end{document}")
+        content = [w for w in words if 50 < float(w["yMin"]) < 200]
+        first = next(w for w in content if w["text"] == "For")
+        last = next(w for w in content if w["text"] == "ε")
+        self.assertGreater(float(last["yMin"]) - float(first["yMin"]), 8,
+                           "The compact sentence must actually wrap")
+        self.assertLessEqual(max(float(w["xMax"]) for w in content) - float(first["xMin"]), 181)
+        self.assertIn(r"\PrintWrapped{", statement)
+        # The same height guard must expand tall mathematics even in wrapping mode.
+        tall = statement.replace(r"\lvert f(x)-g(x)\rvert<\varepsilon",
+            r"\displaystyle\sum_{n=1}^{\infty}\frac{\frac{x^2}{2}}{\frac{n^2}{3}}<\varepsilon")
+        words, _ = self._pdf_words(preamble + r"\begin{document}" + tall + r"\end{document}")
+        first = next(w for w in words if w["text"] == "For")
+        last = next(w for w in words if "ε" in w["text"])
+        self.assertGreater(float(last["yMin"]) - float(first["yMin"]), 15)
 
     def test_real_kuhn_simplex_has_uniform_compact_condition_spacing(self) -> None:
         plan = json.loads(gzip.decompress((ROOT / "tests/fixtures/coarse-opening-plan.json.gz").read_bytes()))

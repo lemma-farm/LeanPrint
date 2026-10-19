@@ -8,6 +8,7 @@ open Lean LeanPrint.Core
 
 structure BodyStyle where
   compactRows : Bool := true
+  wrapRows : Bool := false
   deriving ToJson, FromJson
 
 structure Specification where
@@ -45,6 +46,6 @@ def Specification.fromJson (json : Json) : Except String Specification := do
   return {presentation, body, article}
 
 def Specification.bodyOptions (spec : Specification) : TeXBody.Options :=
-  {compactRows := spec.body.compactRows}
+  {compactRows := spec.body.compactRows, wrapRows := spec.body.wrapRows}
 
 end LeanPrintVerso.Examples
