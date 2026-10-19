@@ -4,6 +4,7 @@ import LeanPrint.Presentation
 These checks include negative controls for infinite measures and non-matrix ones. -/
 open Lean Meta Elab Command Term
 open MeasureTheory
+open scoped ENNReal NNReal
 
 elab "#vocabulary " t:term " contains " needle:str : command => do
   let rendered ← liftTermElabM do
@@ -48,6 +49,24 @@ elab "#vocabulary " t:term " excludes " needle:str : command => do
 #vocabulary (fun (P : Measure ℝ) (s : Set ℝ) (_ : P s < ⊤) => P.real s)
   excludes "toReal"
 #vocabulary ((⊤ : Measure ℝ).real Set.univ) contains "toReal"
+
+-- Averages use the integral's domain, differential and scoping rules.
+#vocabulary (fun (f : ℝ → ℝ) => ⨍ x, f x) contains "\\fint"
+#vocabulary (fun (μ : Measure ℝ) (s : Set ℝ) (f : ℝ → ℝ) => ⨍ x in s, f x ∂μ)
+  contains "\\fint_{s}"
+#vocabulary (fun (μ : Measure ℝ) (s : Set ℝ) (f : ℝ → ℝ) => ⨍ x in s, f x ∂μ)
+  contains "\\mathrm d\\mu"
+#vocabulary (fun (μ : Measure ℝ) (s : Set ℝ) (f : ℝ → ℝ) =>
+    (⨍ x in s, f x ∂μ) ^ 2) contains "^{2}"
+#vocabulary (fun (f : ℝ → ℝ) => ∫ x, f x) excludes "\\fint"
+
+-- Honest inclusions retain infinity; conversion back to reals is different.
+#vocabulary (fun (C : ℝ≥0) (x : ℝ≥0∞) =>
+    EReal.exp (C * (x ^ (1 / 2 : ℝ)).toEReal)) contains "e^{"
+#vocabulary (fun (C : ℝ≥0) (x : ℝ≥0∞) =>
+    EReal.exp (C * (x ^ (1 / 2 : ℝ)).toEReal)) excludes "toEReal"
+#vocabulary (⊤ : ℝ≥0∞).toEReal contains "\\infty"
+#vocabulary (fun (x : EReal) => x.toReal) contains "toReal"
 
 abbrev SquareArray (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
 abbrev NestedSquareArray (n : ℕ) := SquareArray n

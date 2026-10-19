@@ -1066,7 +1066,7 @@ def aeBinderSuffix (mu : Expr) : LatexPrinterM Tex := do
     kind := .universal
     binderSuffix := ← aeBinderSuffix mu }
 
-def restrictedIntegral (mu f : Expr) : LatexPrinterM LatexData := do
+def restrictedIntegral (mu f : Expr) (symbol : String := "\\int") : LatexPrinterM LatexData := do
   let (base, domain) := measureParts mu
   let productDomain ← do
     if domain.isSome then pure none else
@@ -1085,10 +1085,10 @@ def restrictedIntegral (mu f : Expr) : LatexPrinterM LatexData := do
    withInitialBinderPatterns (f.bindingBody!.instantiate1 x) #[x] fun b => do
     let pb ← latexPP b
     let integral ← match domain with
-      | some u => pure ((atom "\\int").sub (← latexPP u))
+      | some u => pure ((atom symbol).sub (← latexPP u))
       | none => pure (match productDomain with
-          | some d => (atom "\\int").sub (atomTex d)
-          | none => atom "\\int")
+          | some d => (atom symbol).sub (atomTex d)
+          | none => atom symbol)
     let differential ← if productDomain.isSome || (← isLebesgue base) then pure tex!"\\,\\mathrm d{← textOf x}"
       else do
         let point ← textOf x
@@ -1347,10 +1347,11 @@ print_layout Exists as "binder" label "There exist"
 end MathPresentation
 
 -- The solidus stays centered on the summation glyph in each TeX math style.
-print_html_macro "\\PrintAverageSum" := "\\mathop{\\mathrlap{\\mkern4mu/}\\sum}"
+print_html_macro "\\PrintAverageSum" := "\\operatorname*{\\mathrlap{\\mathchoice{\\mkern6.5mu\\Large/}{\\mkern5mu/}{\\mkern5mu/}{\\mkern5mu/}}\\sum}"
+print_html_macro "\\fint" := "\\mathop{\\mathrlap{\\mkern2mu-}\\int}\\nolimits"
 
 -- The generic document writer obtains package and glyph choices here.
-print_preamble "\\usepackage{amsmath,amssymb}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
+print_preamble "\\usepackage{amsmath,amssymb}\n\\newcommand{\\PrintAverageIntegralAux}[2]{\\hbox{\\ooalign{$#1\\int$\\cr\\hfil$#1-\\vphantom{#1\\int}$\\hfil\\cr}}}\n\\providecommand{\\fint}{\\mathop{\\mathpalette\\PrintAverageIntegralAux\\relax}\\nolimits}\n\\newcommand{\\PrintAverageSumAux}[2]{\\vcenter{\\hbox{\\ooalign{\\hfil$#1/$\\hfil\\cr$#1\\sum$\\cr}}}}\n\\newcommand{\\PrintAverageSum}{\\mathop{\\mathpalette\\PrintAverageSumAux\\relax}\\displaylimits}"
 
 open Lean Elab Command in
 run_cmd do

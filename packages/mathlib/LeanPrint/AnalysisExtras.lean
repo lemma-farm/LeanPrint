@@ -3,6 +3,7 @@ import Mathlib.Tactic.Finiteness
 import Mathlib.MeasureTheory.Integral.Average
 import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+import Mathlib.Analysis.SpecialFunctions.Log.ERealExp
 
 /-!
 # Additional analysis notation
@@ -81,7 +82,7 @@ private def finiteConversion (x : Expr) : MetaM Bool := withoutModifyingState do
   catch _ => return false
 
 /-- Analysis operations retain their measure, domain and scalar field.
-The `avg` binder denotes the normalized integral with respect to its measure. -/
+The barred integral denotes the normalized integral with respect to its measure. -/
 @[latex_pp_app any] def analysisExtrasApp : LatexAppPrinter := fun f raw ks => do
   let a ← explicitArgs raw ks
   let .const n _ := f | failure
@@ -89,6 +90,8 @@ The `avg` binder denotes the normalized integral with respect to its measure. -/
   | ``ContDiffOn, #[scalar, order, g, u] =>
     return rowTex tex!"{← textOf g}\\in C^\{{← textOf order}}_\{{← textOf scalar}}({← textOf u})"
   | ``ENNReal.rpow, #[x, r] => return (← latexPP x).toAtom.sup (← latexPP r)
+  | ``EReal.exp, #[x] => return (atom "e").sup (← latexPP x)
+  | ``ENNReal.toEReal, #[x] | ``Real.toEReal, #[x] => latexPP x
   | ``ENNReal.toReal, #[x] =>
     if ← finiteConversion x then return ← latexPP x
     return applied (atom "\\operatorname{toReal}") (← latexPP x)
@@ -126,11 +129,7 @@ The `avg` binder denotes the normalized integral with respect to its measure. -/
   | ``PosPart.posPart, #[g] => return (← latexPP g).toAtom.sup (atom "+")
   | ``gradient, #[g] =>
     return atom "\\nabla " ++ (← latexPP g).protectLeft funAppBP
-  | ``MeasureTheory.average, #[mu, g] =>
-    let domain ← ambientDomain mu
-    withBindingBodyUnusedName' g `x fun name body => do
-      return .Row tex!"\\operatorname*\{avg}_\{{← renderBinderName name}\\in {domain.render.1}} \\Bigl[{← textOf body}\\Bigr]"
-        (.NonAssoc 65) (.NonAssoc 65) 2
+  | ``MeasureTheory.average, #[mu, g] => restrictedIntegral mu g "\\fint"
   | ``essInf, #[g, mu] =>
     let domain ← ambientDomain mu
     withBindingBodyUnusedName' g `x fun name body => do
