@@ -474,8 +474,9 @@ def parameter (x : Expr) (field : Bool := false) : LatexPrinterM Json := do
 
 /-- Presentation-only stable grouping. A parameter may cross a proof binder
 only if its type does not depend on that proof (including local definitions).
-`uses` includes the defining value/result type or the structure's field types. -/
-def contextParameters (xs uses : Array Expr) : LatexPrinterM (Array Json) := do
+`uses` includes the defining value/result type or the structure's field types.
+Without that information, conservatively treat every parameter as used. -/
+def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinterM (Array Json) := do
   let mut ordered : Array Expr := #[]
   for x in xs do
     ordered := ordered.push x
