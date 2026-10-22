@@ -131,7 +131,6 @@ Build only the profile or host integration you use:
 | Package | Additional dependency | Build directory |
 | --- | --- | --- |
 | `packages/mathlib` | Pinned Mathlib | `packages/mathlib` |
-| `packages/analysisdefs` | Mathlib profile and the local AnalysisDefs fixture | `packages/analysisdefs` |
 | `packages/slides` | Verso adapter and pinned `verso-slides` | `packages/slides` |
 | `packages/proofwidgets` | Pinned ProofWidgets | `packages/proofwidgets` |
 
@@ -156,60 +155,33 @@ The optional `leanprint-tex` target passed (304 jobs),
 the direct binary rendered the sample to byte-identical TeX and a byte-identical
 20-event trace. The full optional `LeanPrintVerso` library build also passed at an earlier checkpoint. After the Core proof-witness repair (`1c03cb5`), the guarded native executable build, direct-binary strict sample and Unicode PDF checks passed again. These package checks do not substitute for the whole-output gates in [VALIDATION.md](VALIDATION.md).
 
-Those optional checks reused an already built LiveVerso dependency tree
-through a temporary path manifest rather than downloading another tree:
+Those historical checks reused an existing dependency tree. A fresh network
+installation of the optional package was not tested at those checkpoints; the
+normal Lake commands above are the supported installation path.
 
-```sh
-python3 scripts/lake_reuse.py \
-  --backend /path/to/existing/LiveVerso/backend build leanprint-tex
-```
-
-This helper is **only for validation with an existing built checkout**. A
-`--no-build` preflight rejects stale upstream targets before a build or exe
-command. To check freshness without starting a build, insert
-`--preflight-only` before `build`. This invokes only Lake's `--no-build` check;
-local LeanPrint targets may be stale, but shared dependency targets must be
-current. The helper removes its temporary path manifest on exit and leaves no duplicate
-dependency tree. Lake warns that the temporary path entry differs from the
-package's pinned Git dependency. The first complete optional-library build
-refreshed several VersoBlog build artifacts in that shared dependency tree,
-so it is not
-evidence of a no-write dependency build. A fresh network install of the
-optional package has not been tested here. The normal commands above are the
-declared installation path.
-
-With the pinned Verso packages already built, `python3
-scripts/check_native_hosts.py` runs the maintained Manual, Blog and literate
+With the pinned Verso packages already built, `python3 scripts/validate.py --suite native` runs the maintained Manual, Blog and literate
 fixtures through the shared `scripts/build.py` tree; it does not compile
-upstream Verso modules. A built browser bundle also enables its interactive
-Manual fixture. The optional `python3 scripts/check_native_slides.py` compiles
+upstream Verso modules. The suite builds its browser bundle and checks the interactive
+Manual fixture explicitly. The optional `python3 tests/native/slides.py` compiles
 the pinned external Slides sources into a temporary source-only checkout, then
 uses that same shared builder for LeanPrint's modules. The earlier
 AnalysisDefs `LeanPrint.Reference` coexistence probe is available only in the
 [historical archive](https://github.com/jaumededios/LeanPrint/tree/codex/feasibility-experiments).
 
-## Interim reference tools
+## Development and regression checks
 
-Python 3.11+ and Node are used for migration checks and the interim
-schema-3 reference renderers. They are not production prerequisites for the
-Lean core or native TeX executable. To install the reference Python wheel:
+Python and Node are used by the repository's test and benchmark runners; they
+are not production prerequisites for Lean compilation or native PDF generation.
+See [the contributor guide](../CONTRIBUTING.md) for validation commands.
 
-```sh
-python3 -m pip install .
-leanprint-reference render plan.json --format tex --output document.tex
-```
+The independent Python reference renderer lives in
+`tests/reference/render_tex.py`. It is a test oracle, with no installable package
+or command-line interface. It reads historical contracts 1–6 and projects the
+selected plan without inferring grouping, scope grammar or restricted bindings.
+Lean and the shared browser decoder provide strict contract validation; native
+Verso code produces publication PDFs.
 
-The historical wheel uses `leanprint-reference` to keep it separate from the
-native `leanprint` command. It supports PDF with `pdflatex`, and HTML with
-Node 24+ and KaTeX 0.18.10. It has different runtime requirements from the
-native LuaLaTeX command. For HTML, install KaTeX in the wheel's web directory
-or set `KATEX_MODULE` and `KATEX_CSS` to matching files from one KaTeX
-installation. `python3 -m unittest tests.test_install` validates that wheel
-and its renderer dependencies in an isolated temporary environment.
-
-The Python inspection/reference renderer reads contracts 1–6, including supplied
-editorial groups, attached declarations and parent receiver aliases. It projects
-the selected plan and performs limited compatibility checks; the Lean and browser
-decoders provide the strict contract validation. Production PDF generation uses
-the native Verso executable. Python remains a comparison tool and does not infer
-mathematical grouping, scope grammar or restricted bindings.
+The AnalysisDefs profile in `tests/support/analysisdefs` exists only to replay
+the frozen migration corpus. It is not a supported optional package. The
+[maintained examples](../examples/papers/README.md) require only Mathlib and
+LeanPrint.

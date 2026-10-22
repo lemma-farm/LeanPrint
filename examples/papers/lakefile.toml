@@ -8,4 +8,4 @@ path = "../../packages/mathlib"
 
 [[lean_lib]]
 name = "Papers"
-roots = ["CKN", "CoarseDeGiorgi"]
+roots = ["CKN", "CoarseDeGiorgi", "Holder"]

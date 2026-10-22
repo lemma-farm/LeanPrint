@@ -5,8 +5,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'python'))
-from leanprint.render_tex import declarations_of
+sys.path.insert(0, str(ROOT))
+from tests.reference.render_tex import declarations_of
 
 plan = json.loads((ROOT / 'output/acceptance/printer-integration-plan.json').read_text())
 declarations = {d['id'].split('.')[-1]: d for d in declarations_of(plan)}

@@ -9,4 +9,3 @@ output/
 .local/
 build/
 dist/
-*.egg-info/

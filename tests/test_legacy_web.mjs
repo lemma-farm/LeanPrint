@@ -7,15 +7,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
+import {root, require} from './browser/support.mjs';
 import {renderPlan, referenceTex} from '../web/render.ts';
-import {completeFixturePlan} from '../web/test_fixtures.ts';
+import {completeFixturePlan} from '../web/tests/support/fixtures.ts';
 import {LivePlanClient, compilerResult, sourceHash, SnapshotMismatchError,
   StaleVersionError} from '../web/live.ts';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const require = createRequire(import.meta.url);
 const textMath = tex => `<span class="test-math">${tex}</span>`;
 const leaf = (tex, leanFallback = null) => ({kind: 'formula', expr: {tex, leanFallback}});
 const binding = (id, tex) => ({id, formula: {tex, leanFallback: null}});
@@ -208,17 +205,12 @@ test('live snapshot boundary rejects stale replies and keeps one active plus new
 });
 
 test('standalone HTML survives narrow and wide Chromium viewports', async () => {
-  const dependency = process.env.LEANPRINT_LIVEVERSO_ROOT
-    ?? '/home/jaume/Projects/Research/ChatGPT/LiveVerso';
-  const katexModule = process.env.KATEX_MODULE
-    ?? path.join(dependency, 'node_modules/katex/dist/katex.js');
+  const katexModule = process.env.KATEX_MODULE ?? require.resolve('katex');
   const katexCss = process.env.KATEX_CSS
-    ?? path.join(dependency, 'node_modules/katex/dist/katex.min.css');
-  const playwrightPath = process.env.PLAYWRIGHT_MODULE
-    ?? path.join(dependency, 'node_modules/playwright');
-  const {chromium} = require(playwrightPath);
+    ?? path.join(path.dirname(katexModule), 'katex.min.css');
+  const {chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
   const browserLibRoot = process.env.LEANPRINT_BROWSER_LIB_ROOT
-    ?? '/home/codex/.local/liveverso-system';
+    ?? path.join(root, '.local/browser-libs');
   const browserLibs = [path.join(browserLibRoot, 'usr/lib/x86_64-linux-gnu'),
     path.join(browserLibRoot, 'lib/x86_64-linux-gnu')];
   if (await Promise.all(browserLibs.map(dir => fs.stat(dir).then(() => true, () => false))).then(items => items.every(Boolean)))

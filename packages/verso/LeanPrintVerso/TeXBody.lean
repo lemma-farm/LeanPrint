@@ -14,9 +14,18 @@ namespace LeanPrintVerso.TeXBody
 open Lean LeanPrint.Core
 open Verso.Output
 
+/-- A checked theorem body, with optional paragraph forms for embedding in host
+prose. Both forms come from the same logical traversal and retain block fallback. -/
+structure StatementFragment where
+  occurrenceKey : String
+  block : TeX
+  paragraph : Option TeX := none
+  continuedParagraph : Option TeX := none
+
 structure Result where
   body : TeX
   trace : Array Json
+  statements : Array StatementFragment := #[]
   /-- Offsets to pass when the host renders the next fragment. -/
   nextDeclarationOffset : Nat := 0
   /-- Primary numbering excludes subordinate attachments. -/
@@ -37,8 +46,8 @@ structure Options where
   sectionOffset : Nat := 0
   /-- Permit measured one-row alternatives for compact logical and field rows. -/
   compactRows : Bool := true
-  /-- Let compact rows wrap as paragraphs, useful inside proofs. Tall mathematics
-  still uses the expanded layout. Ignored when compactRows is false. -/
+  /-- Compose linear scope chains and atomic logical groups as wrapping paragraphs.
+  Tall mathematics still uses the expanded layout. Ignored when compactRows is false. -/
   wrapRows : Bool := false
   deriving Inhabited
 
@@ -47,6 +56,7 @@ private structure RenderState where
   headings : Nat := 0
   sections : Nat := 0
   trace : Array Json := #[]
+  statements : Array StatementFragment := #[]
   declarationAnchors : Std.HashSet String := {}
 
 private abbrev RenderM := StateT RenderState (Except String)
@@ -211,6 +221,8 @@ private structure RenderedLogical where
   scope : Option ScopePieces := none
   /-- Heads and the first condition, without frames or a second formula traversal. -/
   leading : TeX := .empty
+  /-- The same logical content after a host connective or an enclosing scope. -/
+  continued : Option TeX := none
 
 private def measured (candidate fitted expanded : TeX) (wrap : Bool := false) : TeX :=
   cmd (if wrap then "PrintWrapped" else "PrintMeasured") #[candidate, fitted, expanded]
@@ -231,10 +243,11 @@ private def continuedScopeLabel : String → String
 
 private def inlineScopeHead (glyphs : Json) (label : String)
     (bindings : TeX) (continuation : String) (conditionList : Bool := false)
-    (continued : Bool := false) : TeX :=
-  seq #[logicalLabel glyphs label, .raw "\\enspace ", bindings,
+    (continued : Bool := false) (wrap : Bool := false) : TeX :=
+  let space := if wrap then " " else "\\enspace "
+  seq #[logicalLabel glyphs label, .raw space, bindings,
     if continuation.isEmpty then .empty else
-      seq #[.raw (if continued && conditionList then ",\\enspace " else "\\enspace "),
+      seq #[.raw ((if continued && conditionList then "," else "") ++ space),
         logicalLabel glyphs continuation],
     if conditionList then .raw ":" else .empty]
 
@@ -248,7 +261,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let block := if f.equation.isSome then rendered else logicalRow glyphs "" rendered
     let item := line <| measuredItem itemFormula
       (logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
-    return ⟨block, some inline, some item, none, block⟩
+    return ⟨block, some inline, some item, none, block, none⟩
   | .letBindings label bindings body =>
     record <| obj [("kind", toJson "let"), ("path", toJson path),
       ("label", toJson label), ("binderIds", toJson (bindings.map (·.id)))]
@@ -258,7 +271,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     return {
       block := seq #[head, renderedBody.block]
       leading := seq #[head, renderedBody.leading]}
-  | .scope label _ bindings continuation body compactBody joinNextScope =>
+  | .scope label assumptions bindings continuation body compactBody joinNextScope =>
     record <| obj [("kind", toJson "scope"), ("path", toJson path),
       ("label", toJson label), ("continuation", toJson continuation),
       ("binderIds", toJson (bindings.map (·.id)))]
@@ -270,7 +283,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       -- keeps deeply nested existential rows within the current line width.
       seq #[.raw "\\allowbreak\\enspace ", logicalLabel glyphs continuation,
         if conditionList then .raw ":" else .empty]
-    let inlineHead := inlineScopeHead glyphs label shown continuation conditionList
+    let inlineHead := inlineScopeHead glyphs label shown continuation conditionList false options.wrapRows
     let printedBody ← logical options glyphs body (path ++ "/body")
     let row := logicalRow glyphs label (seq #[shown, ending])
     let leading := seq #[row, printedBody.leading]
@@ -281,15 +294,29 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       .environment "PrintScope" #[] #[] #[printedBody.block]]
     let remainder := seq #[.raw "\\PrintScopeKeepNext\n",
       .environment "PrintScope" #[] #[] #[printedBody.block]]
-    let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList true
+    let continuedHead := inlineScopeHead glyphs (continuedScopeLabel label) shown continuation conditionList true options.wrapRows
     let pieces : ScopePieces := ⟨continuedHead, remainder, printedBody.leading⟩
-    if options.compactRows && compactBody && !bindings.isEmpty then
+    if options.compactRows && (compactBody || (options.wrapRows && !assumptions)) && !bindings.isEmpty then
       if let some inline := printedBody.oneLine then
-        let separator := if continuation.isEmpty then ",\\quad " else "\\quad "
-        let compact := seq #[inlineHead, .raw separator, inline]
+        let compactHead := if options.wrapRows && conditionList && continuation == "such that" then
+            inlineScopeHead glyphs label shown continuation false false true
+          else inlineHead
+        let compactContinuedHead := if options.wrapRows && conditionList && continuation == "such that" then
+            inlineScopeHead glyphs (continuedScopeLabel label) shown continuation false true true
+          else continuedHead
+        let separator := if options.wrapRows then
+            if continuation.isEmpty then ", " else " "
+          else if continuation.isEmpty then ",\\quad " else "\\quad "
+        let tail := if options.wrapRows then printedBody.continued.getD inline else inline
+        let compact := seq #[compactHead, .raw separator, tail]
+        let continued := seq #[compactContinuedHead, .raw separator, tail]
         let fitted := logicalRow glyphs "" (inlineBox options)
-        return ⟨measured compact fitted framed options.wrapRows, some compact, none, some pieces,
-          measured compact fitted leading options.wrapRows⟩
+        return {
+          block := measured compact fitted framed options.wrapRows,
+          oneLine := if options.wrapRows && assumptions then none else some compact,
+          scope := some pieces,
+          leading := measured compact fitted leading options.wrapRows,
+          continued := if assumptions then none else some continued}
     if options.compactRows && joinNextScope then
       if let some child := printedBody.scope then
         -- A joined introduction is still two clauses. Keep their boundary
@@ -301,7 +328,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
         let fittedLead := seq #[logicalRow glyphs "" (inlineBox options),
           child.leadingRemainder]
         return ⟨measured candidate fitted expanded options.wrapRows, none, none, some pieces,
-          measured candidate fittedLead leading options.wrapRows⟩
+          measured candidate fittedLead leading options.wrapRows, none⟩
     return {block := framed, scope := some pieces, leading}
   | .assumption label bindings premises continuation body =>
     if premises.size != bindings.size then
@@ -352,6 +379,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       ("role", toJson role.wireName), ("label", toJson label)]
     let env := if role == .sequence then "PrintConditions" else "enumerate"
     let mut items : Array TeX := #[]
+    let mut inlineChildren : Array TeX := #[]
     let mut firstLead := TeX.empty
     for i in [:children.size] do
       if role == .sequence && i > 0 && (match children[i - 1]!, children[i]! with
@@ -360,12 +388,35 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       items := items.push (.raw "\\item ")
       let child ← logical options glyphs children[i]! s!"{path}/child/{i}"
       if i == 0 then firstLead := child.leading
+      if let some inline := child.oneLine then inlineChildren := inlineChildren.push inline
       items := items.push (child.item.getD child.block)
     let heading := if label.isEmpty then TeX.empty else
       seq #[logicalRow glyphs label .empty, .raw "\\PrintKeepNext\n"]
-    return {
-      block := seq #[heading, .environment env #[] #[] items],
-      leading := seq #[heading, .environment env #[] #[] #[.raw "\\item ", firstLead]]}
+    let expanded := seq #[heading, .environment env #[] #[] items]
+    let leading := seq #[heading, .environment env #[] #[] #[.raw "\\item ", firstLead]]
+    -- Only atomic conditions share a sentence. A connective replaces its native
+    -- boilerplate heading; authored labels and scoped alternatives keep the list.
+    let paragraphRole := match role with
+      | .sequence => label.isEmpty || label == "The following hold"
+      | .equivalence => children.size == 2 && (label.isEmpty || label == "Equivalent conditions")
+      | .alternatives => false
+    if options.compactRows && options.wrapRows && paragraphRole &&
+        children.all (fun child => match child with | .formula _ => true | _ => false) &&
+        inlineChildren.size == children.size then
+      let mut parts : Array TeX := #[]
+      for i in [:inlineChildren.size] do
+        if i > 0 then
+          parts := parts.push <| .raw <| if role == .equivalence then " if and only if "
+            else if i + 1 == inlineChildren.size then " and " else ", "
+        parts := parts.push inlineChildren[i]!
+      let candidate := seq parts
+      let fitted := logicalRow glyphs "" (inlineBox options)
+      return {
+        block := measured candidate fitted expanded true,
+        oneLine := some candidate,
+        leading := measured candidate fitted leading true,
+        continued := some candidate}
+    return {block := expanded, leading}
 
 private def contextRows (glyphs : Json) (rows : Array ContextRow)
     (path : String) : RenderM TeX := do
@@ -485,6 +536,14 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
   | .theorem =>
     let rendered ← logical options glyphs value.displayBody (path ++ "/displayBody")
     let statement : TeX := .environment "PrintStatement" #[] #[] #[rendered.block]
+    let paragraph := rendered.oneLine.map fun candidate =>
+      measured candidate (inlineBox {options with wrapRows := true}) statement true
+    let continued := rendered.continued.orElse fun _ => rendered.oneLine
+    let continuedParagraph := continued.map fun candidate =>
+      measured candidate (inlineBox {options with wrapRows := true}) statement true
+    modify fun state => {state with
+      statements := state.statements.push
+        {occurrenceKey := key, block := statement, paragraph, continuedParagraph}}
     output := output.push <| if value.introduction.label.isEmpty then statement else
       line <| cmd "PrintWithMarginLabel"
         #[escapedText glyphs value.introduction.label, statement]
@@ -748,7 +807,7 @@ def renderWithTrace (document : PlannedDocument) (options : Options := {}) : Exc
     declarations := options.declarationOffset, headings := options.headingOffset.getD options.declarationOffset,
     sections := options.sectionOffset }
   return {
-    body, trace := state.trace
+    body, trace := state.trace, statements := state.statements
     nextDeclarationOffset := state.declarations
     nextHeadingOffset := state.headings
     nextSectionOffset := state.sections }

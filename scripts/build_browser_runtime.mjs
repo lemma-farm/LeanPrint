@@ -28,7 +28,8 @@ catch (error) {
 }
 let css;
 try {
-  css = readKatexCss(cssPath);
+  // Optional host-owned font directory, relative to the rendered document.
+  css = readKatexCss(cssPath, process.argv[3]);
 } catch {
   process.stderr.write('KaTeX stylesheet or fonts are unavailable. Set KATEX_CSS to the matching installed katex.min.css.\n');
   process.exit(2);

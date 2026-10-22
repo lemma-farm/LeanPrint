@@ -10,8 +10,8 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'python'))
-from leanprint.render_tex import RenderError, _prose, declarations_of, render_tex_with_trace  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from tests.reference.render_tex import RenderError, _prose, declarations_of, render_tex_with_trace  # noqa: E402
 
 
 def formula(tex: str, fallback: str | None = None) -> dict:
@@ -80,7 +80,7 @@ def test_renderers():
     # ingress remains strict and never infers omitted contract fields.
     plan = json.loads(subprocess.run(
         ['node', '--input-type=module', '-e',
-         "import {completeFixturePlan} from './web/test_fixtures.ts'; "
+         "import {completeFixturePlan} from './web/tests/support/fixtures.ts'; "
          "let text=''; for await (const part of process.stdin) text += part; "
          "console.log(JSON.stringify(completeFixturePlan(JSON.parse(text))));"],
         cwd=ROOT, input=json.dumps(specimen()), text=True, capture_output=True, check=True).stdout)
@@ -101,8 +101,6 @@ def test_renderers():
         (out / 'plan.json').write_text(json.dumps(plan, ensure_ascii=False))
         (out / 'document.tex').write_text(tex)
         env = os.environ.copy()
-        env['KATEX_MODULE'] = '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.js'
-        env['KATEX_CSS'] = '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.min.css'
         subprocess.run(['node', str(ROOT / 'web/render-cli.ts'), str(out / 'plan.json'),
                         str(out / 'document.html')], check=True, env=env, capture_output=True)
         html = (out / 'document.html').read_text()
@@ -281,8 +279,6 @@ def test_current_core_assumption_and_nested_fallback():
     with tempfile.TemporaryDirectory(prefix='leanprint-core-render-test-') as directory:
         out = Path(directory)
         env = os.environ.copy()
-        env['KATEX_MODULE'] = '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.js'
-        env['KATEX_CSS'] = '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.min.css'
         env['LEANPRINT_INTERACTIVE_REFERENCES'] = '1'
         subprocess.run(['node', str(ROOT / 'web/render-cli.ts'),
                         str(ROOT / 'tests/fixtures/sample-plan.json'), str(out / 'document.html')],

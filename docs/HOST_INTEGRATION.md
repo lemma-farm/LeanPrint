@@ -359,16 +359,42 @@ still the host template's responsibility. Semantic term-level PDF navigation
 is not implemented. The article and compatibility wrappers accept the same
 options; the empty namespace retains the existing whole-document output.
 
+### Theorem bodies inside host paragraphs
+
+`TeXBody.renderWithTrace` also returns `statements`, one `StatementFragment` per
+theorem occurrence. Each fragment has its `occurrenceKey`, a complete `block`,
+and optional `paragraph` and `continuedParagraph` alternatives. These are the
+checked theorem body, not its title or surrounding parameter context; the host
+must retain that context when composing a larger explanation.
+
+Pass `{wrapRows := true}` to allow a complete linear quantifier chain, atomic
+conjunction, or binary equivalence to read as a paragraph. Use `paragraph` at the
+start of a sentence and `continuedParagraph` after a host connective when its
+leading quantifier should be lowercase. Structured assumptions, local lets,
+fields and branching conditions retain their block presentation. If an optional
+alternative is absent, use `block`; do not flatten its mathematical structure.
+
+The alternatives are native measured `Verso.Output.TeX` values and require
+`TeXBody.defaultStyle`. They wrap short content and fall back to the block when
+tall mathematical content requires it. They reuse the original traversal and
+occurrence trace; a host does not need to compile or traverse the statement
+again. This API is specific to native TeX composition and adds no browser or
+core wire-contract requirement.
+
 ## Scope and remaining work
 
 The handoff establishes usable declaration compilation and display boundaries;
 it does not claim that LiveVerso has been migrated or benchmarked. The schema-3
 packet still retains audit evidence and duplication for native compatibility.
-Selecting one declaration avoids transporting the full publication document,
-but a compact evidence-separated document contract remains future work. It
-requires a new version and matched native/browser checks, not deleting fields
-from the current format. The full-document Navier benchmark is not an editor
-latency claim.
+Selecting one declaration avoids transporting the full publication document.
+For browser display, import `LeanPrint.Core.Presentation` and call
+`result.planned.presentationJson`. This validates the canonical plan first and
+produces the separate, versioned `leanprint-presentation` packet accepted by the
+shared browser renderer. It removes duplicated audit structures while retaining
+rendering data and binding identities. Keep the canonical plan for verification
+and native PDF rendering: a display packet is not accepted as canonical input.
+See the [browser contract](../web/README.md) for its limits and strict decoder.
+The full-document Navier benchmark is not an editor latency claim.
 
 The [large-declaration phase measurements](reviews/DECLARATION_PERFORMANCE.md)
 separate extraction, planning, serialization, decoding, KaTeX and DOM costs.

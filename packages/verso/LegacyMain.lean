@@ -1,4 +1,4 @@
--- Retain the previous executable name for embedding hosts.
+-- Lake requires a distinct root module for each executable name.
 import LeanPrintVerso.CLI
 
 def main := LeanPrintVerso.CLI.main

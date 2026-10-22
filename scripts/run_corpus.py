@@ -54,8 +54,9 @@ def compiler_fingerprint() -> str:
     files = {ROOT / "scripts/build.py", ROOT / "scripts/migration_sources.py",
              ROOT / "scripts/validation_environment.py",
              ROOT / "scripts/run_corpus.py",
-             ROOT / "tests/test_legacy_behaviors.py", ROOT / "python/leanprint/render_tex.py",
+             ROOT / "tests/test_legacy_behaviors.py", ROOT / "tests/reference/render_tex.py",
              ROOT / "tests/test_legacy_layout.py", ROOT / "tests/test_native_pagination.py",
+             ROOT / "tests/support/native.py",
              ROOT / "packages/verso/Main.lean",
              ROOT / "tests/HeldOut.lean",
              MANIFEST, ROOT / "tests/corpus/python_migration.json",
@@ -144,6 +145,7 @@ def run_lean_fixture(row: dict, timeout: int) -> dict:
 
 
 EXPECTED_OLD_DIAGNOSTICS = {
+    "Variational.lean": ["Expected \\text{over }n", "Expected \\text{subject to }"],
     "AnalysisPresentationRepairs.lean": ["Expected \\mathbb R\\times",
                                           "Expected has finite support", "Expected otherwise"],
     "AnalysisRelations.lean": ["Expected derivative }v",
@@ -312,9 +314,9 @@ def bridge_plans(timeout: int, ready: dict[str, bool]) -> list[dict]:
                              "detail": f"Bridge returned {result.returncode}: {result.stdout[-3000:]}"})
                 continue
             plan = json.loads(target.read_text())
-            if str(ROOT / "python") not in sys.path:
-                sys.path.insert(0, str(ROOT / "python"))
-            from leanprint.render_tex import declarations_of
+            if str(ROOT) not in sys.path:
+                sys.path.insert(0, str(ROOT))
+            from tests.reference.render_tex import declarations_of
             rows.append({"fixture": name, "status": "pass", "declarations": len(declarations_of(plan)),
                          "output": str(target.relative_to(ROOT))})
         except (subprocess.TimeoutExpired, ValueError) as exc:

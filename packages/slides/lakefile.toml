@@ -13,3 +13,5 @@ rev = "5326d4f24c94604d8cd82257593aa51ccb0291f1"
 
 [[lean_lib]]
 name = "LeanPrintVersoSlides"
+# This implementation extends the Verso namespace but belongs to this package.
+globs = ["LeanPrintVersoSlides", "LeanPrintVerso.Slides"]

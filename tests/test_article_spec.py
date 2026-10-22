@@ -16,20 +16,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def source_document() -> dict:
-    proposition = {"tex": "P", "logical": {"kind": "formula", "expr": {"tex": "P"}}}
-    return {
-        "schema": 2, "mode": "pretty", "title": "Specification fixture",
-        "preamble": "", "glyphs": {}, "declarations": [{
-            "name": "Specification.Parcel", "title": "Parcel", "kind": "structure",
-            "section": "", "doc": "", "leanType": "Type", "hasSorry": False,
-            "newPage": False, "htmlMacros": {}, "type": {"tex": "Type"},
-            "parameters": [], "parents": [], "lhs": {"tex": "Parcel"},
-            "fields": [{"name": "positive", "doc": "Explicit field explanation.",
-                        "isProp": True, "type": proposition, "bindingTex": "P",
-                        "parent": False}],
-        }],
-    }
+from tests.support.native import source_document
 
 
 class ArticleSpecificationTests(unittest.TestCase):

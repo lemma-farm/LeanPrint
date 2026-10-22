@@ -11,7 +11,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from tests.test_legacy_layout import (ROOT, SEED, _binding, canonical_rekey, group, leaf,
+from tests.support.native import (ROOT, SEED, _binding, canonical_rekey, group, leaf,
                                       replace_single_declaration, scope, single_declaration)
 
 

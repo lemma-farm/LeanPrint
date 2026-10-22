@@ -1,10 +1,10 @@
 import LeanPrint.Export
 import LeanPrint.Presentation
 
-/-! Projection annotations follow the same explicit selection timing as other
-presentation metadata. Lean does not allow attributes on structure fields;
-select the owner after its separate projection annotations when those annotations
-should appear in the owner schema. -/
+/-! Batch manuscripts use their final global presentation context, including
+projection annotations added after an owner was selected. Early, late and repeated
+selections must agree. Frozen incremental contexts are tested separately in
+`tests/presentation/DocumentGlobalPresentation.lean`. -/
 namespace PrinterFieldSelection
 
 @[tex "Before separate field annotation"]

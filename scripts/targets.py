@@ -29,7 +29,7 @@ TARGETS = {
 }
 EXAMPLES = {
     'coordinate-patterns': CORPUS / 'examples/Coordinates.lean',
-    'render-guide': ROOT / 'tests/examples/RenderGuide.lean',
+    'render-guide': ROOT / 'tests/corpus/adaptations/RenderGuide.lean',
 }
 
 PRODUCTS = ('legacy.json', 'plan.json', 'presentation-policy.json', 'document.pdf', 'document.tex',
@@ -76,7 +76,6 @@ def main() -> int:
               'corpusManifestSha256': hashlib.sha256((ROOT / 'tests/corpus/manifest.json').read_bytes()).hexdigest(),
               'targets': {}}
     env = with_optional_tex_runtime(os.environ, ROOT)
-    env['PYTHONPATH'] = str(ROOT / 'python')
     for key in ('TEXMFHOME', 'PATH', 'LD_LIBRARY_PATH'):
         if key in env:
             builder.env[key] = env[key]

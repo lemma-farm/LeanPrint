@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent expectations for structure field annotation selection timing."""
+"""Independent expectations for final-global structure field annotations."""
 import json
 from pathlib import Path
 
@@ -15,8 +15,9 @@ def field(entry, name):
 
 
 early = by_title['Before separate field annotation']
-assert field(early, 'Dxu')['nameTex'] == r'\mathit{Dxu}'
-assert r'\mathit{Dxu}' in field(early, 'witness')['type']['tex']
+# Selection is not a style snapshot for a whole-document batch export.
+assert field(early, 'Dxu')['nameTex'] == 'D_xu'
+assert field(early, 'witness')['type']['tex'] == 'D_xu = D_xu'
 
 child = by_title['After separate field annotation']
 parent = child['parents'][0]
@@ -25,9 +26,9 @@ assert field(parent, 'Dxu')['nameTex'] == 'D_xu'
 
 deferred = by_title['Owner selected after field annotation']
 assert field(deferred, 'Dxv')['nameTex'] == 'D_xv'
-assert 'D_xv' in field(deferred, 'witness')['type']['tex']
+assert field(deferred, 'witness')['type']['tex'] == 'D_xv = D_xv'
 
 reselected = by_title['Explicitly reselected after annotation']
 assert field(reselected, 'Dxu')['nameTex'] == 'D_xu'
-assert 'D_xu' in field(reselected, 'witness')['type']['tex']
+assert field(reselected, 'witness')['type']['tex'] == 'D_xu = D_xu'
 print('PASS: 9 field selection assertions across 4 selections')

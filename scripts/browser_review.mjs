@@ -10,7 +10,8 @@ import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {pathToFileURL} from 'node:url';
 
-const require = createRequire(import.meta.url);
+const ROOT = path.resolve(import.meta.dirname, '..');
+const require = createRequire(path.join(ROOT, 'web/package.json'));
 let chromium;
 try {
   ({chromium} = require(process.env.PLAYWRIGHT_MODULE || 'playwright'));
@@ -19,7 +20,6 @@ try {
   process.exit(2);
 }
 
-const ROOT = path.resolve(import.meta.dirname, '..');
 const targetsRoot = path.resolve(process.argv[2] || path.join(ROOT, 'output/targets'));
 const evidenceRoot = path.resolve(process.argv[3] || path.join(ROOT, 'output/acceptance/browser'));
 const targets = process.env.LEANPRINT_BROWSER_REVIEW_TARGETS

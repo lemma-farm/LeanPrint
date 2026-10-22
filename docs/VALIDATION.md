@@ -1,5 +1,11 @@
 # Validation results
 
+This is a historical checkpoint ledger. Each section describes its recorded
+revision and scope, not the state of an arbitrary later checkout. For current
+commands and suite selection, see [CONTRIBUTING.md](../CONTRIBUTING.md). The
+Python wheel mentioned in older checkpoints has been retired; its renderer is
+retained only as a test oracle.
+
 ## Cleanup follow-up (2026-10-19)
 
 The cleanup removes 138 net implementation lines by reusing existing helpers,
@@ -47,7 +53,7 @@ failures are recorded in `output/cleanup-audit/final-validation.json`.
 
 The checked working tree also contains separate planner and browser wrapping
 work in `LeanPrint/Core/Plan.lean`, `tests/Core.lean`, `web/reading-flow.ts`,
-`web/mount.ts`, and `scripts/test_browser_wrapping.mjs`. These edits are preserved
+`web/mount.ts`, and `tests/browser/wrapping.mjs`. These edits are preserved
 and excluded from the cleanup commit; the reports distinguish browser checks
 before and after the concurrent wrapping changes. The combined checkout again
 passes all 169 Node tests, 70 Chromium mount checks, and wrapping at

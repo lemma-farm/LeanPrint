@@ -1527,6 +1527,31 @@ private def positiveFunctionBinder? (e : Expr) : MetaM (Option FVarId) := do
     unless value.getAppArgs == xs && !(xs.any fun x => x.fvarId! == id) do return none
     return some id
 
+/-- Display an everywhere positive real-valued function with its positive
+codomain. This is only a binding abbreviation: the original universal
+condition remains source evidence. Restrict it to nondependent real arguments
+and the standard real order and zero; other conditions keep their exact text. -/
+private def positiveRealFunctionBinderPresentation? (e : Expr) :
+    LatexPrinterM (Option RestrictionPresentation) := do
+  if (e.find? fun
+      | .mdata md _ => md.getBool `LeanPrint.explicitType false
+      | _ => false).isSome then return none
+  let some id ← positiveFunctionBinder? e | return none
+  if (← hasMatchingNotation e) then return none
+  forallTelescope e fun xs body => do
+    let some (name, args) := comparisonParts? body | return none
+    unless args[0]!.isConstOf ``Real do return none
+    let order := if name == ``LT.lt then ``canonicalRealLT else ``canonicalRealLE
+    unless ← matchesCanonicalInstance args[1]! (mkConst order) do return none
+    unless ← matchesCanonicalInstance args[2]! (mkConst ``canonicalRealZero) do return none
+    for x in xs do
+      let decl ← x.fvarId!.getDecl
+      unless decl.type.isConstOf ``Real && decl.binderInfo.isExplicit do return none
+    let real ← textOf (mkConst ``Real)
+    let target := real ++ (if name == ``LT.lt then "_{>0}" else "_{\\geq 0}")
+    let type := Tex.intercalate " \\to " ((Array.replicate xs.size real).push target)
+    return some { binder := id, replacement := some ((← textOf (mkFVar id)) ++ " : " ++ type) }
+
 /-- Regularity introduces only the exact function variable. A condition on an
 application or a slice does not describe the whole function's regularity. -/
 private def regularityBinderPresentation? (e : Expr) :
@@ -1616,6 +1641,7 @@ private def scalarLiteralBoundPresentation? (e : Expr) :
   if let some ids ← pairMembershipBinders? e then
     return some { binder := ids.back!, binders := ids, replacement := some (← textOf e) }
   if let some presentation ← scalarLiteralBoundPresentation? e then return some presentation
+  if let some presentation ← positiveRealFunctionBinderPresentation? e then return some presentation
   if let some id ← positiveFunctionBinder? e then return some { binder := id }
   regularityBinderPresentation? e
 end MathPresentation

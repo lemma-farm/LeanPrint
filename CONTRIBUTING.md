@@ -6,27 +6,41 @@ Read [AGENTS.md](AGENTS.md), [the feedback ledger](docs/FEEDBACK.md), and [the e
 
 - `LeanPrint/Core/` owns typed presentation data and shared planning. It must not depend on Mathlib, Verso, Python or editor transport.
 - `LeanPrint/Registry.lean`, `Source.lean`, `Notation.lean` and `Export.lean` contain the inherited Lean extraction/registration layer. `LeanPrint/Bridge/` is the migration boundary; new public semantic features should not depend on raw legacy JSON shapes.
-- `packages/mathlib/` owns mathematical conventions reusable outside a particular paper. `packages/analysisdefs/` owns AnalysisDefs vocabulary. Keep paper-specific notation with its paper's source.
+- `packages/mathlib/` owns mathematical conventions reusable outside a particular paper. `tests/support/analysisdefs/` supplies vocabulary only for the frozen migration corpus. Keep paper-specific notation with its paper's source.
 - `packages/verso/` owns external Verso adapters. Use registered extension points; do not copy dispatchers, shadow Verso modules, or patch upstream.
 - Output consumers own geometry, escaping and markup. They must consume shared logical decisions, not recognize Lean constants or reconstruct omitted mathematical meaning.
 
 ## Build without copying dependency trees
 
-The root `lean-toolchain` pins the Lean version. `lake build` builds the root package; profile/adaptor validation uses `scripts/build.py` with already built compatible dependency packages. Inspect available options with:
+The root `lean-toolchain` pins the Lean version. `lake build` builds the core;
+optional profiles and adapters have their own Lake packages. Install their
+pinned dependencies as described in [INSTALL.md](docs/INSTALL.md).
+
+The validation tools require Python 3.11 or newer. The test harness reuses
+already-built dependencies from this checkout's Lake
+packages and compiles only repository-owned sources into `.local/build/lib/lean`:
 
 ```sh
-python3 scripts/build.py --help
-```
-
-For example, after configuring compatible dependency checkouts:
-
-```sh
-export LEANPRINT_MATHLIB_PROJECT=/path/to/AnalysisDefs
-export LEANPRINT_VERSO_PROJECT=/path/to/LiveVerso/backend
 python3 scripts/build.py LeanPrint.Core.Plan LeanPrint.Registry
+python3 scripts/validate.py --suite all
 ```
 
-The script compiles this repository's sources into `.local/build/lib/lean` and reads existing external package artifacts. It intentionally excludes the external project's own legacy printer build. Do not run concurrent builds against the same output tree. Do not copy `.lake`, `.git`, `node_modules` or build outputs into validation checkouts. Temporary source-only experiments need cleanup; check free space before large generated artifacts.
+Use `--suite lean`, `--suite native`, `--suite python`, `--suite browser`, or
+`--suite corpus` for a focused run. `--list` lists cases without building;
+individual Lean fixtures can also be run through `scripts/build.py`. Reports and logs go under
+ignored `output/`. Missing prerequisites and skipped tests do not count as passes.
+Browser checks require an installed Playwright runtime; set `PLAYWRIGHT_MODULE`
+if reusing one outside `web/node_modules`. The native template compatibility
+test also uses Jinja2 as an independent oracle. Install it in your validation
+environment, or run the command with `uv run --no-project --with jinja2 python`
+in place of `python3`; it is not a LeanPrint runtime dependency.
+
+To reuse dependencies from another compatible checkout, explicitly set
+`LEANPRINT_MATHLIB_PROJECT` or `LEANPRINT_VERSO_PROJECT`. The harness never loads
+that project's own compiler artifacts. Do not run concurrent builds against the
+same output tree, or copy `.lake`, `.git`, `node_modules`, or build output into
+validation checkouts. Temporary source-only experiments need cleanup; check free
+space before large generated artifacts.
 
 ## Evidence expected with a change
 
@@ -36,7 +50,12 @@ For changes to mathematical rules, include an independently specified expected e
 
 For shared grouping or planner changes, compare consumed logical plans across consumers and preserve original binders/fields alongside the presentation. For layout changes, inspect actual browser/PDF output at meaningful widths; no clipping, missing conditions, misleading parentheses or stale formulas. For performance work, report startup and end-to-visible timing separately from isolated export timings, with fixture hashes and failures.
 
-Run `python3 scripts/validate.py --quick` for architecture/corpus checks and `python3 scripts/validate.py --full` for the current full acceptance gates, including generated targets, CLI checks and recorded visual inspections. Missing prerequisites are reported as blocked. Quick success does not imply full acceptance; a test that is missing, skipped or failing is not evidence of success.
+Run `python3 scripts/validate.py --suite all` for current executable regressions.
+`--quick` checks architecture and frozen corpus integrity; `--full` verifies the
+historical publication acceptance matrix, including generated targets and
+recorded visual inspections. These are distinct checks: current test success
+does not certify a new publication baseline. For PDF changes, rebuild and inspect
+the maintained CKN, Coarse De Giorgi, and Hölder examples as well.
 
 ## Keep the default branch focused
 

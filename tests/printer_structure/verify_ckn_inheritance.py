@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / 'python'))
-from leanprint.render_tex import declarations_of
+sys.path.insert(0, str(ROOT))
+from tests.reference.render_tex import declarations_of
 
 if len(sys.argv) not in (1, 3):
     raise SystemExit('Usage: verify_ckn_inheritance.py [PLAN_JSON LEGACY_JSON]')

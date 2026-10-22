@@ -100,7 +100,7 @@ private def scopeContinuation (kind : ScopeKind) (heading : String := "") : Stri
 private def quantifiedIntroduction (kind : ScopeKind) : Bool :=
   kind == .universal || kind == .existential
 
-/-- Offer two short quantified clauses as one flowing introduction. Their order,
+/-- Offer short quantified clauses as one flowing introduction. Their order,
 labels and binding identities remain separate; backends still measure the fit.
 Do not carry joining across an assumption, a local definition or a branch. -/
 private def joinsScope (header : ScopeHeader) (bindings : Array Binding)
@@ -109,9 +109,9 @@ private def joinsScope (header : ScopeHeader) (bindings : Array Binding)
   | .scope next nextBindings _, .scope _ false _ _ remainder _ _ =>
     quantifiedIntroduction header.kind && quantifiedIntroduction next.kind &&
       !bindings.isEmpty && !nextBindings.isEmpty && bindings.size + nextBindings.size <= 4 &&
-      match remainder with
+      ((header.kind == .universal && next.kind == .universal) || match remainder with
       | .formula _ | .group .sequence .. => true
-      | _ => false
+      | _ => false)
   | _, _ => false
 
 private def bindingUses (binding : Binding) (id : BinderId) : Bool :=

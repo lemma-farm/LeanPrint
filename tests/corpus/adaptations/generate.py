@@ -18,6 +18,7 @@ OUTPUT = ROOT / ".local/corpus-companion"
 LEDGER = Path(__file__).with_name("fb06.json")
 
 PINS = {
+    "tests/Variational.lean": "574651b2ec7b768cfcd2227874fb51605bc8269e8f4d7bd87d472c1628e1abfc",
     "tests/AnalysisPresentationRepairs.lean": "4f4294277897621b6c5d5c4fb328839f81bb5c0233fb1dd1f8670036286561f5",
     "tests/AnalysisRelations.lean": "45c1a932b6bdab155e90155a3f0b6dfe2efd78ce3e5adbbfbb810a3656f9cf46",
     "tests/ClassicalAnalysis.lean": "9d475c067dd330a292c4aeb5cbc8574aeacd553c12e91ccced302375d0350b48",
@@ -38,6 +39,13 @@ PINS = {
 # New typed ingress/output shapes replace only the archived assertion boundary.
 # The mathematical expression on each line remains the exact captured source.
 MANUAL = {
+    "tests/Variational.lean": [
+        (25, r'contains "\\text{over }n"',
+         r'contains r"\inf\left\{f(n)\;\middle|\;n\in \mathbb{N},\;\allowbreak n \leq 7\right\}"',
+         "the approved compact constrained infimum retains objective f(n), natural domain and the complete n <= 7 condition"),
+        (26, r'contains "\\text{subject to }"', r'excludes r"\begin{aligned}"',
+         "short constrained extrema are compact; all subsequent larger, nested and proof-dependent extrema assertions stay unchanged"),
+    ],
     "tests/LinearConstructions.lean": [
         (14, 'contains "1,2,3"', r'contains r"1,\allowbreak 2,\allowbreak 3"',
          "retain the three authored vector coordinates while permitting a line break at each boundary"),

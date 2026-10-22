@@ -109,7 +109,7 @@ unrelated worktree edits and reusing the installed browser dependencies.
   grouping policy, prose boundaries, source and occurrence preservation.
 - `tests/compiler/ImplicitApplications.lean`: hidden implicit and proof arguments
   do not invent application syntax; explicit Unit application remains unchanged.
-- `tests/review/CKNProjectionCoercion.lean`: the frozen real CKN command, complete
+- `tests/presentation/CKNProjectionCoercion.lean`: the frozen real CKN command, complete
   parameter context, exact source and identities, and native decode round-trip.
   The test restores the source's local Data notation in its imported context.
 - Existing core, declaration API, presentation context, passive source and

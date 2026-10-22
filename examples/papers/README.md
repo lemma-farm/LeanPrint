@@ -19,14 +19,16 @@ lake update
 lake exe cache get
 leanprint CKN.lean
 leanprint CoarseDeGiorgi.lean
+leanprint Holder.lean
 ```
 
-The last two commands produce `CKN.pdf` and `CoarseDeGiorgi.pdf` beside their
-sources. `lake build` checks both Lean files without producing PDFs. This
+The last three commands produce PDFs beside their sources. `lake build` checks
+all three Lean files without producing PDFs. This
 project uses the mathematical profile from the same LeanPrint checkout.
 
 | Source | Contents |
 | --- | --- |
+| [Holder.lean](Holder.lean) | A short imported Mathlib definition, showing notation, ordered context and a constrained infimum. |
 | [CKN.lean](CKN.lean) | A self-contained, three-dimensional formulation of the Caffarelli–Kohn–Nirenberg statements, with local definitions and presentation annotations. The three final theorem proofs use `sorry`; this is a rendering example, not a verified proof of CKN. |
 | [CoarseDeGiorgi.lean](CoarseDeGiorgi.lean) | Coarse De Giorgi regularity and sharpness, including the required geometry and analytic definitions. Target propositions are definitions, not claimed proofs. |
 

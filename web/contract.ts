@@ -16,9 +16,9 @@ export interface FormulaPart {tex: string; leanFallback: string | null; fragment
 export interface Formula extends FormulaPart {
   equation: {lhs: FormulaPart; rhs: FormulaPart} | null;
   provenance: unknown; references: string[]; display: boolean;
-  source: SourceSpan | null; evidence: unknown; nodeKey?: string;
+  source: SourceSpan | null; evidence?: unknown; nodeKey?: string;
 }
-export interface PlannedBinding {id: string; tex: string; formula: Formula; typeTex: string; isProp: boolean; role: string; originalBinding: unknown}
+export interface PlannedBinding {id: string; tex: string; formula: Formula; typeTex: string; isProp: boolean; role: string; originalBinding?: unknown; bindingIds?: string[]}
 export type PlannedLogical =
   | {kind: 'formula'; expr: Formula}
   | {kind: 'scope'; label: string; assumptions: boolean; bindings: PlannedBinding[]; continuation: string; body: PlannedLogical; compactBody: boolean; joinNextScope: boolean}
@@ -39,7 +39,7 @@ export interface PlannedDeclaration {
   id: string; occurrenceKey: string; selectionKey: string; nodeKey: string;
   kind: 'theorem' | 'definition' | 'structure' | 'literal'; title: string;
   context: PlannedBinding[]; contextRows: {label: string; bindings: PlannedBinding[]}[];
-  body: PlannedLogical; displayBody: PlannedLogical;
+  body?: PlannedLogical; displayBody: PlannedLogical;
   introduction?: DeclarationIntroduction;
   [key: string]: unknown;
 }
@@ -73,7 +73,8 @@ export function resolvedDeclarationIntroduction(declaration: PlannedDeclaration)
 /** Association metadata from a validated plan; hosts choose where to mount an
  * independently compiled relationship using declaration/occurrence identities. */
 export function projectionRelationshipOf(declaration: PlannedDeclaration): ProjectionRelationship | null {
-  return (declaration.logicalEvidence as {relationship?: ProjectionRelationship | null}).relationship ?? null;
+  return (declaration.logicalEvidence as {relationship?: ProjectionRelationship | null} | undefined)?.relationship
+    ?? declaration.projectionRelationship as ProjectionRelationship | null ?? null;
 }
 
 type Value = any;
@@ -212,12 +213,12 @@ const v4Declaration = struct({...v3DeclarationFields, logicalEvidence: v4Origina
 const v6PlannedField = struct({...plannedFieldFields, evidence: v6Field, presentation: fieldPresentation});
 const v6Declaration = struct({...v3DeclarationFields, logicalEvidence: v6Original, fields: array(v6PlannedField),
   parents: array(withOptional({name: string, type: formula, components: nullable(formula), fields: array(v6PlannedField)}, {receiver: formula}))});
-function blockChecker(declarationCheck: Check, attachments = false): Check {
+function blockChecker(declarationCheck: Check, attachments = false, formulaCheck: Check = formula): Check {
   const block: Check = tagged('kind', {
     ...(attachments ? {attachedDeclarations: struct({kind: choice('attachedDeclarations'), owner: declarationCheck,
       attachments: array(struct({caption: string, declaration: declarationCheck}))})} : {}),
     declaration: struct({kind: choice('declaration'), value: declarationCheck}), paragraph: struct({kind: choice('paragraph'), text: string}),
-    formula: struct({kind: choice('formula'), expr: formula}), literal: struct({kind: choice('literal'), source}),
+    formula: struct({kind: choice('formula'), expr: formulaCheck}), literal: struct({kind: choice('literal'), source}),
     section: struct({kind: choice('section'), id: string, title: string, level: nat, children: array(lazy(() => block))}),
     editorialGroup: struct({kind: choice('editorialGroup'), id: string, title: string, note: string, children: array(lazy(() => block))}),
     inclusion: struct({kind: choice('inclusion'), id: string, children: array(lazy(() => block))}),
@@ -525,3 +526,146 @@ export function checkPlan(value: unknown): CheckedPlan {
  * no mutation-sensitive identity cache or implicit freezing is used. */
 export function decodePlan(value: unknown): RenderPlan { return checkPlan(value).plan; }
 export function validatePlan(value: unknown): asserts value is RenderPlan { decodePlan(value); }
+
+/** Browser presentation v1 deliberately carries no canonical evidence. It is
+ * produced only after canonical validation, and is never accepted by checkPlan.
+ * Runtime validation checks the display contract; it cannot certify its origin. */
+export interface PresentationPlan extends RenderPlan {
+  format: 'leanprint-presentation'; presentationVersion: 1;
+}
+const presentationFormula = struct({tex: string, leanFallback: nullable(string), fragments: array(fragment),
+  equation: nullable(equation), provenance: origin, references: array(string), display: bool, source: nullable(source)}, true);
+const presentationBinding = struct({id: string, tex: string, formula: presentationFormula, typeTex: string,
+  isProp: bool, role: string, bindingIds: array(string)}, true);
+const presentationLogical: Check = tagged('kind', {
+  formula: struct({kind: choice('formula'), expr: presentationFormula}, true),
+  scope: struct({kind: choice('scope'), label: string, assumptions: bool, bindings: array(presentationBinding),
+    continuation: string, body: lazy(() => presentationLogical), compactBody: bool, joinNextScope: bool}, true),
+  assumption: struct({kind: choice('assumption'), label: string, bindings: array(presentationBinding),
+    premises: array(lazy(() => presentationLogical)), continuation: string, body: lazy(() => presentationLogical)}, true),
+  let: struct({kind: choice('let'), label: string, bindings: array(presentationBinding), body: lazy(() => presentationLogical)}, true),
+  group: struct({kind: choice('group'), role: groupRole, label: string, children: array(lazy(() => presentationLogical))}, true),
+});
+// Explicit field sets keep the browser boundary closed to accidental evidence payloads.
+const compactField = struct({id: string, name: string, binderId: nullable(string), doc: string, isProp: bool,
+  body: presentationLogical, inlineCandidate: bool, sources: array(string), presentation: fieldPresentation});
+const compactRelationship = struct({family: choice('Coe', 'CoeOut'), owner: string, parent: string, projection: string,
+  sourceType: presentationFormula, targetType: presentationFormula, map: presentationFormula});
+const {body: _body, logicalEvidence: _evidence, ...displayDeclarationFields} = declarationFields;
+const compactDeclaration = struct({...displayDeclarationFields,
+  context: array(presentationBinding), contextRows: array(struct({label: string, bindings: array(presentationBinding)})),
+  displayBody: presentationLogical, equation: nullable(presentationFormula), signature: nullable(presentationFormula),
+  lhs: nullable(presentationFormula), presentation: nullable(presentationLogical), writtenAs: nullable(presentationFormula),
+  introduction: struct({signature: nullable(presentationFormula), lead: nullable(presentationFormula), label: string}),
+  fields: array(compactField), parents: array(withOptional({name: string, type: presentationFormula,
+    components: nullable(presentationFormula), fields: array(compactField)}, {receiver: presentationFormula})),
+  fieldBindingIds: array(string), projectionRelationship: nullable(compactRelationship)});
+const compactTop = struct({...topFields, contractVersion: choice(3, 4, 5, 6), format: choice('leanprint-presentation'),
+  presentationVersion: choice(1), blocks: array(blockChecker(compactDeclaration, true, presentationFormula))});
+
+/** A deterministic display projection. The full input is checked before any
+ * evidence is removed; old canonical hosts continue to receive full plans. */
+export function presentationOf(value: unknown): PresentationPlan {
+  const {plan} = checkPlan(value);
+  require([3, 4, 5, 6].includes(plan.contractVersion), '$/contractVersion', 'Presentation v1 requires canonical contract 3–6');
+  const project = (v: Value): Value => {
+    if (Array.isArray(v)) return v.map(project);
+    if (!v || typeof v !== 'object') return v;
+    const result: Value = {};
+    for (const [key, child] of Object.entries(v)) {
+      if (key === 'evidence' || key === 'logicalEvidence' || key === 'originalBinding' || (key === 'body' && v.logicalEvidence)) continue;
+      result[key] = project(child);
+    }
+    if (v.originalBinding) result.bindingIds = [...new Set([v.originalBinding.id,
+      ...v.originalBinding.sources.map((s: Value) => s?.id).filter((id: Value) => typeof id === 'string')].filter(Boolean))];
+    if (v.logicalEvidence) {
+      result.fieldBindingIds = [v.logicalEvidence.fields, ...v.logicalEvidence.parents.map((p: Value) => p.fields)]
+        .flat().map((f: Value) => f.binderId).filter((id: Value) => id !== null);
+      result.projectionRelationship = project(v.logicalEvidence.relationship ?? null);
+    }
+    return result;
+  };
+  return {...project(plan), format: 'leanprint-presentation', presentationVersion: 1};
+}
+
+export function checkPresentation(value: unknown): CheckedPlan {
+  const plan = value as Value;
+  compactTop(plan, '$');
+  object(plan.assets.glyphs, '$/assets/glyphs');
+  for (const [name, value] of Object.entries(plan.assets.glyphs))
+    require(Array.from(name).length === 1 && typeof value === 'string', '$/assets/glyphs', 'Invalid mathematical glyph');
+  const bindings = (items: Value[], initial: Set<string>, p: string): Set<string> => {
+    const scope = new Set(initial);
+    items.forEach((b, i) => {
+      require((b.id === '' || b.bindingIds.includes(b.id)) && b.tex === b.formula.tex, p, 'Invalid presentation binding');
+      for (const id of b.bindingIds) {
+        require(id.length && !scope.has(id), p, 'Duplicate or empty presentation binder'); scope.add(id);
+      }
+      checkFormula(b.formula, scope, `${p}/${i}/formula`, true);
+    });
+    return scope;
+  };
+  const logical = (n: Value, scope: Set<string>, p: string): void => {
+    if (n.kind === 'formula') {checkFormula(n.expr, scope, `${p}/expr`, true); return;}
+    if (n.kind === 'group') {n.children.forEach((c: Value, i: number) => logical(c, scope, `${p}/children/${i}`)); return;}
+    let next = scope;
+    if (n.kind === 'assumption') {
+      require(n.bindings.length === n.premises.length, p, 'Assumption premise/binding count mismatch');
+      n.bindings.forEach((b: Value, i: number) => {
+        logical(n.premises[i], next, `${p}/premises/${i}`);
+        next = bindings([b], next, `${p}/bindings/${i}`);
+      });
+    } else next = bindings(n.bindings, next, `${p}/bindings`);
+    logical(n.body, next, `${p}/body`);
+  };
+  const declarations: PlannedDeclaration[] = [];
+  const declaration = (d: Value, p: string): void => {
+    require(d.id.length && d.occurrenceKey.length, p, 'Empty declaration identity');
+    const scope = bindings(d.context, new Set(), `${p}/context`);
+    require(sameJson(d.contextRows.flatMap((r: Value) => r.bindings), d.context, true), p, 'Context rows disagree');
+    const {projectionRelationship: _relationship, ...display} = d;
+    checkNodeKeys(display, d.occurrenceKey, false);
+    if (d.source) checkSource(d.source, `${p}/source`);
+    for (const key of ['signature', 'lead']) if (d.introduction[key]) checkFormula(d.introduction[key], scope, `${p}/introduction/${key}`, true);
+    if (d.kind === 'theorem' || d.kind === 'definition') logical(d.displayBody, scope, `${p}/displayBody`);
+    if (d.kind === 'literal' && d.writtenAs) checkFormula(d.writtenAs, scope, `${p}/writtenAs`, true);
+    const fields = new Set(scope);
+    for (const id of d.fieldBindingIds) {
+      require(id.length && !fields.has(id), `${p}/fieldBindingIds`, 'Duplicate or empty presentation field binder');
+      fields.add(id);
+    }
+    const field = (f: Value, path: string): void => {
+      require(f.binderId === null || d.fieldBindingIds.includes(f.binderId), path, 'Field binder missing from presentation inventory');
+      logical(f.body, fields, path);
+    };
+    for (const parent of d.parents) {
+      for (const key of ['type', 'components', 'receiver']) if (parent[key]) checkFormula(parent[key], fields, `${p}/parents/${key}`, true);
+      for (const f of parent.fields) field(f, `${p}/parents/fields/${f.id}`);
+    }
+    for (const f of d.fields) field(f, `${p}/fields/${f.id}`);
+    if (d.projectionRelationship) for (const key of ['sourceType', 'targetType', 'map'])
+      checkFormula(d.projectionRelationship[key], scope, `${p}/projectionRelationship/${key}`, true);
+    declarations.push(d);
+  };
+  const visit = (blocks: Value[], p: string): void => blocks.forEach((b, i) => {
+    const path = `${p}/${i}`;
+    if (b.kind === 'declaration') declaration(b.value, `${path}/value`);
+    else if (b.kind === 'attachedDeclarations') {
+      require(b.attachments.length, path, 'Empty attachments'); declaration(b.owner, `${path}/owner`);
+      b.attachments.forEach((a: Value, j: number) => {
+        require(/[^ \t\r\n]/.test(a.caption), path, 'Blank attachment caption'); declaration(a.declaration, `${path}/attachments/${j}`);
+      });
+    } else if (b.children) {
+      if (b.kind === 'editorialGroup') require(b.id.length && b.title.length && b.children.length >= 2
+        && b.children.every((c: Value) => c.kind === 'declaration'), path, 'Invalid editorial group');
+      visit(b.children, `${path}/children`);
+    } else if (b.kind === 'formula') checkFormula(b.expr, new Set(), `${path}/expr`, true);
+    else if (b.kind === 'literal') checkSource(b.source, `${path}/source`);
+  });
+  visit(plan.blocks, '$/blocks'); checkCoverage(plan, declarations);
+  return {plan, declarations};
+}
+/** Shared renderer ingress; canonical checks are never bypassed for full plans. */
+export function checkRenderInput(value: unknown): CheckedPlan {
+  return (value as Value)?.format === 'leanprint-presentation' ? checkPresentation(value) : checkPlan(value);
+}

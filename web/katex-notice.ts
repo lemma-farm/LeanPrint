@@ -2,9 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function readKatexCss(cssPath: string): string {
-  return fs.readFileSync(cssPath, 'utf8').replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
+export function readKatexCss(cssPath: string, fontBase?: string): string {
+  let css = fs.readFileSync(cssPath, 'utf8');
+  if (fontBase !== undefined) {
+    // Publication hosts already ship these fonts; browsers need only WOFF2.
+    css = css.replace(/@font-face\{[^}]*\}/g, face => face.replace(/src:([^;}]+)/, (_src, sources: string) => {
+      const source = sources.split(',').find(source => /\.woff2[)'" ]/.test(source));
+      if (!source) throw new Error('KaTeX font face has no WOFF2 source');
+      return `src:${source}`;
+    }));
+  }
+  return css.replace(/url\((?:['"]?)(fonts\/[^)'" ]+)(?:['"]?)\)/g,
     (_all, relative: string) => {
+      if (fontBase !== undefined) return `url(${JSON.stringify(fontBase + relative.slice('fonts/'.length))})`;
       const bytes = fs.readFileSync(path.join(path.dirname(cssPath), relative));
       const mime = relative.endsWith('.woff2') ? 'font/woff2'
         : relative.endsWith('.woff') ? 'font/woff' : 'font/ttf';

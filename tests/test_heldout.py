@@ -18,8 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT / "output/acceptance/heldout-plan.json"
 REFERENCE = ROOT / "output/acceptance/heldout-reference-plan.json"
 IMPORTED = ROOT / "output/acceptance/heldout-imported-plan.json"
-sys.path.insert(0, str(ROOT / "python"))
-from leanprint.render_tex import declarations_of, render_tex_with_trace  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from tests.reference.render_tex import declarations_of, render_tex_with_trace  # noqa: E402
 
 ORDER = [
     "HeldOut.IndexedChoice",
@@ -144,16 +144,6 @@ def check_plan(plan: dict, reference: dict) -> None:
             "proof body is missing from literal source")
 
 
-def katex_environment() -> dict[str, str]:
-    env = os.environ.copy()
-    if "KATEX_MODULE" not in env:
-        candidate = Path("/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/katex/dist/katex.js")
-        if candidate.is_file():
-            env["KATEX_MODULE"] = str(candidate)
-            env.setdefault("KATEX_CSS", str(candidate.with_name("katex.min.css")))
-    return env
-
-
 def check_renderers(plan: dict) -> None:
     tex, tex_trace = render_tex_with_trace(plan)
     require("\\texttt{" in tex and r"\_" in tex and r"\&" in tex,
@@ -169,7 +159,7 @@ def check_renderers(plan: dict) -> None:
         trace_path = directory / "html-trace.json"
         run = subprocess.run(
             ["node", str(ROOT / "web/render-cli.ts"), str(PLAN), str(html_path), str(trace_path)],
-            cwd=ROOT, env=katex_environment(), text=True,
+            cwd=ROOT, env=os.environ.copy(), text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
         require(run.returncode == 0, f"HTML renderer failed: {run.stdout}")

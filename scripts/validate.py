@@ -19,10 +19,12 @@ import shutil
 import subprocess
 import sys
 import unittest
+import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
+sys.path.insert(0, str(ROOT))
 
 
 def load(name: str):
@@ -35,11 +37,9 @@ def load(name: str):
     return module
 
 
-def run_unit_gates(*, include_install: bool = False) -> list[dict]:
+def run_unit_gates() -> list[dict]:
     results = []
     modules = ["test_architecture", "test_acceptance"]
-    if include_install:
-        modules.append("test_install")
     for name in modules:
         module = load(name)
         suite = unittest.defaultTestLoader.loadTestsFromModule(module)
@@ -378,22 +378,233 @@ def matrix_gates(path: Path, output_root: Path = ROOT / "output/targets") -> lis
     return results
 
 
+
+
+# Only consumers of generated artifacts need an explicit producer check.
+# Source compilation still resolves ordinary Lean imports through Builder.
+CURRENT_PREREQUISITES = {
+    "tests/test_heldout.py": ["tests/HeldOut.lean", "tests/HeldOutImported.lean"],
+    **{f"tests/{name}.py": ["tests/HeldOut.lean"] for name in (
+        "test_legacy_layout", "test_native_alignment", "test_native_logical_flow",
+        "test_native_pagination", "test_article_spec")},
+    "tests/printer_structure/verify_field_selection.py": ["tests/printer_structure/FieldSelection.lean"],
+    "tests/printer_structure/verify_integration.py": ["tests/printer_structure/Integration.lean"],
+    "tests/printer_structure/verify_predicate_export.py": ["tests/printer_structure/PredicateExport.lean"],
+    "packages/verso/tests/NativeInteractive.lean": ["browser-assets"],
+    "tests/native/check_browser.cjs": ["packages/verso/tests/NativeManual.lean",
+                                       "packages/verso/tests/NativeBlog.lean", "native-slides"],
+    "tests/native/check_interactive.cjs": ["packages/verso/tests/NativeInteractive.lean"],
+    "browser-package_types": ["browser-assets"],
+    "holder-browser": ["tests/presentation/HolderExtremum.lean"],
+    "fidelity-navier-type": ["fidelity-target-exports"],
+    "ckn-inheritance": ["fidelity-target-exports"],
+}
+
+
+def current_cases() -> dict[str, list[tuple[str, list[str]]]]:
+    """Discover owned regressions; corpus snapshots retain their dedicated runner."""
+    python = sys.executable
+    cases: dict[str, list[tuple[str, list[str]]]] = {name: [] for name in
+        ("lean", "native", "python", "browser", "corpus")}
+
+    def add(suite: str, name: str, command: list[str]) -> None:
+        cases[suite].append((name, command))
+
+    def lean(suite: str, path: Path) -> None:
+        relative = str(path.relative_to(ROOT))
+        run = bool(re.search(r"^(?:unsafe\s+)?def main\b", path.read_text(), re.M))
+        arguments = []
+        if path.name == "Presentation.lean":
+            arguments = [str(p) for p in sorted((TESTS / "contract").glob("valid-v[3456]*.json"))]
+        elif path.name == "RenderTeX.lean":
+            arguments = [str(ROOT / "output/current-tests/render-sample.tex")]
+        add(suite, relative, ["lean", *(["--run"] if run else []), relative, *arguments])
+
+    for path in sorted(TESTS.rglob("*.lean")):
+        if path.relative_to(TESTS).parts[0] not in {"corpus", "support", "reference"}:
+            lean("lean", path)
+    for path in sorted((ROOT / "examples/papers").glob("*.lean")):
+        lean("lean", path)
+    for path in sorted((ROOT / "packages/proofwidgets/tests").glob("*.lean")):
+        lean("lean", path)
+    add("native", "browser-assets", ["node", "scripts/build_browser_runtime.mjs"])
+    for path in sorted((ROOT / "packages/verso/tests").glob("*.lean")):
+        lean("native", path)
+    add("native", "native-slides", [python, "tests/native/slides.py"])
+    native_tests = {"test_legacy_layout", "test_native_alignment", "test_native_embedding",
+                    "test_native_logical_flow", "test_native_pagination", "test_article_spec",
+                    "test_tex_template"}
+    for path in sorted([*TESTS.glob("test_*.py"), *(TESTS / "tooling").glob("test_*.py")]):
+        if path.stem == "test_legacy_behaviors":
+            continue  # run_corpus owns fresh inputs and all four ported classes.
+        suite = "native" if path.stem in native_tests else "python"
+        command = [python, str(path.relative_to(ROOT))] if path.stem in {
+            "test_render", "test_heldout"} else [python, "-m", "unittest", ".".join(path.relative_to(ROOT).with_suffix("").parts)]
+        add(suite, str(path.relative_to(ROOT)), command)
+    for path in sorted((TESTS / "printer_structure").glob("verify_*.py")):
+        if path.name != "verify_ckn_inheritance.py":  # historical eight-target gate
+            add("python", str(path.relative_to(ROOT)), [python, str(path.relative_to(ROOT))])
+    add("native", "native-cli", [python, "-c",
+        "import json,sys; from tests.support.acceptance import check_cli_contract; "
+        "rows=check_cli_contract(); print(json.dumps(rows)); "
+        "sys.exit(0 if all(r['status']=='pass' for r in rows) else 1)"])
+    add("browser", "live-compiler-integration", ["npm", "run", "test:live-integration", "--prefix", "web"])
+    add("browser", "browser-unit", ["npm", "test", "--prefix", "web"])
+    for name in ("mount", "wrapping", "fonts", "package_types"):
+        add("browser", f"browser-{name}", ["node", f"tests/browser/{name}.mjs"])
+    add("browser", "holder-browser", ["node", "tests/browser/holder.mjs",
+        "output/current-tests/holder-plan.json", "output/current-tests/holder-browser"])
+    for name in ("check_parity", "check_presentation_parity"):
+        add("browser", name, ["node", f"tests/contract/{name}.mjs"])
+    for path in sorted((TESTS / "native").glob("*.cjs")):
+        add("native", str(path.relative_to(ROOT)), ["node", str(path.relative_to(ROOT))])
+    add("corpus", "frozen-corpus", [python, "scripts/run_corpus.py"])
+    add("corpus", "legacy-web", ["node", "--test", "tests/test_legacy_web.mjs"])
+    add("corpus", "fidelity-target-exports", [python, "scripts/targets.py",
+        "ckn-expressions", "navier-stokes", "--export-only"])
+    add("corpus", "fidelity-kernel", [python, "tests/fidelity/run.py"])
+    add("corpus", "fidelity-navier-type", [python, "tests/fidelity/check_navier_type.py"])
+    add("corpus", "ckn-inheritance", [python, "tests/printer_structure/verify_ckn_inheritance.py"])
+    # Selecting a suite alone still generates its inputs. A combined run
+    # deduplicates these named cases, so fixtures execute exactly once.
+    by_name = {name: (name, command) for group in cases.values() for name, command in group}
+    dependencies = {
+        "python": ["tests/HeldOut.lean", "tests/HeldOutImported.lean",
+                   "tests/printer_structure/FieldSelection.lean",
+                   "tests/printer_structure/Integration.lean",
+                   "tests/printer_structure/PredicateExport.lean"],
+        "native": ["tests/HeldOut.lean"],
+        "browser": ["browser-assets", "tests/presentation/HolderExtremum.lean"],
+    }
+    for suite, names in dependencies.items():
+        cases[suite] = [by_name[name] for name in names] + cases[suite]
+    return cases
+
+
+def run_current(suites: list[str], *, list_only: bool = False) -> list[dict]:
+    """Run existing tests, retaining complete logs and failing on every skip."""
+    registry = current_cases()
+    selected = list(registry) if "all" in suites else list(dict.fromkeys(suites))
+    cases = list(dict((case[0], case) for suite in selected for case in registry[suite]).values())
+    if "corpus" in selected:
+        # The complete corpus gate runs these exact classes with a fresh HeldOut
+        # seed and verifies their counts. Keep them in standalone native runs.
+        cases = [case for case in cases if case[0] not in {
+            "tests/test_legacy_layout.py", "tests/test_native_pagination.py"}]
+    if list_only:
+        for name, command in cases:
+            print(f"{name}\t{json.dumps(command)}")
+        return []
+
+    import build
+    from validation_environment import with_optional_tex_runtime
+    output = ROOT / "output/current-tests"
+    output.mkdir(parents=True, exist_ok=True)
+    builder = build.Builder()
+    env = with_optional_tex_runtime(builder.env, ROOT)
+    env["PYTHONPATH"] = os.pathsep.join(filter(None, [str(ROOT), env.get("PYTHONPATH", "")]))
+    env["LEANPRINT_NATIVE_COMMAND"] = json.dumps(["lean", "--run", "packages/verso/Main.lean"])
+    env["LEANPRINT_EMBEDDING_COMMAND"] = json.dumps(["lean", "--run", "packages/verso/tests/TeXEmbedding.lean"])
+    env["LEANPRINT_TEMPLATE_COMMAND"] = json.dumps(["lean", "--run", "packages/verso/tests/TeXTemplate.lean"])
+    env["LEANPRINT_PRESENTATION_COMMAND"] = json.dumps(["lean", "--run", "tests/Presentation.lean"])
+    env["LEANPRINT_HOLDER_PLAN"] = str(output / "holder-plan.json")
+    builder.env = env
+    # These use the same cache as every current fixture, never a copied build.
+    preparations = [ROOT / "packages/verso/Main.lean", ROOT / "scripts/Convert.lean",
+                    ROOT / "packages/verso/tests/TeXEmbedding.lean",
+                    ROOT / "packages/verso/tests/TeXTemplate.lean"]
+    checks = []
+    outcomes: dict[str, str] = {}
+    for index, (name, command) in enumerate(cases):
+        log = output / f"{index:03d}-{re.sub(r'[^A-Za-z0-9_.-]', '-', name)}.log"
+        start = time.monotonic()
+        log.write_text("")
+        print(f"RUN     {name}: {log.relative_to(ROOT)}", flush=True)
+        unavailable = [producer for producer in CURRENT_PREREQUISITES.get(name, [])
+                       if outcomes.get(producer) != "pass"]
+        if unavailable:
+            detail = "Required fresh producers did not pass: " + ", ".join(unavailable)
+            log.write_text(detail + "\n")
+            checks.append({"gate": name, "status": "blocked", "detail": detail,
+                           "command": command, "log": str(log.relative_to(ROOT)), "seconds": 0})
+            outcomes[name] = "blocked"
+            print(f"BLOCKED {name}: {detail}", flush=True)
+            continue
+        try:
+            sources = [ROOT / arg for arg in command if arg.endswith(".lean")]
+            if name.startswith("tests/test_native_") or name in {
+                "tests/test_legacy_layout.py", "tests/test_article_spec.py", "native-cli"}:
+                sources.extend(preparations)
+            elif name == "tests/test_conversion_policy.py":
+                sources.append(ROOT / "scripts/Convert.lean")
+            elif name == "tests/test_tex_template.py":
+                sources.append(ROOT / "packages/verso/tests/TeXTemplate.lean")
+            elif name == "check_parity":
+                sources.append(ROOT / "packages/verso/Main.lean")
+            elif name == "check_presentation_parity":
+                sources.append(ROOT / "tests/Presentation.lean")
+            elif name == "fidelity-kernel":
+                for module in ("Math", "AnalysisDefsTargets.CKN", "AnalysisDefsTargets.Heat", "AnalysisDefsTargets.KdV"):
+                    builder.module(module)
+            elif name == "live-compiler-integration":
+                builder.module("LeanPrint.Compile")
+                builder.module("LeanTeX.Builtins")
+            for source in sources:
+                for module in build.imports(source):
+                    builder.module(module)
+            with log.open("w") as stream:
+                result = subprocess.run(command, cwd=ROOT, env=env, text=True,
+                                        stdout=stream, stderr=subprocess.STDOUT, timeout=1800)
+            observed = log.read_text()
+            missing = result.returncode != 0 and any(token in observed for token in (
+                "BLOCKED:", "ModuleNotFoundError:", "Cannot find module",
+                "Executable doesn't exist", "Host system is missing dependencies to run browsers",
+                "Missing source/dependency module", '"status": "blocked"'))
+            skipped = bool(re.search(r"\bskipped=[1-9]|(?:#|ℹ) skipped [1-9]", observed))
+            status = "blocked" if missing or skipped else "pass" if result.returncode == 0 else "fail"
+            row = {"gate": name, "status": status, "exitCode": result.returncode,
+                   "log": str(log.relative_to(ROOT)), "command": command}
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+            status = "blocked" if isinstance(error, FileNotFoundError) or "Missing source/dependency" in str(error) else "fail"
+            with log.open("a") as stream:
+                stream.write(str(error) + "\n")
+            row = {"gate": name, "status": status, "log": str(log.relative_to(ROOT)),
+                   "detail": str(error), "command": command}
+        row["seconds"] = round(time.monotonic() - start, 3)
+        checks.append(row)
+        outcomes[name] = row["status"]
+        print(f"{row['status'].upper():7} {name} ({row['seconds']:.1f}s): {log.relative_to(ROOT)}", flush=True)
+    return checks
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--quick", action="store_true", help="Architecture and corpus only")
     mode.add_argument("--full", action="store_true", help="All acceptance gates")
+    mode.add_argument("--suite", action="append", choices=["lean", "native", "python", "browser", "corpus", "all"],
+                      help="Run current code tests; repeat for selected suites, or use all")
+    parser.add_argument("--list", action="store_true", help="List selected current tests without building")
     parser.add_argument("--output-root", type=Path, default=ROOT / "output/targets")
     parser.add_argument("--visual-review", type=Path, default=ROOT / "output/acceptance/visual-review.json")
     parser.add_argument("--matrix", type=Path, default=ROOT / "output/acceptance/matrix.json")
     parser.add_argument("--report", type=Path, help="Also write the JSON result to this path")
     args = parser.parse_args()
 
-    checks = run_unit_gates(include_install=args.full)
+    if args.list and not args.suite:
+        parser.error("--list requires --suite")
+    if args.suite:
+        try:
+            checks = run_current(args.suite, list_only=args.list)
+        except ValueError as error:
+            parser.error(str(error))
+        if args.list:
+            return 0
+    else:
+        checks = run_unit_gates()
     if args.full:
         checks.append(run_web_corpus_gate())
         checks.extend(run_native_gate(*suite) for suite in NATIVE_SUITES)
-        acceptance = load("test_acceptance")
+        from tests.support import acceptance
         checks.extend(acceptance.check_generated(args.output_root))
         checks.extend(acceptance.check_cli_contract())
         checks.append(visual_review_gate(args.visual_review, acceptance.TARGETS,
@@ -411,10 +622,12 @@ def main() -> int:
     diagnostic_counts = {status: sum(row["status"] == status for row in diagnostics)
                          for status in ("pass", "fail", "blocked")}
     verdict = "fail" if counts["fail"] else "blocked" if counts["blocked"] else "pass"
-    report = {"schema": 1, "mode": "full" if args.full else "quick", "status": verdict,
+    report = {"schema": 1, "mode": "current" if args.suite else "full" if args.full else "quick", "status": verdict,
               "counts": counts, "diagnosticCounts": diagnostic_counts, "checks": checks}
     serialized = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     print(serialized, end="")
+    if args.suite and args.report is None:
+        args.report = ROOT / "output/current-tests/report.json"
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(serialized, encoding="utf-8")

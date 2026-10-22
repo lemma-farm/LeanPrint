@@ -13,7 +13,23 @@ rev = "9f8096e40b31715b1d8d5997f15a0bd832f7e37d"
 
 [[lean_lib]]
 name = "LeanPrintVerso"
-globs = ["LeanPrintVerso", "LeanPrintVerso.+"]
+# Exact ownership leaves LeanPrintVerso.Slides to the optional slides package.
+roots = []
+globs = [
+  "LeanPrintVerso",
+  "LeanPrintVerso.Blog",
+  "LeanPrintVerso.CLI",
+  "LeanPrintVerso.Examples.Article",
+  "LeanPrintVerso.Examples.Specification",
+  "LeanPrintVerso.Generic",
+  "LeanPrintVerso.Html",
+  "LeanPrintVerso.Interactive",
+  "LeanPrintVerso.Manual",
+  "LeanPrintVerso.Prose",
+  "LeanPrintVerso.RenderTeX",
+  "LeanPrintVerso.TeXBody",
+  "LeanPrintVerso.TeXTemplate",
+]
 needs = ["articleTemplate", "articleStyle"]
 
 [[input_file]]

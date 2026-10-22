@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import unittest
 
-from python.leanprint.render_tex import RenderError, declarations_of, render_tex_with_trace
+from tests.reference.render_tex import RenderError, declarations_of, render_tex_with_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 

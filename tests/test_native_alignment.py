@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import unittest
 
-from tests.test_legacy_layout import (SEED, ROOT, canonical_rekey, leaf,
+from tests.support.native import (SEED, ROOT, canonical_rekey, leaf,
                                       replace_single_declaration, single_declaration)
 
 

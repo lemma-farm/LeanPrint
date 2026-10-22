@@ -39,7 +39,7 @@ def sha(data: bytes) -> str:
 
 def inputs() -> tuple[str, str]:
     expected = json.loads(OLD.read_text())["entries"][INDEX]
-    spec = importlib.util.spec_from_file_location("acceptance_reader", ROOT / "tests/test_acceptance.py")
+    spec = importlib.util.spec_from_file_location("acceptance_reader", ROOT / "tests/support/acceptance.py")
     if spec is None or spec.loader is None:
         raise RuntimeError("Could not load streamed JSON reader")
     reader = importlib.util.module_from_spec(spec)

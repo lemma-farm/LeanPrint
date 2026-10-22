@@ -19,8 +19,6 @@ import subprocess
 
 REPO = Path(__file__).resolve().parents[1]
 CORPUS = REPO / "tests/corpus"
-DEFAULT_ANALYSIS = Path("/home/jaume/Projects/AnalysisDefs")
-DEFAULT_LIVE = Path("/home/jaume/Projects/Research/ChatGPT/LiveVerso")
 
 LEAN_BEHAVIOR = {
     "Renderer": "Native notation, scopes, fields, binders, records, coordinates, and rejection diagnostics match embedded #renders/#guard_msgs assertions.",
@@ -411,8 +409,8 @@ def compare_json(candidate: Path, target: str) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--analysisdefs", type=Path, default=DEFAULT_ANALYSIS)
-    parser.add_argument("--liveverso", type=Path, default=DEFAULT_LIVE)
+    parser.add_argument("--analysisdefs", type=Path)
+    parser.add_argument("--liveverso", type=Path)
     parser.add_argument("--verify", action="store_true", help="verify corpus bytes without reading source repositories")
     parser.add_argument("--compare-json", type=Path, help="compare a candidate legacy-schema export against a captured target")
     parser.add_argument("--target", choices=sorted(name.removesuffix(".json") for name in TARGET_EXPECTATIONS),
@@ -425,6 +423,8 @@ def main() -> None:
     elif args.verify:
         verify()
     else:
+        if args.analysisdefs is None or args.liveverso is None:
+            parser.error("Capturing a new baseline requires explicit --analysisdefs and --liveverso paths")
         result = capture(args.analysisdefs.resolve(), args.liveverso.resolve())
         print(json.dumps(result["counts"], indent=2))
 

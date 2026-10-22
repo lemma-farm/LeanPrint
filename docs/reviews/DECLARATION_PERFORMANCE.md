@@ -49,7 +49,7 @@ original baseline, not the optimized compiler's results.
   have identical bytes across samples; each sample records its byte count.
   Browser timings use the final packet for each case, whose hash is recorded.
   Those local IDs are scoped evidence, not cross-edit cache keys.
-- `scripts/measure_declaration_phases.mjs` uses actual checked projection,
+- `benchmarks/performance/measure_declaration_phases.mjs` uses actual checked projection,
   KaTeX and delegated navigation. It discards one warmup per packet, then parses,
   validates and renders each of three samples anew in a reused Chromium page.
   Fonts are embedded; viewport is 1200 × 900. CDP transfer of the input string
@@ -73,7 +73,7 @@ With the browser validation dependencies available:
 
 ```sh
 python3 scripts/build.py benchmarks/performance/DeclarationPhases.lean
-node scripts/measure_declaration_phases.mjs
+node benchmarks/performance/measure_declaration_phases.mjs
 ```
 
 `LEANPRINT_BENCH_OUTPUT` chooses the Lean output directory; pass the same directory

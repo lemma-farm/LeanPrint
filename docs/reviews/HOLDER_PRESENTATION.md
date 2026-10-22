@@ -24,10 +24,10 @@ the PDF adapter nor LiveVerso needs a special case.
 - `tests/ContextRows.lean`: dependent parameter/proof/parameter order, neutral
   heading override, empty and ordinary contexts, strict native decoding. A
   deliberately reordered dependent context fails validation.
-- `tests/review/HolderExtremum.lean`: the actual declaration, six context
+- `tests/presentation/HolderExtremum.lean`: the actual declaration, six context
   entries including both metric-space hypotheses, expanded Hölder condition,
   no fallback, native decoding, and navigation fragments.
-- `tests/review/VariationalScope.lean`: sum operand grouping, longer telescopes,
+- `tests/presentation/VariationalScope.lean`: sum operand grouping, longer telescopes,
   supremum, mixed extrema, tall objectives, and a proof-dependent objective.
   Binder introductions and repeated uses retain the same local identities.
 - Strict native PDF generation: the complete defining equation fits on one
@@ -50,11 +50,11 @@ With the repository's existing dependency artifacts available:
 ```sh
 mkdir -p output/holder-review
 LEANPRINT_HOLDER_PLAN=output/holder-review/after.json \
-  python3 scripts/build.py tests/review/HolderExtremum.lean
-python3 scripts/build.py tests/ContextRows.lean tests/review/VariationalScope.lean tests/Core.lean
+  python3 scripts/build.py tests/presentation/HolderExtremum.lean
+python3 scripts/build.py tests/ContextRows.lean tests/presentation/VariationalScope.lean tests/Core.lean
 leanprint render output/holder-review/after.json --format pdf \
   --output output/holder-review/after.pdf --strict-layout
-node scripts/test_browser_holder.mjs output/holder-review/after.json output/holder-review
+node tests/browser/holder.mjs output/holder-review/after.json output/holder-review
 npm test --prefix web
 ```
 

@@ -4,7 +4,7 @@
  */
 import katex from 'katex';
 import {renderCheckedPlan, type renderPlan} from './render.ts';
-import {checkPlan, type CheckedPlan, PlanContractError} from './plan.ts';
+import {checkRenderInput, type CheckedPlan, PlanContractError} from './plan.ts';
 import {katexRenderer} from './katex.ts';
 import {attachNavigation, type NavigationBindings, type NavigationContext} from './navigation.ts';
 export {declarationsOf} from './plan.ts';
@@ -41,10 +41,11 @@ const sharedSheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();
 
 /** Reference spans are transparent to mathematics, but KaTeX's ordinary
  * top-level line breaker stops at them. Restore the same break opportunities
- * through these wrappers, without entering a fraction, script, array, or fence.
+ * through these wrappers, without entering a fraction, script, or array.
+ * Inside ordinary parentheses, only explicit TeX allowbreak is honored.
  * No symbol, reference owner, mathematical text, or source data is changed. */
 function wrapReferencedMath(root: Element): void {
-  for (const base of root.querySelectorAll('.formula .katex-html > .katex-base')) {
+  for (const base of root.querySelectorAll(':is(.formula,.logic-binders,.declaration-signature) .katex-html > .katex-base')) {
     let depth = 0;
     let breaks = 0;
     const atoms: Element[] = [];
@@ -62,7 +63,7 @@ function wrapReferencedMath(root: Element): void {
       const node = atoms[i];
       if (node.classList.contains('mopen')) depth++;
       else if (node.classList.contains('mclose')) depth = Math.max(0, depth - 1);
-      if (depth !== 0 || !(node.classList.contains('mrel') ||
+      if ((depth !== 0 && !node.classList.contains('allowbreak')) || !(node.classList.contains('mrel') ||
           node.classList.contains('mbin') || node.classList.contains('allowbreak'))) continue;
       let end = node, prohibited = false;
       // Keep post-operator glue on its line, respecting explicit TeX nobreak.
@@ -156,7 +157,7 @@ function install(container: HTMLElement, prepared: ReturnType<typeof prepare>, o
 /** Whole-document compatibility API. A new call intentionally replaces its panel. */
 export function mountLeanPrint(container: HTMLElement, plan: unknown,
   options: MountOptions = {}): MountedPlan {
-  const mounted = install(container, prepare(container, checkPlan(plan), options), options);
+  const mounted = install(container, prepare(container, checkRenderInput(plan), options), options);
   return {get root() { return mounted.root; }, get trace() { return mounted.trace; }, dispose: mounted.dispose};
 }
 
@@ -166,7 +167,7 @@ function validateInput(input: DeclarationMountInput): CheckedPlan {
   if (!(typeof input.revision === 'string' || typeof input.revision === 'number'
       && Number.isFinite(input.revision)))
     throw new PlanContractError('Declaration mount requires a string or finite numeric revision');
-  const checked = checkPlan(input.plan);
+  const checked = checkRenderInput(input.plan);
   const plan = checked.plan;
   if (plan.blocks.length !== 1 || plan.blocks[0].kind !== 'declaration')
     throw new PlanContractError('Declaration mount requires exactly one top-level declaration block');

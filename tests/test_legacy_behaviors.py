@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from urllib.request import urlopen
 
-from python.leanprint.render_tex import (RenderError, _declaration, _formula, _logical,
+from tests.reference.render_tex import (RenderError, _declaration, _formula, _logical,
                                          _prose, declarations_of, render_tex)
 
 

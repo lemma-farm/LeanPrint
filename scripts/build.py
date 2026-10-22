@@ -21,7 +21,7 @@ import migration_sources
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / '.local/build/lib/lean'
 SOURCE_ROOTS = [migration_sources.OUTPUT_ROOT, ROOT, ROOT / 'vendor', ROOT / 'packages/mathlib',
-                ROOT / 'packages/analysisdefs', ROOT / 'packages/verso', ROOT / 'packages/slides',
+                ROOT / 'tests/support/analysisdefs', ROOT / 'packages/verso', ROOT / 'packages/slides',
                 ROOT / 'packages/verso/tests',
                 ROOT / 'packages/proofwidgets',
                 ROOT / 'tests/corpus/projects/analysisdefs']
@@ -34,21 +34,30 @@ def imports(path: Path) -> list[str]:
 
 
 def external_paths() -> list[Path]:
-    projects = [os.environ.get('LEANPRINT_MATHLIB_PROJECT', '/home/jaume/Projects/AnalysisDefs'),
-                os.environ.get('LEANPRINT_VERSO_PROJECT', '/home/jaume/Projects/Research/ChatGPT/LiveVerso/backend')]
+    projects = [ROOT, *sorted((ROOT / 'packages').iterdir()),
+                *sorted((ROOT / 'examples').iterdir())]
+    projects.extend(Path(value) for key in ('LEANPRINT_MATHLIB_PROJECT', 'LEANPRINT_VERSO_PROJECT')
+                    if (value := os.environ.get(key)))
     pinned = (ROOT / 'lean-toolchain').read_text().strip()
     result: list[Path] = []
-    for raw in projects:
-        project = Path(raw)
-        if not project.is_dir():
+    seen: set[Path] = set()
+    owned = {ROOT.resolve(), *(base.resolve() for base in SOURCE_ROOTS)}
+    for project in projects:
+        packages = project / '.lake/packages'
+        if not packages.is_dir():
             continue
-        if (project / 'lean-toolchain').read_text().strip() != pinned:
+        toolchain = project / 'lean-toolchain'
+        if toolchain.is_file() and toolchain.read_text().strip() != pinned:
             raise RuntimeError(f'Incompatible toolchain in {project}; expected {pinned}')
-        # Deliberately exclude the source project's own build: it contains the
-        # legacy compiler and could silently mask missing new modules.
-        for package in sorted((project / '.lake/packages').iterdir()):
+        # Never load the source project's own artifacts or a dependency alias
+        # of an owned package: either could conceal a missing owned module.
+        for package in sorted(packages.iterdir()):
+            if package.resolve() in owned:
+                continue
             lib = package / '.lake/build/lib/lean'
-            if lib.is_dir() and lib.resolve() not in [p.resolve() for p in result]:
+            resolved = lib.resolve()
+            if lib.is_dir() and resolved not in seen:
+                seen.add(resolved)
                 result.append(lib)
     return result
 
@@ -60,17 +69,22 @@ def environment() -> dict[str, str]:
     return env
 
 
-def source_for(module: str) -> Path | None:
+def source_for(module: str, roots: list[Path] | None = None) -> Path | None:
     migrated = migration_sources.source_for(module)
     if migrated is not None:
         return migrated
     rel = Path(*module.split('.')).with_suffix('.lean')
-    return next((base / rel for base in SOURCE_ROOTS if (base / rel).is_file()), None)
+    return next((base / rel for base in (SOURCE_ROOTS if roots is None else roots) if (base / rel).is_file()), None)
 
 
 class Builder:
-    def __init__(self) -> None:
+    def __init__(self, *, source_roots: list[Path] | None = None,
+                 build_dir: Path = BUILD) -> None:
+        self.source_roots = SOURCE_ROOTS if source_roots is None else source_roots
+        self.build_dir = build_dir
         self.env = environment()
+        if build_dir != BUILD:
+            self.env['LEAN_PATH'] = str(build_dir) + os.pathsep + self.env['LEAN_PATH']
         self.done: dict[str, str] = {}
         self.active: set[str] = set()
         self.results: list[dict] = []
@@ -78,9 +92,11 @@ class Builder:
     def module(self, module: str) -> str:
         if module in self.done:
             return self.done[module]
-        source = source_for(module)
+        source = source_for(module, self.source_roots)
         if source is None:
             for base in self.env['LEAN_PATH'].split(os.pathsep):
+                if Path(base).resolve() == self.build_dir.resolve():
+                    continue
                 path = Path(base) / Path(*module.split('.')).with_suffix('.olean')
                 if path.is_file():
                     stat = path.stat()
@@ -92,32 +108,34 @@ class Builder:
         if module in self.active:
             raise RuntimeError(f'Import cycle at {module}')
         self.active.add(module)
-        deps = [self.module(dep) for dep in imports(source)]
-        resources = b''.join((source.parent / name).read_bytes() for name in
-                            re.findall(r'include_str\s+"([^"\n]+)"', source.read_text()))
-        digest = hashlib.sha256(source.read_bytes() + resources + Path(__file__).read_bytes() + '\n'.join(deps).encode() +
-                                (ROOT / 'lean-toolchain').read_bytes()).hexdigest()
-        output = BUILD / Path(*module.split('.')).with_suffix('.olean')
-        stamp = output.with_suffix('.sha256')
-        if not (output.exists() and stamp.exists() and stamp.read_text() == digest):
-            output.parent.mkdir(parents=True, exist_ok=True)
-            start = time.monotonic()
-            source_root = max((base for base in SOURCE_ROOTS if source.is_relative_to(base)),
-                              key=lambda base: len(base.parts))
-            command = ['lean', '-R', str(source_root), '-o', str(output), str(source)]
-            result = subprocess.run(command, cwd=ROOT, env=self.env, text=True,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-            self.results.append({'module': module, 'seconds': time.monotonic() - start,
-                                 'returncode': result.returncode, 'command': command})
-            print(f'{module}: {self.results[-1]["seconds"]:.2f}s', flush=True)
-            if result.stdout:
-                print(result.stdout, end='', flush=True)
-            if result.returncode:
-                raise RuntimeError(f'Compilation failed: {module}')
-            stamp.write_text(digest)
-        self.active.remove(module)
-        self.done[module] = digest
-        return digest
+        try:
+            deps = [self.module(dep) for dep in imports(source)]
+            resources = b''.join((source.parent / name).read_bytes() for name in
+                                re.findall(r'include_str\s+"([^"\n]+)"', source.read_text()))
+            digest = hashlib.sha256(source.read_bytes() + resources + Path(__file__).read_bytes() + '\n'.join(deps).encode() +
+                                    (ROOT / 'lean-toolchain').read_bytes()).hexdigest()
+            output = self.build_dir / Path(*module.split('.')).with_suffix('.olean')
+            stamp = output.with_suffix('.sha256')
+            if not (output.exists() and stamp.exists() and stamp.read_text() == digest):
+                output.parent.mkdir(parents=True, exist_ok=True)
+                start = time.monotonic()
+                source_root = max((base for base in self.source_roots if source.is_relative_to(base)),
+                                  key=lambda base: len(base.parts))
+                command = ['lean', '-R', str(source_root), '-o', str(output), str(source)]
+                result = subprocess.run(command, cwd=ROOT, env=self.env, text=True,
+                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                self.results.append({'module': module, 'seconds': time.monotonic() - start,
+                                     'returncode': result.returncode, 'command': command})
+                print(f'{module}: {self.results[-1]["seconds"]:.2f}s', flush=True)
+                if result.stdout:
+                    print(result.stdout, end='', flush=True)
+                if result.returncode:
+                    raise RuntimeError(f'Compilation failed: {module}')
+                stamp.write_text(digest)
+            self.done[module] = digest
+            return digest
+        finally:
+            self.active.remove(module)
 
     def run_file(self, source: Path, args: list[str], run: bool = False) -> int:
         source = migration_sources.path_for_source(source)

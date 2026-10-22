@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from copy import deepcopy
 import gzip
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -16,16 +15,8 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-_layout_path = ROOT / "tests/test_legacy_layout.py"
-_layout_spec = importlib.util.spec_from_file_location("leanprint_layout_fixtures", _layout_path)
-if _layout_spec is None or _layout_spec.loader is None:
-    raise RuntimeError(f"Cannot load held-out plan fixtures from {_layout_path}")
-_layout = importlib.util.module_from_spec(_layout_spec)
-_layout_spec.loader.exec_module(_layout)
-SEED = _layout.SEED
-single_declaration = _layout.single_declaration
-canonical_rekey = _layout.canonical_rekey
+from tests.support import native as fixtures
+from tests.support.native import ROOT, SEED, single_declaration, canonical_rekey
 
 
 class NativePaginationTests(unittest.TestCase):
@@ -131,9 +122,9 @@ class NativePaginationTests(unittest.TestCase):
 
         plan, title = self._plan("A long mathematical scope may span pages. ", 1)
         declaration = plan["blocks"][0]["children"][0]["value"]
-        declaration["displayBody"] = _layout.scope("For every",
-            [_layout._binding(self.seed, 0, r"x\in\mathbb R", "long-x")],
-            _layout.group(*[_layout.leaf(rf"\text{{Condition {i:03d}}}")
+        declaration["displayBody"] = fixtures.scope("For every",
+            [fixtures._binding(self.seed, 0, r"x\in\mathbb R", "long-x")],
+            fixtures.group(*[fixtures.leaf(rf"\text{{Condition {i:03d}}}")
                             for i in range(100)]))
         plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
             declaration, declaration["occurrenceKey"], plan["contractVersion"])
@@ -147,10 +138,10 @@ class NativePaginationTests(unittest.TestCase):
             with self.subTest(leading_scopes=count):
                 plan, title = self._plan("Nested introductions precede their first condition. ", 1)
                 declaration = plan["blocks"][0]["children"][0]["value"]
-                body = _layout.group(_layout.leaf(r"\text{First nested condition}"),
-                                     _layout.leaf(r"\text{Last nested condition}"))
+                body = fixtures.group(fixtures.leaf(r"\text{First nested condition}"),
+                                     fixtures.leaf(r"\text{Last nested condition}"))
                 for i in range(count):
-                    body = _layout.scope("For every", [_layout._binding(self.seed, 0,
+                    body = fixtures.scope("For every", [fixtures._binding(self.seed, 0,
                         rf"x_{{{i}}}\in\mathbb R", f"nested-{i}")], body)
                 declaration["displayBody"] = body
                 plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
@@ -163,17 +154,17 @@ class NativePaginationTests(unittest.TestCase):
 
         plan, title = self._plan("An assumption keeps its first listed premise. ", 1)
         declaration = plan["blocks"][0]["children"][0]["value"]
-        premise = _layout.group(_layout.leaf(r"\text{First assumption premise}"),
-                                _layout.leaf("P"), label="")
+        premise = fixtures.group(fixtures.leaf(r"\text{First assumption premise}"),
+                                fixtures.leaf("P"), label="")
         for i in range(12):
-            premise = _layout.scope("For every", [_layout._binding(self.seed, 0,
+            premise = fixtures.scope("For every", [fixtures._binding(self.seed, 0,
                 rf"x_{{{i}}}\in\mathbb R", f"assumption-{i}")], premise)
         declaration["displayBody"] = {
             "kind": "assumption", "label": "Assumption marker", "continuation": "then",
-            "bindings": [_layout._binding(self.seed, 0, f"P_{i}", f"premise-{i}")
+            "bindings": [fixtures._binding(self.seed, 0, f"P_{i}", f"premise-{i}")
                          for i in range(2)],
-            "premises": [premise, _layout.leaf("Q")],
-            "body": _layout.leaf(r"\text{Assumption conclusion}")}
+            "premises": [premise, fixtures.leaf("Q")],
+            "body": fixtures.leaf(r"\text{Assumption conclusion}")}
         plan["blocks"][0]["children"][0]["value"] = canonical_rekey(
             declaration, declaration["occurrenceKey"], plan["contractVersion"])
         pages, _ = self._pages(plan, "multi-premise", "0.55")
@@ -296,7 +287,7 @@ class NativePaginationTests(unittest.TestCase):
             with self.subTest(case=case):
                 fragments = [{"kind": "text", "tex": part} if isinstance(part, str) else part
                              for part in parts]
-                operand = _layout.formula("".join(plain(fragment) for fragment in fragments))
+                operand = fixtures.formula("".join(plain(fragment) for fragment in fragments))
                 operand["fragments"] = fragments
                 if case == "standalone-source":
                     operand["leanFallback"] = special_source

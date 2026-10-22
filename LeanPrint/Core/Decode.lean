@@ -1,7 +1,7 @@
 import LeanPrint.Core.Plan
 import LeanPrint.Core.Validate
 
-/-! Strict decoder for the canonical schema-3 contracts, versions 1, 2 and 3. This reads
+/-! Strict decoder for the canonical schema-3 contracts, versions 1 through 6. This reads
 the chosen plan; it never re-runs presentation planning or infers missing flags.
 Schema-1/2 migration belongs to `LeanPrint.Bridge`, not this module. -/
 namespace LeanPrint.Core

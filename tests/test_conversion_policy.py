@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from build import environment
 from targets import PRESENTATION_POLICIES
-from tests.test_article_spec import source_document
+from tests.support.native import source_document
 
 
 class ConversionPolicyTests(unittest.TestCase):

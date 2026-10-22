@@ -1,7 +1,7 @@
 // Exercise two independent host-owned navigation bindings on native Manual output.
 const path = require('path');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE ||
-  '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/playwright');
+const {require: webRequire} = require('../browser/support.mjs');
+const {chromium} = webRequire(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const output = path.resolve(__dirname, '../../output/native-hosts');
 const html = 'file://' + path.join(output, 'interactive-test/html-single/index.html');

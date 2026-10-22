@@ -11,7 +11,8 @@ Source project: https://github.com/kmill/LeanTeX
 The retained license is vendor/LICENSE. The upstream revision and local
 modifications are described in vendor/UPSTREAM.md.
 
-The Python TeX consumer and the native Lean/Verso TeX consumer in
+The test-only Python TeX oracle in tests/reference/render_tex.py and the
+native Lean/Verso TeX consumer in
 packages/verso/LeanPrintVerso/RenderTeX.lean adapt AnalysisDefs
 tools/leanprint/document.py and tools/leanprint/layouts.py typography and
 layout machinery, including measured rows and nested scope/page splitting.

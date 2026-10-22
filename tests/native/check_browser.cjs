@@ -2,8 +2,8 @@
 // Run with LD_LIBRARY_PATH pointing to the locally extracted browser libraries.
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE ||
-  '/home/jaume/Projects/Research/ChatGPT/LiveVerso/node_modules/playwright');
+const {require: webRequire} = require('../browser/support.mjs');
+const {chromium} = webRequire(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const root = path.resolve(__dirname, '../../output/native-hosts');
 const pages = [
