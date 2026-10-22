@@ -29,6 +29,20 @@ Import `LeanPrint.Compiler` for in-process `compileDeclaration`, `compileDeclara
 
 ## Build and validation
 
+Read the [published PDF examples](https://github.com/lemma-farm/LeanPrint/releases/tag/examples-2026-10-22)
+without installing Lean or LaTeX:
+
+| Example | PDF | Lean source |
+| --- | --- | --- |
+| Coarse De Giorgi (21 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CoarseDeGiorgi.pdf) | [Source](examples/papers/CoarseDeGiorgi.lean) |
+| Hölder seminorm (1 page) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/holder-seminorm.pdf) | [Source](tests/review/HolderExtremum.lean) |
+| Standalone CKN (9 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf) | [Source](examples/papers/CKN.lean) |
+
+These are checked snapshots; the release records their exact source revisions.
+CKN is the older standalone formulation, includes visible notation-source
+examples, and has three intentional `sorry` proofs. Repository access is required
+while the repository is private.
+
 For complete, annotated documents, start with the
 [CKN and Coarse De Giorgi examples](examples/papers/README.md). They need only
 LeanPrint and Mathlib, with no AnalysisDefs library access. The

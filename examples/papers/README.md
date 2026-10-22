@@ -1,5 +1,12 @@
 # Annotated mathematical examples
 
+Read the generated PDFs on GitHub:
+[Coarse De Giorgi](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CoarseDeGiorgi.pdf)
+and [CKN](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf).
+The [example release](https://github.com/lemma-farm/LeanPrint/releases/tag/examples-2026-10-22)
+records the snapshot revisions and checksums, and also includes a compact Hölder
+seminorm example. These PDFs do not require a local build to read.
+
 These are ordinary Lean source files in a small Lake project. They require
 **LeanPrint and Mathlib only**. No AnalysisDefs checkout, access permission,
 export wrapper, or document driver is needed.
