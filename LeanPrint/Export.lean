@@ -262,6 +262,7 @@ partial def expression (e : Expr) (needsTex : Bool := true)
         if let some replacement := restriction.replacement then
           j := j.setObjVal! "restrictedBindingTex" (str replacement.plain)
             |>.setObjVal! "restrictedBindingFragments" (texFragmentsJson replacement)
+            |>.setObjVal! "restrictedBindingHasConditions" (toJson restriction.hasConditions)
     if let some group ← sequencePresentation.get then
       if let some groups ← group e then
         let items ← groups.mapM fun item => do

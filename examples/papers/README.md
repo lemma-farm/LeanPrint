@@ -34,8 +34,13 @@ The CKN example is a standalone formulation, not the separate, dimension-
 parameterized AnalysisDefs library document. The historical sources under
 `tests/corpus/` remain immutable comparison fixtures; these files are the
 maintained examples to read, edit, and run.
-CKN retains the standalone source's explicit notation declarations, including
-their visible Lean source; it is not a visual baseline for the newer CKN PDF.
+CKN uses `@[renders_transparently]` for Lean aliases of mathematics already
+handled by the shared profile. `@[tex]` declarations and `#render Rpar` select
+the mathematical document; the Borel instances remain ordinary Lean setup.
+The scalar type-display option suppresses redundant scalar subscripts, without
+changing the expressions or their source evidence. See the
+[CKN presentation review](../../docs/reviews/CKN_PRESENTATION.md) for the diagnosis
+and checks.
 
 ## Origins
 
@@ -45,7 +50,12 @@ adapted from the frozen standalone source
 `7304e00dde52607b7566d9500237c29f584efb8042b45be0c543590f40736825`):
 the generic Mathlib presentation import replaces the downstream profile,
 selection occurs after projection annotations, and legacy export commands are
-removed. Mathematical statements are unchanged.
+removed. The maintained example also uses transparent aliases and Mathlib’s
+scoped smoothness notation. Type inference and a named domain argument replace
+redundant whole-expression type ascriptions in the Hausdorff measure definition.
+All 18 declaration types, definition bodies, and structure constructor types
+were checked for definitional equality against the previous source (renaming
+only the comparison namespace).
 
 CDG comes from AnalysisDefs' `AnalysisDefsTargets/CoarseDeGiorgiMathlib.lean`
 at revision `09234d0`. It already defines its required vocabulary locally and

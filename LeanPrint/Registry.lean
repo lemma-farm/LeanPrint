@@ -597,6 +597,9 @@ structure RestrictionPresentation where
   binders : Array FVarId := #[]
   /-- A full binding, including its domain, certified by the mathematical profile. -/
   replacement : Option Tex := none
+  /-- The replacement already includes a condition after its domain. Further
+  restrictions continue that conjunction instead of introducing another “with”. -/
+  hasConditions : Bool := false
 
 abbrev RestrictionBinderCallback := Expr → LatexPrinterM (Option RestrictionPresentation)
 unsafe def initRestrictionBinder : IO (Hook RestrictionBinderCallback) :=

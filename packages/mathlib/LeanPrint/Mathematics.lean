@@ -1549,7 +1549,7 @@ private def regularityBinderPresentation? (e : Expr) :
       pure tex!"{← textOf g}\\in C^\{{← textOf order}}_\{{← textOf args[0]!}}({← textOf domain};{← textOf target})"
     else
       pure tex!"{← textOf g}\\in C({← textOf domain};{← textOf target})"
-  return some { binder := id, replacement := some replacement }
+  return some { binder := id, replacement := some replacement, hasConditions := onSet }
 
 /-- Positive-real notation uses the actual standard order and zero. Authored
 type evidence stays in its original comparison rather than being abbreviated. -/
@@ -1609,7 +1609,7 @@ private def scalarLiteralBoundPresentation? (e : Expr) :
           (if op == ``LT.lt then "(" else "[") ++ value ++ ",\\infty)"
         else "(-\\infty," ++ value ++ (if op == ``LT.lt then ")" else "]")
       pure ((← textOf x) ++ "\\in " ++ interval)
-  return some { binder := id, replacement := some replacement }
+  return some { binder := id, replacement := some replacement, hasConditions := natural }
 
 @[print_restriction] def mathematicalRestrictionBinder : RestrictionBinderCallback := fun e => do
   if let some id ← membershipBinder? e then return some { binder := id }

@@ -36,11 +36,11 @@ without installing Lean or LaTeX:
 | --- | --- | --- |
 | Coarse De Giorgi (21 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CoarseDeGiorgi.pdf) | [Source](examples/papers/CoarseDeGiorgi.lean) |
 | Hölder seminorm (1 page) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/holder-seminorm.pdf) | [Source](tests/review/HolderExtremum.lean) |
-| Standalone CKN (9 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf) | [Source](examples/papers/CKN.lean) |
+| Standalone CKN (6 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf) | [Source](examples/papers/CKN.lean) |
 
 These are checked snapshots; the release records their exact source revisions.
-CKN is the older standalone formulation, includes visible notation-source
-examples, and has three intentional `sorry` proofs. Repository access is required
+CKN is a standalone three-dimensional formulation with three intentional
+`sorry` proofs; the PDF presents its definitions and theorem statements. Repository access is required
 while the repository is private.
 
 For complete, annotated documents, start with the

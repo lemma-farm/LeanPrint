@@ -38,6 +38,7 @@ open Filter MeasureTheory MeasureTheory.Measure Set
 open scoped ENNReal Gradient InnerProductSpace NNReal Topology
 
 set_option autoImplicit false
+set_option LeanPrint.showScalarTypes false
 
 noncomputable section
 
@@ -48,56 +49,57 @@ namespace CKNChallenge
 tex_section "Local weak Navier–Stokes solutions"
 
 /-- Three-dimensional Euclidean space. -/
-@[renders_as r"\ensuremath{\mathbb R^3}"]
+@[renders_transparently]
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 /-- The usual notation for a Hilbert-valued `L²` space. -/
-@[renders_as r"\ensuremath{L^2(#1,#2)}"]
+@[renders_transparently]
 local notation "L²(" α ", " E ")" => Lp E 2 (volume : Measure α)
 
 /-! ### Test functions and spatial differential operators -/
 
+open scoped ContDiff in
 /-- Smooth compactly supported `Y`-valued functions supported in `Ω`. -/
 @[tex "Test functions", tex_notation "C^\\infty_c(@Ω@;@Y@)"]
 def testFunctions
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
     (Y : Type*) [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     (Ω : Set X) : Set (X → Y) :=
-  {φ | ContDiff ℝ (⊤ : ℕ∞) φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω}
+  {φ | ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧ tsupport φ ⊆ Ω}
 
 /-- Spatial Fréchet derivative, with time held fixed. -/
-@[renders_as r"\ensuremath{\operatorname{D}_x #1 (#2)}"]
+@[renders_transparently]
 local notation "Dₓ" g:arg z:arg =>
   fderiv ℝ (fun x : ℝ³ ↦ g (x, Prod.snd z)) (Prod.fst z)
 
 /-- Time derivative, with the spatial coordinate held fixed. -/
-@[renders_as r"\ensuremath{\partial_t #1 (#2)}"]
+@[renders_transparently]
 local notation "∂ₜ" g:arg z:arg =>
   fderiv ℝ (fun t : ℝ ↦ g (Prod.fst z, t)) (Prod.snd z) 1
 
 /-- Spatial gradient of a scalar-valued function. -/
-@[renders_as r"\ensuremath{\nabla_x #1 (#2)}"]
+@[renders_transparently]
 local notation "∇ₓ" g:arg z:arg =>
   gradient (fun x : ℝ³ ↦ g (x, Prod.snd z)) (Prod.fst z)
 
 /-- Spatial divergence, the trace of the spatial derivative. -/
-@[renders_as r"\ensuremath{\operatorname{div}_x #1 (#2)}"]
+@[renders_transparently]
 local notation "divₓ" g:arg z:arg =>
   LinearMap.trace ℝ ℝ³ (ContinuousLinearMap.toLinearMap (Dₓ g z))
 
 /-- Spatial Laplacian, with time held fixed. -/
-@[renders_as r"\ensuremath{\Delta_x #1 (#2)}"]
+@[renders_transparently]
 local notation "Δₓ" g:arg z:arg =>
   Laplacian.laplacian (F := ℝ³ → _) (fun x : ℝ³ ↦ g (x, Prod.snd z)) (Prod.fst z)
 
 /-- Hilbert–Schmidt inner product of linear maps. -/
-@[renders_as r"\ensuremath{\langle #1, #2\rangle_{\mathrm{HS}}}"]
+@[renders_transparently]
 local notation "⟪" A ", " B "⟫ₕₛ" =>
   LinearMap.trace ℝ ℝ³
     (ContinuousLinearMap.toLinearMap (ContinuousLinearMap.adjoint A ∘L B))
 
 /-- Rank-one operator: `u ⊗ᵣ v` sends `w` to `⟪v, w⟫_ℝ • u`. -/
-@[renders_as r"\ensuremath{#1 \otimes #2}"]
+@[renders_transparently]
 local infixr:100 " ⊗ᵣ " => InnerProductSpace.rankOne ℝ
 
 /-- `Du` is the weak derivative of `u` on `U` for the ambient measure. The
@@ -154,7 +156,7 @@ def IsCompactlyContained
   IsCompact (closure U) ∧ closure U ⊆ Ω
 
 /-- Compact containment: the closure of the first set is compact and lies in the second. -/
-@[renders_as r"\ensuremath{#1 \Subset #2}"]
+@[renders_transparently]
 local infix:50 " ⋐ " => IsCompactlyContained
 
 /-- The energy-class bounds on a fixed space-time product set `U × J`. -/
@@ -221,11 +223,14 @@ structure LocalWeakNSESolution
 
 tex_section "Parabolic geometry and regularity"
 
-/-- `ℝ` equipped with the metric `dist s t = |s - t|^(1/2)`, used to define
-the parabolic Hausdorff dimension. -/
+/-- Real time with distance equal to the square root of the ordinary distance.
+Together with Euclidean space, this gives the parabolic space-time metric. -/
 @[tex_name "\\mathbb R_{\\mathrm{snow},1/2}"]
 abbrev Rpar :=
   Metric.Snowflaking ℝ (1 / 2 : ℝ) (by norm_num) (by norm_num)
+
+-- Curate the annotated mathematics; the two Borel instances below are Lean setup.
+#render Rpar as "Parabolic time"
 
 instance : MeasurableSpace Rpar := borel Rpar
 instance : BorelSpace Rpar := ⟨rfl⟩
@@ -236,8 +241,8 @@ space-time coordinates. -/
 def parabolicHausdorffMeasure (d : ℝ) : Measure (ℝ³ × ℝ) :=
   Measure.map
     ((Homeomorph.refl ℝ³).prodCongr
-      (Metric.Snowflaking.homeomorph : Rpar ≃ₜ ℝ)).toMeasurableEquiv
-    (Measure.hausdorffMeasure d : Measure (ℝ³ × Rpar))
+      Metric.Snowflaking.homeomorph).toMeasurableEquiv
+    (Measure.hausdorffMeasure (X := ℝ³ × Rpar) d)
 
 /-- Backward cylinders, with top centre `z₀` defaulting to the origin. -/
 @[tex "Backward cylinders", tex_notation "Q_{@r@}(@z₀@)"]
@@ -297,7 +302,7 @@ def betaSq
     ∫⁻ z in Q r z₀, ENNReal.ofReal ⟪Dₓu z, Dₓu z⟫ₕₛ
 
 /-- Squared scale-invariant gradient energy, as defined above. -/
-@[renders_as r"\ensuremath{\beta^2}"]
+@[renders_transparently]
 local notation "β²" => betaSq
 
 /-- Theorem B: sufficiently small limiting scaled gradient energy makes an

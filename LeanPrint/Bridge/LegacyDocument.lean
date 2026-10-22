@@ -80,19 +80,22 @@ private def restrictedBinding (b p : Json) : Json := Id.run do
   -- witness's type, and membership in a witness set does not introduce that set.
   let membership := !flag b "bindingRestricted" && relation p == "Membership.mem" &&
     operands.back?.any (fun a => kind a == "var" && text a "id" == text b "id")
+  let separator := if flag b "restrictionAppended" then "\\text{ and }" else "\\text{ with }"
   let tex := if replacement then text p "restrictedBindingTex"
     else if membership then text p "tex"
-    else binding b ++ "\\text{ with }" ++ text p "tex"
+    else binding b ++ separator ++ text p "tex"
   let fragments := if replacement then
     fragmentsOrText p "restrictedBindingFragments" "restrictedBindingTex"
   else if membership then
     fragmentsOrText p "fragments" "tex"
   else (if (fragmentsOrText b "bindingFragments" "bindingTex").isEmpty then
       #[fragmentText (binding b)] else fragmentsOrText b "bindingFragments" "bindingTex") ++
-    #[fragmentText "\\text{ with }"] ++ fragmentsOrText p "fragments" "tex"
+    #[fragmentText separator] ++ fragmentsOrText p "fragments" "tex"
   return (binderData b).setObjVal! "bindingTex" (toJson tex)
     |>.setObjVal! "bindingFragments" (toJson fragments)
     |>.setObjVal! "bindingRestricted" (toJson true)
+    |>.setObjVal! "restrictionAppended" (toJson (flag b "restrictionAppended" || !(replacement || membership) ||
+      (replacement && flag p "restrictedBindingHasConditions")))
     |>.setObjVal! "sources" (toJson ((array (field b "sources")).push p))
 
 /-- A profile-certified tuple introduces exactly adjacent original witnesses.
