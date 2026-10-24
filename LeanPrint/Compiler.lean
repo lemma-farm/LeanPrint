@@ -150,6 +150,53 @@ def compileDeclaration (request : DeclarationRequest) (policy : Core.Policy := {
     | throwError "Compiled declaration occurrence is missing: {request.occurrenceId}"
   return { compilation, declaration }
 
+/-- Compile a fully elaborated proposition in the caller's current local context.
+This is presentation data, not evidence that the proposition has been proved.
+Only its transitive local dependencies are included. No kernel declaration or
+selection registration is added; source absence is explicit. The current Lean
+environment and options supply the same scoped vocabulary as declaration compilation. -/
+def compileProposition (proposition : Expr) (occurrenceId : String)
+    (policy : Core.Policy := {}) : TermElabM DeclarationCompilation := do
+  if occurrenceId.isEmpty then throwError "Empty host occurrence identity"
+  let proposition ← instantiateMVars proposition
+  unless ← Meta.isProp proposition do throwError "Expected a proposition"
+  if proposition.hasExprMVar || proposition.hasLooseBVars || proposition.hasSorry then
+    throwError "Proposition must be fully elaborated and contain no sorry"
+  let locals := (← getLCtx).foldl (fun result decl => result.push decl) #[]
+  let mut needed := (Lean.collectFVars {} proposition).fvarIds
+  for decl in locals.reverse do
+    if needed.contains decl.fvarId then
+      let type ← instantiateMVars decl.type
+      let value? ← decl.value?.mapM instantiateMVars
+      if type.hasExprMVar || type.hasLooseBVars || type.hasSorry ||
+          value?.any (fun value => value.hasExprMVar || value.hasLooseBVars || value.hasSorry) then
+        throwError "Proposition context must be fully elaborated and contain no sorry"
+      let dependencies := (Lean.collectFVars {} type).fvarIds ++
+        (value?.map (fun value => (Lean.collectFVars {} value).fvarIds)).getD #[]
+      for dependency in dependencies do
+        if !needed.contains dependency then needed := needed.push dependency
+  let (expression, parameters) ←
+      ((do
+        let expression ← LeanPrint.expression proposition
+        let parameters ← (locals.filter fun decl => needed.contains decl.fvarId).mapM fun decl => do
+          let parameter ← LeanPrint.parameter (mkFVar decl.fvarId)
+          if let some value := decl.value? then
+            unless ← Meta.isProp decl.type do
+              return parameter.setObjVal! "value" (← LeanPrint.expression value)
+          return parameter
+        return (expression, parameters) : LeanTeX.LatexPrinterM (Json × Array Json)).run
+          {familySubscripts := false, allowShadowing := false}).run' {}
+  let expression := expression.setObjVal! "logical" (LeanPrint.Document.logicalTree expression)
+  let item ← ofExcept <| Bridge.Legacy.openProposition expression parameters occurrenceId
+  -- Obtain active assets through the same path as selected declarations.
+  let base ← ofExcept <| Bridge.Legacy.document (← prettySelectedDocument "" #[])
+  let compilation ← ofExcept <| compileDocument { base with
+    blocks := #[.declaration item]
+    selections := some #[{key := occurrenceId, declarationId := some occurrenceId}] } policy
+  let some declaration := compilation.declaration? occurrenceId
+    | throwError "Compiled proposition occurrence is missing: {occurrenceId}"
+  return {compilation, declaration}
+
 private def compileLiteralSourceEntry (entry : SourceEntry) (occurrenceId : String)
     (title : Option String) (policy : Core.Policy) (reason : Option String := none) :
     TermElabM DeclarationCompilation := do

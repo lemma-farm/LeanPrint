@@ -225,3 +225,38 @@ A new genre should first use generic nodes where possible, then its public exten
 Map the change to the relevant [feedback requirements](FEEDBACK.md). At minimum, provide one intended case and one meaningfully nonmatching case; assert original binder/field/source retention; exercise independent consumers if shared presentation changes; inspect real output when geometry changes. For an unfamiliar backend command, record support explicitly rather than allowing TeX/HTML to disagree silently.
 
 Run `python3 scripts/validate.py --suite lean` for isolated hook/import/snapshot checks. Structured-printer regression fixtures live in `tests/printer_structure/Structure.lean` and `Integration.lean`; predicate capture and dictionary fidelity have separate fixtures in that directory and `tests/profiles`. Native genre fixtures live in their optional packages, and physical layout tests are under `tests/test_native_*.py`. These checks cover different boundaries; a callback or printer test does not replace a rendered-document check.
+
+## Proof hosts and partial profile rules
+
+A proof authoring system can extend LeanPrint without moving its proof language
+or proof-status model into the mathematical compiler. Use
+`LeanPrint.Compiler.compileProposition expression occurrenceId` in a
+`TermElabM` local context for a fully elaborated proposition. The result has the
+same `DeclarationCompilation` packet as declaration compilation, with
+`sourceKind = "open-proposition"`, explicit source absence, and no manufactured
+kernel declaration. This is presentation of an assertion, not a claim that it
+has been proved. Unresolved expression metavariables, loose bound variables,
+`sorry` expressions, non-propositions and empty occurrence IDs are rejected.
+The transitive local dependency context includes local let values and preserves
+binder identities. Compilation uses the current environment/options; hosts
+rendering historical steps must restore that step's elaborator context first.
+
+For native TeX, `LeanPrintVerso.TeXBody.renderStatement plan occurrenceId`
+returns a `StatementFragment` through the existing validated native traversal.
+Its `block`, optional `paragraph`, and optional `continuedParagraph` exclude
+declaration headings and outer context rows. Retain the compilation packet for
+context, evidence and assets; include its assets and `defaultStyle` in
+the host document. Lookup requires one theorem/open-proposition selection and
+rejects missing selections and definitions. Hosts already rendering a complete
+document can reuse `Result.statements` instead of rendering it again.
+
+`Hook.firstSomeM` explicitly composes partial recognition callbacks, in the same
+priority/activation order as `getAll`: `none` tries the next callback, while
+errors propagate. `get` continues to select a whole-policy override, even if
+that callback declines a particular input. Existing consumers keep their
+previous dispatch behavior; introducing composition at a call site is a
+separate semantic change. Register ordinary notation and typed mathematical
+printers through existing profile interfaces. Proof sequencing, authored step
+syntax, automation, branches, and outstanding obligations belong to the proof
+host. These APIs address FB-02, FB-03 and FB-05 without adding a plug-in manager
+or a proof engine dependency to LeanPrint.

@@ -89,6 +89,16 @@ consumer, so a callback cannot accidentally retain another environment. -/
 def getAll (hook : Hook α) : CoreM (Array α) := do
   return (hook.entries (← getEnv)).map (·.value)
 
+/-- Compose partial recognition rules in dispatch order. `none` declines a
+match; exceptions remain errors. Whole-policy overrides should use `get`.
+Registrations are resolved once against this request's environment. -/
+def firstSomeM [Monad m] [MonadLiftT CoreM m] (hook : Hook α)
+    (apply : α → m (Option β)) : m (Option β) := do
+  let callbacks ← hook.getAll
+  for callback in callbacks do
+    if let some result ← apply callback then return some result
+  return none
+
 /-- Resolve the highest-precedence callback against this request's environment. -/
 def get (hook : Hook α) : CoreM (Option α) := do
   return (hook.entries (← getEnv))[0]?.map (·.value)

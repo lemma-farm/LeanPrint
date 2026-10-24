@@ -278,6 +278,20 @@ private partial def logical (j : Json) (declaration path : String) : Except Stri
 private def expressionLogical (j : Json) (declaration path : String) : Except String Logical := do
   logical (← member j "logical" path) declaration s!"{path}.logical"
 
+/-- Internal ingress for an elaborated open proposition. It shares the existing
+expression decoder without manufacturing a definition or a kernel declaration. -/
+def openProposition (expression : Json) (parameters : Array Json)
+    (occurrenceId : String) : Except String Core.Declaration := do
+  let body ← expressionLogical expression occurrenceId "proposition"
+  let context ← bindings (toJson parameters) occurrenceId "proposition.context"
+  return {
+    id := occurrenceId, selectionKey := occurrenceId, title := "",
+    kind := .theorem, sourceKind := "open-proposition", context, body,
+    sourceAbsence := .unavailable "Open proposition in an elaborator context; no kernel declaration"
+    evidence := some <| Json.mkObj [
+      ("kind", toJson "open-proposition"), ("expression", expression),
+      ("context", toJson parameters)] }
+
 private def field (j : Json) (declaration path : String)
     (inherited : Bool := false) : Except String Field := do
   let name ← requiredString j "name" path
