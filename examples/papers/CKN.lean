@@ -225,7 +225,7 @@ tex_section "Parabolic geometry and regularity"
 
 /-- Real time with distance equal to the square root of the ordinary distance.
 Together with Euclidean space, this gives the parabolic space-time metric. -/
-@[tex_name "\\mathbb R_{\\mathrm{snow},1/2}"]
+@[tex_name "\\mathbb R_{\\mathrm{par}}"]
 abbrev Rpar :=
   Metric.Snowflaking ℝ (1 / 2 : ℝ) (by norm_num) (by norm_num)
 
@@ -235,14 +235,23 @@ abbrev Rpar :=
 instance : MeasurableSpace Rpar := borel Rpar
 instance : BorelSpace Rpar := ⟨rfl⟩
 
+/-- The coordinate identification keeps the spatial and time coordinates.
+It is a homeomorphism, not an isometry: the source uses the square-root
+distance in time, while the target uses ordinary real time. -/
+@[tex_name "\\iota"]
+def parabolicCoordinates : (ℝ³ × Rpar) ≃ₜ (ℝ³ × ℝ) :=
+  (Homeomorph.refl ℝ³).prodCongr Metric.Snowflaking.homeomorph
+
 /-- Hausdorff measure for the parabolic metric, written in ordinary
-space-time coordinates. -/
-@[tex "Parabolic Hausdorff measure", tex_notation "\\mathcal H^{@d@}_{\\mathrm{par}}"]
+space-time coordinates through the coordinate identification. The metric on
+the source is the maximum of the Euclidean spatial distance and the
+square-root time distance. -/
+@[tex_notation "\\mathcal H^{@d@}_{\\mathrm{par}}"]
 def parabolicHausdorffMeasure (d : ℝ) : Measure (ℝ³ × ℝ) :=
-  Measure.map
-    ((Homeomorph.refl ℝ³).prodCongr
-      Metric.Snowflaking.homeomorph).toMeasurableEquiv
+  Measure.map parabolicCoordinates.toMeasurableEquiv
     (Measure.hausdorffMeasure (X := ℝ³ × Rpar) d)
+
+#render_group [parabolicCoordinates, parabolicHausdorffMeasure] as "Parabolic Hausdorff measure"
 
 /-- Backward cylinders, with top centre `z₀` defaulting to the origin. -/
 @[tex "Backward cylinders", tex_notation "Q_{@r@}(@z₀@)"]

@@ -629,12 +629,24 @@ def_latex_binop And " \\wedge " 35 .right
 
 /-- Explain a Euclidean-space alias once, at its defining root. Nested types
 retain compact notation, and explicit author views take precedence. -/
-@[print_definition_presentation] def euclideanDefinitionPresentation : DefinitionPresentationCallback := fun e => do
+def euclideanDefinitionPresentation : DefinitionPresentationCallback := fun e => do
   let some #[scalar, ix] := cargs? e ``EuclideanSpace | return none
   if (← lookup ``EuclideanSpace).isSome then return none
   if let some #[dimension] := cargs? ix ``Fin then
     return some <| rowTex tex!"{← textOf dimension}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
   return some <| rowTex tex!"\\text\{Euclidean space over }{← textOf scalar}\\text\{ indexed by }{← textOf ix}"
+
+/-- Defining a metric copy or a bundled map must expose the structure that
+compact notation intentionally leaves implicit at its later uses. -/
+@[print_definition_presentation] def mathematicalDefinitionPresentation : DefinitionPresentationCallback := fun expression => do
+  if let some #[carrier, exponent, _, _] := cargs? expression ``Metric.Snowflaking then
+    if (← lookup ``Metric.Snowflaking).isSome then return none
+    if let .some _ ← trySynthInstance (← mkAppM ``Dist #[carrier]) then
+      return some <| rowTex tex!"\\bigl({← textOf carrier},\\,d_\{{← textOf carrier}}^\{{← textOf exponent}}\\bigr)\\quad\\text\{(pointwise power of the distance)}"
+  let resultType ← inferType expression
+  if let some #[source, target, _, _] := cargs? resultType ``Homeomorph then
+    return some <| rowTex tex!"\\bigl({← textOf expression} : {← textOf source}\\simeq_\{\\mathrm\{top}}{← textOf target}\\bigr)"
+  euclideanDefinitionPresentation expression
 
 
 @[latex_pp_app any] def basicApp : LatexAppPrinter := fun f raw ks => do

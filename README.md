@@ -38,7 +38,7 @@ without installing Lean or LaTeX:
 | --- | --- | --- |
 | Coarse De Giorgi (21 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CoarseDeGiorgi.pdf) | [Source](examples/papers/CoarseDeGiorgi.lean) |
 | Hölder seminorm (1 page) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/holder-seminorm.pdf) | [Source](examples/papers/Holder.lean) |
-| Standalone CKN (6 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf) | [Source](examples/papers/CKN.lean) |
+| Standalone CKN (6 pages) | [Download](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-24/CKN.pdf) | [Source](examples/papers/CKN.lean) |
 
 These are checked snapshots; the release records their exact source revisions.
 CKN is a standalone three-dimensional formulation with three intentional

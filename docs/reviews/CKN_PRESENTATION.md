@@ -62,3 +62,40 @@ leanprint examples/papers/CKN.lean
 The example remains self-contained with LeanPrint and Mathlib. It does not
 require AnalysisDefs. This repair does not alter the mathematical formulation,
 replace the PDF layout system, or claim a full legacy-corpus regression run.
+
+## Metric transport clarification (2026-10-24)
+
+The apparent identity pushforward is a coordinate identification between two
+different metric spaces. Removing it would change the definition. The example
+now names that homeomorphism `parabolicCoordinates`, displays its source and
+target, and groups it with the transported measure. Parabolic time has notation
+`\mathbb R_{\mathrm{par}}`; its defining equation exhibits the square-root
+power of the real distance. The source product uses the maximum metric.
+
+The reusable change is in the Mathlib profile's defining-root presentation.
+Snowflaking exposes the pointwise power of the carrier's distance when a `Dist`
+instance exists. Homeomorphism definitions retain their defining maps and show
+their source and target. Nested notation stays compact, author views retain
+precedence, and the original expression evidence remains available. No PDF,
+browser, or LiveVerso special case is involved.
+
+`tests/presentation/MetricTransport.lean` checks arbitrary carriers and exponents,
+an unmetrized carrier, a nonidentity map, notation precedence, nested notation,
+canonical-plan decoding, the coordinate action, and kernel equalities for the
+metric and measure transport. The existing declaration-template and
+definition-type presentation regressions also pass.
+
+For the actual CKN source, the rewritten measure is kernel-checked by `rfl`
+against the previous inline expression. The other 17 declarations are compared
+with revision `026de73` using the existing fidelity kernel helper, including
+their structure constructors and projections. The measure is checked directly
+because generated instance-proof names change when its map is factored out;
+renaming those compiler-generated helpers by name is not a valid comparison.
+The three existing theorem proof placeholders remain unchanged.
+
+All three maintained examples pass strict native PDF rendering and shared
+browser/real-KaTeX canonical-versus-compact-plan parity. CDG's extracted text is
+unchanged; Hölder's mathematical content is unchanged (the file compiler supplies
+the filename as its document title). The direct-file and saved-plan CKN PDFs
+have identical extracted text. All six pages of the revised CKN PDF were
+visually inspected. This does not test a running LiveVerso editing session.

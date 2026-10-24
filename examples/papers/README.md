@@ -2,10 +2,11 @@
 
 Read the generated PDFs on GitHub:
 [Coarse De Giorgi](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CoarseDeGiorgi.pdf)
-and [CKN](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-22/CKN.pdf).
-The [example release](https://github.com/lemma-farm/LeanPrint/releases/tag/examples-2026-10-22)
-records the snapshot revisions and checksums, and also includes a compact Hölder
-seminorm example. These PDFs do not require a local build to read.
+and [CKN](https://github.com/lemma-farm/LeanPrint/releases/download/examples-2026-10-24/CKN.pdf).
+The [CKN update](https://github.com/lemma-farm/LeanPrint/releases/tag/examples-2026-10-24)
+and [original example release](https://github.com/lemma-farm/LeanPrint/releases/tag/examples-2026-10-22)
+record their snapshot revisions and checksums. The original release also includes
+a compact Hölder seminorm example. These PDFs do not require a local build to read.
 
 These are ordinary Lean source files in a small Lake project. They require
 **LeanPrint and Mathlib only**. No AnalysisDefs checkout, access permission,
@@ -37,8 +38,9 @@ parameterized AnalysisDefs library document. The historical sources under
 `tests/corpus/` remain immutable comparison fixtures; these files are the
 maintained examples to read, edit, and run.
 CKN uses `@[renders_transparently]` for Lean aliases of mathematics already
-handled by the shared profile. `@[tex]` declarations and `#render Rpar` select
-the mathematical document; the Borel instances remain ordinary Lean setup.
+handled by the shared profile. `@[tex]` declarations, `#render Rpar`, and the
+coordinate-map/measure `#render_group` select the mathematical document;
+the Borel instances remain ordinary Lean setup.
 The scalar type-display option suppresses redundant scalar subscripts, without
 changing the expressions or their source evidence. See the
 [CKN presentation review](../../docs/reviews/CKN_PRESENTATION.md) for the diagnosis
@@ -58,6 +60,10 @@ redundant whole-expression type ascriptions in the Hausdorff measure definition.
 All 18 declaration types, definition bodies, and structure constructor types
 were checked for definitional equality against the previous source (renaming
 only the comparison namespace).
+The parabolic measure now factors the same map through a named homeomorphism.
+Its defining presentation shows both metric spaces, and the shared profile
+explains the snowflaked metric at its definition. This adds one declaration
+without changing any of the preceding 18 declarations mathematically.
 
 CDG comes from AnalysisDefs' `AnalysisDefsTargets/CoarseDeGiorgiMathlib.lean`
 at revision `09234d0`. It already defines its required vocabulary locally and

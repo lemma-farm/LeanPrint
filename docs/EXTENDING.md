@@ -103,6 +103,15 @@ introduction.
 
 For custom low-level rules, the inherited machinery exposes `LeanTeX.latexPP` and the LeanTeX rule syntax. `LeanPrint.textOf` returns compositional `LeanTeX.Tex`; use `atomTex`/`rowTex` and typed concatenation to preserve references and fallback evidence. Projecting an operand through `.plain` before composing output destroys that evidence. Flat `atom`/`row` remain suitable for newly authored literal TeX. The current exporter converts typed `Tex` directly into `MathFragment`; the legacy marker decoder is only a historical ingress adapter. The central printer retains noncompatible hidden dictionaries as typed generated-source qualifiers after dispatch, including prefix paths. Profiles that turn a concrete carrier operation into familiar notation must check a typed canonical witness rather than treating current instance synthesis or import provenance as proof of compatibility. The Real/Complex norm and Real scalar inner-product rules illustrate this distinction. Keep general mathematics in its profile and paper names outside generic extraction. Inspect existing profile rules and their negative tests before registering a new one.
 
+The Mathlib profile's defining-root presentations explain Euclidean-space
+aliases, show snowflaking as a pointwise power of the carrier's distance when
+that distance exists, and retain a homeomorphism's source and target alongside
+its actual defining map. These views leave nested notation compact and respect
+authored notation. They do not identify homeomorphic spaces as metric spaces or
+remove a measure's pushforward. A paper can name its coordinate identification
+and group it with the transported measure using `#render_group`; CKN demonstrates
+this without a document-specific printer rule.
+
 Use `tex!` when interpolating existing `Tex` or `LatexData` operands: its `ToTex` conversion preserves child references and fallback nodes. `LatexData.render` returns structured `Tex`; `.latex` and `Tex.plain` are terminal string projections. There is no `ToString Tex` instance. `runLatexPP` returns structured data; `run_latexPP` is the legacy text-only entry point. Check `Tex.hasFallback` or `fallbackSources`, never sentinel command spelling.
 
 The Mathlib average printer shares the ordinary integral's binder, domain,
