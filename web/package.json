@@ -6,7 +6,7 @@
   "scripts": {
     "build:browser": "node ../scripts/build_browser_runtime.mjs",
     "test": "node --test tests/*.test.ts",
-    "test:live-integration": "node --test tests/integration/live.test.ts",
+    "test:live-integration": "node --test tests/integration/*.test.ts",
     "test:browser": "node ../tests/browser/mount.mjs && node ../tests/browser/wrapping.mjs",
     "test:fonts": "node ../tests/browser/fonts.mjs",
     "test:presentation-parity": "node ../tests/contract/check_presentation_parity.mjs",

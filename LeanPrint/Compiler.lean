@@ -175,19 +175,18 @@ def compileProposition (proposition : Expr) (occurrenceId : String)
         (value?.map (fun value => (Lean.collectFVars {} value).fvarIds)).getD #[]
       for dependency in dependencies do
         if !needed.contains dependency then needed := needed.push dependency
-  let (expression, parameters) ←
-      ((do
-        let expression ← LeanPrint.expression proposition
-        let parameters ← (locals.filter fun decl => needed.contains decl.fvarId).mapM fun decl => do
-          let parameter ← LeanPrint.parameter (mkFVar decl.fvarId)
-          if let some value := decl.value? then
-            unless ← Meta.isProp decl.type do
-              return parameter.setObjVal! "value" (← LeanPrint.expression value)
-          return parameter
-        return (expression, parameters) : LeanTeX.LatexPrinterM (Json × Array Json)).run
-          {familySubscripts := false, allowShadowing := false}).run' {}
+  let (expression, parameters) ← runPresentationPrinter do
+    let expression ← LeanPrint.expression proposition
+    let parameters ← (locals.filter fun decl => needed.contains decl.fvarId).mapM fun decl => do
+      let parameter ← LeanPrint.parameter (mkFVar decl.fvarId)
+      if let some value := decl.value? then
+        unless ← Meta.isProp decl.type do
+          return parameter.setObjVal! "value" (← LeanPrint.expression value)
+      return parameter
+    return (expression, parameters)
   let expression := expression.setObjVal! "logical" (LeanPrint.Document.logicalTree expression)
   let item ← ofExcept <| Bridge.Legacy.openProposition expression parameters occurrenceId
+  let item := {item with htmlMacros := ← activeHtmlMacros}
   -- Obtain active assets through the same path as selected declarations.
   let base ← ofExcept <| Bridge.Legacy.document (← prettySelectedDocument "" #[])
   let compilation ← ofExcept <| compileDocument { base with

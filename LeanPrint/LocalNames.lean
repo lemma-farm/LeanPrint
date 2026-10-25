@@ -1,4 +1,5 @@
-import LeanTeX.Defs
+import LeanTeX.Builtins
+import LeanPrint.Registry
 
 /-! Request-local disambiguation of binder names. This index stores collision
 ordinals, not expressions or rendered output. Presentation remains the caller's
@@ -41,5 +42,23 @@ def localNameOrdinal (policy : Name) (spelling : LocalDecl → CoreM String)
   modify fun state => { state with
     localNameIndex := some { policy, environment, localContext, options, ordinals } }
   return (ordinals.get? id).getD 0
+
+-- Profiles import this module before registering richer naming rules. Keep the
+-- fallback here so importing the compiler later cannot override those rules.
+/-- Core naming respects local presentation overrides and disambiguates equal
+spellings while retaining the original free-variable identities and names. -/
+private def coreLocalName (decl : LocalDecl) : CoreM Tex := do
+  let key := `localName ++ decl.fvarId.name
+  if let some presentation ← lookupLocalPresentation key then return presentation
+  if let some view ← lookup key then return .text view.tex
+  return .text decl.userName.simpMacroScopes.toLatex
+
+latex_pp_rules (kind := fvar)
+  | .fvar id => do
+    let printed ← coreLocalName (← id.getDecl)
+    let ordinal ← localNameOrdinal `LeanPrint.coreLocalName
+      (fun decl => return (← coreLocalName decl).plain) id
+    return atomTex <| if ordinal == 0 then printed else
+      "(" ++ printed ++ ")_{" ++ toString ordinal ++ "}"
 
 end LeanPrint

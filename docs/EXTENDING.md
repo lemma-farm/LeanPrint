@@ -237,9 +237,13 @@ same `DeclarationCompilation` packet as declaration compilation, with
 kernel declaration. This is presentation of an assertion, not a claim that it
 has been proved. Unresolved expression metavariables, loose bound variables,
 `sorry` expressions, non-propositions and empty occurrence IDs are rejected.
-The transitive local dependency context includes local let values and preserves
-binder identities. Compilation uses the current environment/options; hosts
-rendering historical steps must restore that step's elaborator context first.
+The transitive local dependency context includes local let values as displayed
+defining equations and preserves binder identities. Core-only rendering
+disambiguates repeated local names; optional profiles can supply richer names.
+Proposition packets carry the active declaration-local browser macros and the
+same semantic navigation fragments as declaration compilation. Compilation uses
+the current environment/options; hosts rendering historical steps must restore
+that step's elaborator context first.
 
 For native TeX, `LeanPrintVerso.TeXBody.renderStatement plan occurrenceId`
 returns a `StatementFragment` through the existing validated native traversal.
