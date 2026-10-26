@@ -186,7 +186,14 @@ partial def logicalTree (input : Json) : Json := Id.run do
             ("isProp", toJson (assumptions e)), ("instance", toJson false),
             ("sources", toJson sources)]]),
           ("body", logicalTree rest)]
-        return if assumptions e then
+        -- Certified groups of nonpropositional instance witnesses present
+        -- structure choices, not logical universal premises. Original witness
+        -- summaries remain in `sources`; the full type tree remains alongside
+        -- this logical view. Honor the authored group prose here.
+        -- Propositional hypotheses still retain their structured premise path.
+        let structureGroup := sources.all fun source =>
+          flag source "instance" && !flag source "isProp"
+        return if assumptions e && !structureGroup then
           scope.setObjVal! "premises" (toJson #[obj [("kind", toJson "group"),
             ("role", toJson "sequence"), ("label", toJson ""),
             ("children", toJson premiseTrees)]])
