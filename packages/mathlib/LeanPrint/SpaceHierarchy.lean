@@ -222,7 +222,8 @@ private def spaceText (spaces : Array Space) : LatexPrinterM Tex := do
 /-- Independent ordinary binders may separate a space carrier from its compatible
 instances. A value that depends on an earlier member of the space blocks the
 group, so its binder scope is never moved across that member. -/
-def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPresentation) := do
+private def groupsWithIntroductions (bound : Array (Expr × Bool)) :
+    LatexPrinterM (Array (BinderGroupPresentation × Array FVarId)) := do
   let mut result := #[]
   let mut start := 0
   while start < bound.size do
@@ -271,6 +272,7 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
     unless spaces.isEmpty do
       let consumed := spaces.flatMap (·.consumed)
       let mut pieces : Array Tex := #[]
+      let mut introduced : Array FVarId := #[]
       -- Scalar fields and unrelated carriers are introduced before spaces that
       -- may depend on them; no hypothesis or ordinary value binder is crossed.
       for i in [:block.size] do
@@ -278,6 +280,7 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
           let x := block[i]!.1
           unless (← x.fvarId!.getDecl).binderInfo.isInstImplicit do
             pieces := pieces.push (← renderBinding x)
+            introduced := introduced.push x.fvarId!
       let mut done : Array Nat := #[]
       for i in [:spaces.size] do
         if done.contains i then continue
@@ -287,6 +290,7 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
             same := same.push spaces[j]!
             done := done.push j
         pieces := pieces.push (← spaceText same)
+        introduced := introduced ++ same.map (·.carrier.fvarId!)
       let mut extra := #[]
       for i in [:block.size] do
         unless consumed.contains i do
@@ -297,17 +301,22 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
             -- rather than placing a free name in a "satisfying" condition.
             if (← inferType x).getAppFn.isConstOf ``NormedSpace then
               pieces := pieces.push (← extraStructure x)
+              introduced := introduced.push x.fvarId!
             else
               extra := extra.push (← extraStructure x)
       let suffix := if extra.isEmpty then ("" : Tex) else
         "\\text{ satisfying }\\allowbreak\\;" ++ Tex.intercalate ",\\allowbreak\\;" extra
       -- Each piece introduces an independent binder or space. Let narrow
       -- TeX and browser math rows wrap at that authored boundary.
-      result := result.push {
+      result := result.push ({
         start, count := stop - start
-        tex := Tex.intercalate ";\\allowbreak\\;" pieces ++ suffix}
+        tex := Tex.intercalate ";\\allowbreak\\;" pieces ++ suffix}, introduced)
     start := stop
   return result
+
+/-- Compact group presentation retains its original public callback type. -/
+def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPresentation) := do
+  return (← groupsWithIntroductions bound).map (·.1)
 
 /-- Compose space descriptions with the mathematical bounded-binder rule.
 Both dependencies are explicit declarations; no callback is captured at import. -/
@@ -327,7 +336,10 @@ Both dependencies are explicit declarations; no callback is captured at import. 
   -- type. The exporter bypasses such groups when a displayed operation names
   -- the actual instance value; explicit structure binders never enter here.
   for i in [:bound.size] do
-    if result.any (fun g => g.start <= i && i < g.start + g.count) then continue
+    -- Keep nested alternatives even inside a larger group: if that group must
+    -- expand to expose a displayed instance, its unused neighbors still need
+    -- valid structural premises rather than anonymous collection-valued rows.
+    if result.any (fun g => g.start == i) then continue
     let x := bound[i]!.1
     unless (← x.fvarId!.getDecl).binderInfo.isInstImplicit do continue
     let type ← inferType x
@@ -335,5 +347,26 @@ Both dependencies are explicit declarations; no callback is captured at import. 
     let predicate ← vectorSpacePredicate type.getAppFn type.getAppArgs #[]
     result := result.push { start := i, count := 1, tex := predicate.render.1 }
   return result
+
+/-- Exact owned fragment trees may differ only in occurrence counters. Local
+and declaration identities, literals, source fallback and punctuation agree. -/
+private def sameOwnedTex : Tex → Tex → Bool
+  | .text a, .text b => a == b
+  | .append a b, .append c d => sameOwnedTex a c && sameOwnedTex b d
+  | .reference a x, .reference b y => a.identity == b.identity && sameOwnedTex x y
+  | .fallback a x, .fallback b y => a == b && x == y
+  | _, _ => false
+
+/-- Certify the carrier and data names actually introduced by this profile's
+typed group construction. Anonymous structural instances are never certified.
+Slice-local reconstruction supports delegating profiles; structured equality
+prevents a different same-span presentation from borrowing the certificate. -/
+@[print_binder_introductions 1100] def spaceBinderIntroductions :
+    BinderGroupIntroductionsCallback := fun bound group => do
+  let block := bound.extract group.start (group.start + group.count)
+  for (own, introduced) in ← groupsWithIntroductions block do
+    if own.start == 0 && own.count == group.count && sameOwnedTex own.tex group.tex then
+      return introduced
+  return #[]
 
 end LeanPrint.SpaceHierarchy

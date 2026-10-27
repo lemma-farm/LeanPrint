@@ -50,9 +50,30 @@ run_cmd liftTermElabM do
   synthesizeSyntheticMVarsNoPostponing
   lambdaTelescope (← instantiateMVars e) fun xs _ => do
     let groups ← ((LeanPrint.SpaceHierarchy.spaceBinderGroups (xs.map (·, true))).run {}).run' {}
-    unless groups.size == 1 do throwError "Expected a complete compatible-structure telescope group"
-    let some group := groups[0]? | throwError "Missing compatible telescope group"
+    let some group := groups.find? (fun g => g.start == 0 && g.count == xs.size)
+      | throwError "Missing complete compatible-structure telescope group"
     let text := group.tex.plain
     unless contains text ";\\allowbreak\\;m" && contains text ";\\allowbreak\\;n" &&
         contains text "NormedActions" && !contains text "satisfying" do
       throwError "Compatible structure names were conditions instead of universally introduced data: {text}"
+
+    let introduced ← ((LeanPrint.SpaceHierarchy.spaceBinderIntroductions
+      (xs.map (·, true)) group).run {}).run' {}
+    unless introduced.size == 3 && introduced.contains xs[0]!.fvarId! &&
+        introduced.contains xs[3]!.fvarId! &&
+        introduced.contains xs[4]!.fvarId! && !introduced.contains xs[1]!.fvarId! &&
+        !introduced.contains xs[2]!.fvarId! do
+      throwError "The actual named compatible actions lost their introduction certificate"
+    for i in [3,4] do
+      let some alternative := groups.find? (fun g => g.start == i && g.count == 1)
+        | throwError "A covered structure lacks its safe singleton fallback"
+      let introductions ← ((LeanPrint.SpaceHierarchy.spaceBinderIntroductions
+        (xs.map (·, true)) alternative).run {}).run' {}
+      unless introductions.isEmpty do
+        throwError "An anonymous structural fallback was certified as a named introduction"
+
+    let different := { group with tex := group.tex ++ Tex.text " changed group" }
+    let foreign ← ((LeanPrint.SpaceHierarchy.spaceBinderIntroductions
+      (xs.map (·, true)) different).run {}).run' {}
+    unless foreign.isEmpty do
+      throwError "A different same-span group borrowed the typed introduction certificate"
