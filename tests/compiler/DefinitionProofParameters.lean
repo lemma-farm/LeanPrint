@@ -70,11 +70,11 @@ run_elab do
   value : Nat
 
 def visibleDictionary (A : Token → Nat) [d : Token] : Nat := A d
-def hiddenDictionary [d : Token] (n : Nat) : Nat := n
+def headOnlyDictionary [d : Token] (n : Nat) : Nat := n
 theorem dictionaryEquality (A : Token → Nat) [d : Token] : A d = A d := rfl
 
 run_elab do
-  for (name, named) in #[( ``visibleDictionary, true), (``hiddenDictionary, false)] do
+  for (name, named) in #[( ``visibleDictionary, true), (``headOnlyDictionary, true)] do
     let result ← compileDeclaration {name, occurrenceId := name.toString}
     let packet := result.toJson
     let decoded ← ofExcept <| Core.decodePlan packet
@@ -87,6 +87,11 @@ run_elab do
       throwError "Visible dictionary classification failed: {d}"
     if named && !contains (text d "tex") "d" then
       throwError "Visible dictionary unbound in defining equation"
+    if name == ``headOnlyDictionary then
+      let lhs := field (field (field (field declaration "displayBody") "expr") "equation") "lhs"
+      let id := text (field d "originalBinding") "id"
+      unless Document.referencesTypedDisplayedBinding lhs id do
+        throwError "Defining head lost its exact dictionary reference"
     let some evidence := result.declaration.original.evidence | throwError "Evidence missing"
     let some raw := (array (field (field evidence "definition") "parameters")).find?
         (fun p => text p "name" == "d") | throwError "Raw dictionary evidence missing"
@@ -115,5 +120,22 @@ run_elab do
         throwError "Derived dictionary binding lost named presentation role"
     cursor := field cursor "body"
   unless found do throwError "Actual dictionary forall fixture missing"
+
+-- A reusable validator checks every rendered role, not only defining bodies.
+run_cmd do
+  let reference := Json.mkObj [("kind", toJson "reference"),
+    ("target", Json.mkObj [("bindingId", toJson "outer")])]
+  for role in #["head", "body", "hypothesis", "type", "qualifier"] do
+    let view := Json.mkObj [("tex", toJson role), ("fragments", toJson #[reference])]
+    if (Document.validateVisibleOuterBindings #["outer"] #[] #[(view, #[])]).isOk then
+      throwError "Unbound reference accepted in {role}"
+    unless (Document.validateVisibleOuterBindings #["outer"] #["outer"] #[(view, #[])]).isOk do
+      throwError "Introduced reference rejected in {role}"
+    unless (Document.validateVisibleOuterBindings #["outer"] #[] #[(view, #["outer"])]).isOk do
+      throwError "An introduction was mistaken for a use in {role}"
+  let inner := Json.mkObj [("fragments", toJson #[Json.mkObj [("kind", toJson "reference"),
+    ("target", Json.mkObj [("bindingId", toJson "scoped-inner")])]])]
+  unless (Document.validateVisibleOuterBindings #["outer"] #[] #[(inner, #[])]).isOk do
+    throwError "A printer-local scoped identity was confused with an outer parameter"
 
 end DefinitionProofParameters

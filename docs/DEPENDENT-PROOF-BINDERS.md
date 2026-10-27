@@ -51,3 +51,19 @@ instances referenced by typed displayed fragments, while hidden implementation
 dictionaries remain structural assumptions. This binding rule does not authorize
 erasing or identifying distinct dictionaries or invent mathematical notation for
 unsupported classes.
+
+## References across a whole defining equation
+
+The defining head keeps its typed fragments, including dictionary qualifiers.
+Namedness is derived from every displayed role: head, body, authored root,
+result type, parameter types, and other parameter introductions. A proof or
+instance used only in a qualifier still needs a named introduction; a proof
+unused throughout the entire equation may remain anonymous.
+
+`validateVisibleOuterBindings` checks typed references against the declaration's
+outer telescope and the owners introduced in each displayed binding. It rejects
+a known outer identity without an introduction. Printer-local inner identities
+remain the responsibility of their scoped expression/binder presentation;
+opaque unsupported fallback remains a separate fail-closed coverage result.
+This validator does not infer binding from TeX spelling or inspect hidden raw
+kernel arguments as though they were displayed references.

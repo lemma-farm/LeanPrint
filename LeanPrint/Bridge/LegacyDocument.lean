@@ -30,25 +30,42 @@ private def binding (j : Json) :=
 /-- Does the displayed continuation actually name a proof instance? Inspect
 semantic fragment ownership, never the spelling of TeX or hidden kernel instance
 arguments. Opaque legacy text/fallback is conservative: retain the witness. -/
-private partial def displayedReference (e : Json) (id : String) : Bool := Id.run do
+private partial def displayedReference (e : Json) (id : String) (allowOpaque : Bool := true) : Bool := Id.run do
   if kind e == "reference" && text (field e "target") "bindingId" == id then return true
-  if kind e == "fallback" then return true
+  if kind e == "fallback" then return allowOpaque
   if kind e == "text" then return false
   if let .arr fragments := field e "fragments" then
-    if !fragments.isEmpty then return fragments.any (displayedReference · id)
-  if !(text e "tex").isEmpty then return true
+    if !fragments.isEmpty then return fragments.any (fun child => displayedReference child id allowOpaque)
+  if !(text e "tex").isEmpty then return allowOpaque
   for key in ["type", "body", "predicate", "expr", "children", "bindings", "sequenceItems"] do
     let child := field e key
     if let .arr children := child then
-      if children.any (displayedReference · id) then return true
-    else if child != Json.null && displayedReference child id then return true
+      if children.any (fun child => displayedReference child id allowOpaque) then return true
+    else if child != Json.null && displayedReference child id allowOpaque then return true
   for arg in array (field e "args") do
-    if flag arg "explicit" && displayedReference (field arg "expr") id then return true
+    if flag arg "explicit" && displayedReference (field arg "expr") id allowOpaque then return true
   return false
 
 /-- Shared typed-reference test for declaration parameter introductions. -/
 def referencesDisplayedBinding (e : Json) (id : String) : Bool :=
   displayedReference e id
+
+/-- Exact displayed identities, excluding opaque source/fallback guesses. -/
+def referencesTypedDisplayedBinding (e : Json) (id : String) : Bool :=
+  displayedReference e id false
+
+/-- Check every displayed role against its outer telescope. Inner printer-local
+binders are scoped within a formula and are not members of `candidates`.
+`owners` identifies introductions in that view, so a binder's own name does not
+turn an otherwise hidden assumption into a visible use. Unsupported opaque
+fallbacks remain a separate coverage issue; they do not fabricate identities. -/
+def validateVisibleOuterBindings (candidates introduced : Array String)
+    (views : Array (Json × Array String)) : Except String Unit := do
+  for (view, owners) in views do
+    for id in candidates do
+      if !introduced.contains id && !owners.contains id &&
+          referencesTypedDisplayedBinding view id then
+        throw s!"Visible local binding {id} has no named introduction"
 
 /-- A referenced proof or data instance is an index, not an anonymous premise. Explicit
 and ordinary implicit proof binders retain their names. Synthesized proof

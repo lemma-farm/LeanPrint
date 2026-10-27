@@ -562,7 +562,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
   else
     withParameterNames fn.getAppFn.constName! params do
     withInitialBinderPatterns value params fun value => do
-    let originalLhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
+    let originalLhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (renderTex fn)
     -- Disambiguate forwarding aliases without overriding the notation of an
     -- arbitrary expression that happens to produce the same mathematical text.
     if let .const target _ := value.getAppFn then
@@ -621,26 +621,57 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     let result ← expression resultType
     let parameterTypes ← params.mapM (fun x => do inferType x)
     let renderedTypes ← parameterTypes.mapM (fun type => expression type)
-    -- Inspect visible fragments, not hidden elaboration dependencies. A proof
-    -- may occur only in a later carrier type or in a certified root view.
-    let displayed := (#[value, resultType, value] ++ parameterTypes).zip
-      (#[body, result, presentation] ++ renderedTypes)
+    -- Every rendered role participates: a witness may appear only in the
+    -- defining head/qualifier, a carrier, an assumption, or an authored view.
+    let lhsView := obj [("tex", str originalLhs.plain),
+      ("fragments", texFragmentsJson originalLhs)]
+    let mut displayed : Array (Expr × Json × Option FVarId) :=
+      ((#[fn, value, resultType, value] ++ parameterTypes).zip
+        (#[lhsView, body, result, presentation] ++ renderedTypes)).map
+          (fun (source, part) => (source, part, none))
+    for x in params, type in parameterTypes do
+      let printed ← renderBinding x
+      displayed := displayed.push (type, obj [("tex", str printed.plain),
+        ("fragments", texFragmentsJson printed)], some x.fvarId!)
     let displayIndices ← params.filterMapM fun x => do
       let d ← x.fvarId!.getDecl
       unless (← isProof x) || d.binderInfo.isInstImplicit do return none
-      let referenced ← displayed.anyM fun (source, part) => do
-        return (← dependsOn source x.fvarId!) &&
-          Document.referencesDisplayedBinding part x.fvarId!.name.toString
+      let referenced ← displayed.anyM fun (source, part, owner) => do
+        if owner == some x.fvarId! then return false
+        return Document.referencesTypedDisplayedBinding part x.fvarId!.name.toString ||
+          ((← dependsOn source x.fvarId!) &&
+            Document.referencesDisplayedBinding part x.fvarId!.name.toString)
       return if referenced then some x.fvarId! else none
+    let parameters ← contextParameters params #[value, resultType] displayIndices
+    let candidates := params.map (·.fvarId!.name.toString)
+    let introduced ← params.filterMapM fun x => do
+      let d ← x.fvarId!.getDecl
+      if displayIndices.contains x.fvarId! ||
+          (!(← isProof x) && !d.binderInfo.isInstImplicit) then
+        return some x.fvarId!.name.toString
+      return none
+    let mut views := displayed.map fun (_, part, owner) =>
+      (part, match owner with | some id => #[id.name.toString] | none => #[])
+    for parameter in parameters do
+      let id := (parameter.getObjValAs? String "id").toOption.getD ""
+      let sources := (parameter.getObjValAs? (Array Json) "sources").toOption.getD #[]
+      let owners := if id.isEmpty then sources.map (fun source =>
+        (source.getObjValAs? String "id").toOption.getD "") else #[id]
+      views := views.push (obj [
+        ("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
+        ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)], owners)
+    match Document.validateVisibleOuterBindings candidates introduced views with
+    | .ok () => pure ()
+    | .error message => throwError "{message}"
     -- Named context parameters scope the entire defining equation. Preserve
     -- its authored head (including templates that omit proof arguments):
     -- proof irrelevance makes those omissions unambiguous once the witness is
     -- actually introduced. Rebuilding a generic head would discard notation.
-    let lhs := originalLhs
+    let lhs := originalLhs.plain
     return obj [("relationship", relation),
       ("presentation", presentation),
-      ("parameters", toJson (← contextParameters params #[value, resultType] displayIndices)),
-      ("lhs", str lhs),
+      ("parameters", toJson parameters),
+      ("lhs", str lhs), ("lhsFragments", texFragmentsJson originalLhs),
       ("body", body), ("isProp", toJson (← isProp value)), ("resultType", result)]
 
 /-- A preview is only offered for an explicit annotation. Literal reference
