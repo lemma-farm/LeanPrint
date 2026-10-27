@@ -340,6 +340,24 @@ def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool := do
         let type ← profilePrinterM "LeanTeX.dictionary.inferType" (← getOptions) <|
           Meta.inferType candidate
         if candidate.hasFVar && !type.hasFVar then return false
+        -- An explicitly quantified structure is mathematical data, even if a
+        -- later local-instance search happens to choose it. This applies when
+        -- the structure is hidden by the dictionary type; a structure already
+        -- present in the carrier/type remains governed by the ordinary exact
+        -- instance comparison below.
+        for id in (Lean.collectFVars {} candidate).fvarIds do
+          let decl ← id.getDecl
+          unless type.containsFVar id do
+            let valueType ← Meta.whnf decl.type
+            if isClass (← getEnv) (valueType.getAppFn.constName?.getD .anonymous) then
+              unless ← Meta.isProp decl.type do
+                unless decl.binderInfo.isInstImplicit do return false
+                -- Several named instances of the same class cannot all define
+                -- an unnamed ambient operation. Keep the selected value even
+                -- when ordinary typeclass search would choose the latest one.
+                for other in (← getLCtx) do
+                  if other.fvarId != id then
+                    if ← withoutModifyingState <| Meta.isDefEq decl.type other.type then return false
         let selected ← profilePrinterM "LeanTeX.dictionary.synthInstance" (← getOptions) <|
           Meta.synthInstance type
         if !type.hasFVar then
@@ -351,15 +369,24 @@ def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool := do
           Meta.isDefEq candidate selected
       catch _ => return false
 
-/-- Attach a generated, typed dictionary qualifier while retaining references in
-the operation being qualified. Concrete profile rules can use this when their
-selected ambient instance differs from the canonical operation they depict. -/
+/-- Present a selected dictionary using an opt-in, domain-owned mathematical
+rule. Unsupported local and compound
+structures retain the exact generated-source fallback; there is no guessing
+from declaration spelling or dropping of semantic parameters. -/
+def dictionaryPresentation (dictionary : Expr) : LatexPrinterM LatexData := do
+  let fallback : LatexPrinterM LatexData := do
+    let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
+      withOptions (·.setBool `pp.proofs true) do
+        return (← PrettyPrinter.ppExpr dictionary).pretty
+    return LatexData.atomText
+      (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+  let label ← (latexPPFor dictionary `dictionary) <|> fallback
+  return ← withReference dictionary label
+
+/-- Attach a typed dictionary qualifier while retaining references in the
+operation being qualified. Profiles may supply mathematical dictionary rules. -/
 def qualifyWithDictionary (data : LatexData) (dictionary : Expr) : LatexPrinterM LatexData := do
-  let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
-    withOptions (·.setBool `pp.proofs true) do
-      return (← PrettyPrinter.ppExpr dictionary).pretty
-  let label ← withReference dictionary <| LatexData.atomText
-    (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+  let label ← dictionaryPresentation dictionary
   let (body, size) := data.render
   return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub label
 
@@ -389,12 +416,7 @@ private def qualifyHiddenDictionaries (e : Expr) (data : LatexData) : LatexPrint
     for arg in args, isInstance in instanceMask do
       if isInstance && !(← Meta.isProof arg) &&
           !(← dictionaryMatchesNotationContext arg) then
-        let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
-          withOptions (·.setBool `pp.proofs true) do
-            return (← PrettyPrinter.ppExpr arg).pretty
-        let label := LatexData.atomText
-          (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
-        labels := labels.push (← withReference arg label)
+        labels := labels.push (← dictionaryPresentation arg)
     if labels.isEmpty then return data
     let (body, size) := data.render
     return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub

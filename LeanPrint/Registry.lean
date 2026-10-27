@@ -669,6 +669,15 @@ unsafe def initBinderGroupPresentation : IO (Hook BinderGroupPresentationCallbac
   Hook.init { name := `print_binder_group, valueTypeName := ``BinderGroupPresentationCallback }
 @[init initBinderGroupPresentation] opaque binderGroupPresentation : Hook BinderGroupPresentationCallback
 
+/-- Optional identity certificate for names actually introduced by a compact
+binder group. Kept separate from the stable group record so existing imported
+callbacks retain their constructor ABI. Empty means no additional names. -/
+abbrev BinderGroupIntroductionsCallback := Array (Expr × Bool) →
+  BinderGroupPresentation → LatexPrinterM (Array FVarId)
+unsafe def initBinderGroupIntroductions : IO (Hook BinderGroupIntroductionsCallback) :=
+  Hook.init { name := `print_binder_introductions, valueTypeName := ``BinderGroupIntroductionsCallback }
+@[init initBinderGroupIntroductions] opaque binderGroupIntroductions : Hook BinderGroupIntroductionsCallback
+
 /-- Explicit domain-owned unfolding for logical presentation. -/
 abbrev StructuralExpansionCallback := Expr → MetaM (Option Expr)
 unsafe def initStructuralExpansion : IO (Hook StructuralExpansionCallback) :=
@@ -683,7 +692,7 @@ def presentationCallbackDeclarations (env : Environment) : Array Name :=
     restrictionBinder.snapshot env, sequencePresentation.snapshot env,
     quantifiedChainPresentation.snapshot env, predicateScope.snapshot env,
     definitionScope.snapshot env, definitionPresentation.snapshot env, binderGroupPresentation.snapshot env,
-    structuralExpansion.snapshot env].flatMap (·.map (·.declaration))
+    binderGroupIntroductions.snapshot env, structuralExpansion.snapshot env].flatMap (·.map (·.declaration))
 
 /-- Capture imported and current-module annotation metadata without retaining an
 Environment. This also survives importing an exported document selection. -/
@@ -721,6 +730,7 @@ structure ProfileSnapshot where
   definitionPresentation : Array HookEntry := #[]
   binderGroupPresentation : Array HookEntry := #[]
   structuralExpansion : Array HookEntry := #[]
+  binderGroupIntroductions : Array HookEntry := #[]
   deriving Inhabited
 
 def captureProfileSnapshot (env : Environment) : ProfileSnapshot := {
@@ -739,6 +749,7 @@ def captureProfileSnapshot (env : Environment) : ProfileSnapshot := {
   definitionPresentation := definitionPresentation.snapshot env
   binderGroupPresentation := binderGroupPresentation.snapshot env
   structuralExpansion := structuralExpansion.snapshot env
+  binderGroupIntroductions := binderGroupIntroductions.snapshot env
 }
 
 /-- Restore exact active callbacks and annotations for one selected occurrence.
@@ -756,6 +767,7 @@ def restoreProfileSnapshot (env : Environment) (snapshot : ProfileSnapshot) : Co
   let env ← definitionPresentation.restore env snapshot.definitionPresentation
   let env ← binderGroupPresentation.restore env snapshot.binderGroupPresentation
   let env ← structuralExpansion.restore env snapshot.structuralExpansion
+  let env ← binderGroupIntroductions.restore env snapshot.binderGroupIntroductions
   return capturedAttributes.modifyState env fun _ => some snapshot.attributes
 
 end LeanPrint
