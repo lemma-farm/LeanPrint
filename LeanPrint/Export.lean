@@ -463,24 +463,26 @@ partial def binderExpression (e : Expr) (isLambda : Bool)
 
 end
 
-def parameter (x : Expr) (field : Bool := false) : LatexPrinterM Json := do
+def parameter (x : Expr) (field : Bool := false) (proofIndex : Bool := false) : LatexPrinterM Json := do
   profilePrinterM "LeanPrint.parameter" (← getOptions) do
     let d ← x.fvarId!.getDecl
     let prop ← isProp d.type
     let compact := LeanPrint.compact.get (← getOptions)
-    let binding ← if compact && prop then pure (Tex.text "") else renderBinding x
+    let binding ← if compact && prop && !proofIndex then pure (Tex.text "") else renderBinding x
     return obj [("name", str d.userName.toString), ("id", str x.fvarId!.name.toString),
       ("nameTex", str (← render x)), ("bindingTex", str binding.plain),
       ("bindingFragments", texFragmentsJson binding),
       ("sources", toJson (← patternSourceEntries x)),
       ("type", ← expression d.type (!field || !prop)),
-      ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit)]
+      ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit),
+      ("proofIndex", toJson proofIndex)]
 
 /-- Presentation-only stable grouping. A parameter may cross a proof binder
 only if its type does not depend on that proof (including local definitions).
 `uses` includes the defining value/result type or the structure's field types.
 Without that information, conservatively treat every parameter as used. -/
-def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinterM (Array Json) := do
+def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
+    (proofIndices : Array FVarId := #[]) : LatexPrinterM (Array Json) := do
   let mut ordered : Array Expr := #[]
   for x in xs do
     ordered := ordered.push x
@@ -492,7 +494,7 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinter
         if !(← isProof previous) || (← dependsOn type previous.fvarId!) then break
         ordered := (ordered.set! i previous).set! (i - 1) x
         i := i - 1
-  let parameters ← ordered.mapM (parameter ·)
+  let parameters ← ordered.mapM (fun x => parameter x false (proofIndices.contains x.fvarId!))
   let some present ← binderGroupPresentation.get | return parameters
   let types ← ordered.mapM (fun x => do inferType x)
   let identify ← restrictionBinder.get
@@ -517,6 +519,7 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinter
     -- A destructured parameter already introduces identities through `sources`.
     -- Preserve that binding boundary instead of nesting another display group.
     if let some group := groups.find? (fun g => g.start == i && g.count > 0 &&
+        !(ordered.extract i (i + g.count)).any (fun x => proofIndices.contains x.fvarId!) &&
         !(parameters.extract i (i + g.count)).any (fun p =>
           !((p.getObjValAs? (Array Json) "sources").toOption.getD #[]).isEmpty)) then
       displayed := displayed.push (obj [
@@ -558,7 +561,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
   else
     withParameterNames fn.getAppFn.constName! params do
     withInitialBinderPatterns value params fun value => do
-    let lhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
+    let originalLhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
     -- Disambiguate forwarding aliases without overriding the notation of an
     -- arbitrary expression that happens to produce the same mathematical text.
     if let .const target _ := value.getAppFn then
@@ -613,10 +616,30 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     if !value.isMData && !authoredView then
       if let some describe ← definitionPresentation.get then
         rootPresentation ← describe value
+    let body ← expression value (!(← isProp value)) rootPresentation
+    let result ← expression resultType
+    let parameterTypes ← params.mapM (fun x => do inferType x)
+    let renderedTypes ← parameterTypes.mapM (fun type => expression type)
+    -- Inspect visible fragments, not hidden elaboration dependencies. A proof
+    -- may occur only in a later carrier type or in a certified root view.
+    let displayed := (#[value, resultType, value] ++ parameterTypes).zip
+      (#[body, result, presentation] ++ renderedTypes)
+    let proofIndices ← params.filterMapM fun x => do
+      unless ← isProof x do return none
+      let referenced ← displayed.anyM fun (source, part) => do
+        return (← dependsOn source x.fvarId!) &&
+          Document.referencesDisplayedBinding part x.fvarId!.name.toString
+      return if referenced then some x.fvarId! else none
+    -- Named context parameters scope the entire defining equation. Preserve
+    -- its authored head (including templates that omit proof arguments):
+    -- proof irrelevance makes those omissions unambiguous once the witness is
+    -- actually introduced. Rebuilding a generic head would discard notation.
+    let lhs := originalLhs
     return obj [("relationship", relation),
-      ("presentation", presentation), ("parameters", toJson (← contextParameters params #[value, resultType])), ("lhs", str lhs),
-      ("body", ← expression value (!(← isProp value)) rootPresentation), ("isProp", toJson (← isProp value)),
-      ("resultType", ← expression resultType)]
+      ("presentation", presentation),
+      ("parameters", toJson (← contextParameters params #[value, resultType] proofIndices)),
+      ("lhs", str lhs),
+      ("body", body), ("isProp", toJson (← isProp value)), ("resultType", result)]
 
 /-- A preview is only offered for an explicit annotation. Literal reference
 export never calls the mathematical declaration renderer. -/

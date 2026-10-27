@@ -46,6 +46,10 @@ private partial def displayedReference (e : Json) (id : String) : Bool := Id.run
     if flag arg "explicit" && displayedReference (field arg "expr") id then return true
   return false
 
+/-- Shared typed-reference test for declaration parameter introductions. -/
+def referencesDisplayedBinding (e : Json) (id : String) : Bool :=
+  displayedReference e id
+
 /-- A referenced proof witness is an index, not an anonymous premise. Explicit
 and ordinary implicit proof binders retain their names. Synthesized proof
 instances used only in hidden elaboration remain mathematical assumptions; an
