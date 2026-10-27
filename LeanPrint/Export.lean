@@ -441,9 +441,10 @@ partial def binderExpression (e : Expr) (isLambda : Bool)
       let (x, dependent) := bound[i]!
       let d ← x.fvarId!.getDecl
       let prop ← isProp d.type
-      -- Implication scopes display the proposition itself, never `h : P`.
-      -- Keep witness bindings for lambdas (e.g. existential proof witnesses).
-      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !isLambda then
+      -- Only proof-independent implications omit their witness binding.
+      -- Dependent proof indices remain named in compact forall scopes as well
+      -- as lambdas (e.g. existential proof witnesses).
+      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !dependent && !isLambda then
           pure (Tex.text "")
         else renderBinding x
       result := obj [("kind", str (if isLambda then "lambda" else "forall")),

@@ -27,7 +27,34 @@ private def fragmentsOrText (j : Json) (fragmentKey textKey : String) : Array Js
 private def binding (j : Json) :=
   if (text j "bindingTex").isEmpty then text j "nameTex" ++ " : " ++ text (field j "type") "tex"
   else text j "bindingTex"
-private def assumptions (j : Json) := flag j "isProp" || flag j "instance"
+/-- Does the displayed continuation actually name a proof instance? Inspect
+semantic fragment ownership, never the spelling of TeX or hidden kernel instance
+arguments. Opaque legacy text/fallback is conservative: retain the witness. -/
+private partial def displayedReference (e : Json) (id : String) : Bool := Id.run do
+  if kind e == "reference" && text (field e "target") "bindingId" == id then return true
+  if kind e == "fallback" then return true
+  if kind e == "text" then return false
+  if let .arr fragments := field e "fragments" then
+    if !fragments.isEmpty then return fragments.any (displayedReference · id)
+  if !(text e "tex").isEmpty then return true
+  for key in ["type", "body", "predicate", "expr", "children", "bindings", "sequenceItems"] do
+    let child := field e key
+    if let .arr children := child then
+      if children.any (displayedReference · id) then return true
+    else if child != Json.null && displayedReference child id then return true
+  for arg in array (field e "args") do
+    if flag arg "explicit" && displayedReference (field arg "expr") id then return true
+  return false
+
+/-- A referenced proof witness is an index, not an anonymous premise. Explicit
+and ordinary implicit proof binders retain their names. Synthesized proof
+instances used only in hidden elaboration remain mathematical assumptions; an
+instance actually named in a displayed type/value must also retain its binder. -/
+private def proofIndexBinding (j : Json) :=
+  flag j "isProp" && flag j "dependent" &&
+    (!flag j "instance" || displayedReference (field j "body") (text j "id"))
+private def assumptions (j : Json) :=
+  (flag j "isProp" || flag j "instance") && !proofIndexBinding j
 private def relation (j : Json) := text (field j "fn") "name"
 private def restricted (b p : Json) : Bool :=
   !(text b "id").isEmpty && !assumptions b && (array (field p "restrictsBinders")).isEmpty &&
@@ -168,6 +195,16 @@ partial def logicalTree (input : Json) : Json := Id.run do
     if let some group := (e.getObjVal? "binderGroup").toOption then
       let count := (group.getObjValAs? Nat "count").toOption.getD 0
       if count > 0 then
+        -- A certified compact group may not hide a proof name used by its
+        -- continuation. Reuse the ordinary binder path for that entire group;
+        -- the original authored group and source tree remain unchanged.
+        let mut scan := e
+        let mut proofIndex := false
+        for _ in [:count] do
+          proofIndex := proofIndex || proofIndexBinding scan
+          scan := field scan "body"
+        if proofIndex then
+          return logicalTree (e.setObjVal! "binderGroup" Json.null)
         let mut rest := e
         let mut sources := #[]
         let mut premiseTrees := #[]
