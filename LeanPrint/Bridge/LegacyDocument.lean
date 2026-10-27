@@ -50,15 +50,16 @@ private partial def displayedReference (e : Json) (id : String) : Bool := Id.run
 def referencesDisplayedBinding (e : Json) (id : String) : Bool :=
   displayedReference e id
 
-/-- A referenced proof witness is an index, not an anonymous premise. Explicit
+/-- A referenced proof or data instance is an index, not an anonymous premise. Explicit
 and ordinary implicit proof binders retain their names. Synthesized proof
 instances used only in hidden elaboration remain mathematical assumptions; an
 instance actually named in a displayed type/value must also retain its binder. -/
-private def proofIndexBinding (j : Json) :=
-  flag j "isProp" && flag j "dependent" &&
-    (!flag j "instance" || displayedReference (field j "body") (text j "id"))
+private def displayIndexBinding (j : Json) :=
+  flag j "dependent" &&
+    ((flag j "isProp" && !flag j "instance") ||
+      (flag j "instance" && displayedReference (field j "body") (text j "id")))
 private def assumptions (j : Json) :=
-  (flag j "isProp" || flag j "instance") && !proofIndexBinding j
+  (flag j "isProp" || flag j "instance") && !displayIndexBinding j
 private def relation (j : Json) := text (field j "fn") "name"
 private def restricted (b p : Json) : Bool :=
   !(text b "id").isEmpty && !assumptions b && (array (field p "restrictsBinders")).isEmpty &&
@@ -205,7 +206,7 @@ partial def logicalTree (input : Json) : Json := Id.run do
         let mut scan := e
         let mut proofIndex := false
         for _ in [:count] do
-          proofIndex := proofIndex || proofIndexBinding scan
+          proofIndex := proofIndex || displayIndexBinding scan
           scan := field scan "body"
         if proofIndex then
           return logicalTree (e.setObjVal! "binderGroup" Json.null)

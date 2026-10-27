@@ -66,4 +66,48 @@ run_elab do
   let named := result.declaration.context.filter (fun p => p.role == "parameter" && p.originalBinding.name != "P")
   unless named.size == 1 && named[0]!.originalBinding.name != "h" do
     throwError "Unused outer proof captured the inner proof's introduction"
+@[tex_name "T"] class Token where
+  value : Nat
+
+def visibleDictionary (A : Token → Nat) [d : Token] : Nat := A d
+def hiddenDictionary [d : Token] (n : Nat) : Nat := n
+
+run_elab do
+  for (name, named) in #[( ``visibleDictionary, true), (``hiddenDictionary, false)] do
+    let result ← compileDeclaration {name, occurrenceId := name.toString}
+    let packet := result.toJson
+    let decoded ← ofExcept <| Core.decodePlan packet
+    unless decoded.toJson == packet do throwError "Dictionary plan strict decode failed"
+    let declaration := field (array (field packet "blocks"))[0]! "value"
+    let some d := (array (field declaration "context")).find?
+        (fun p => text (field p "originalBinding") "name" == "d")
+      | throwError "Dictionary binding identity missing"
+    unless text d "role" == (if named then "parameter" else "hypothesis") do
+      throwError "Visible dictionary classification failed: {d}"
+    if named && !contains (text d "tex") "d" then
+      throwError "Visible dictionary unbound in defining equation"
+    let some evidence := result.declaration.original.evidence | throwError "Evidence missing"
+    let some raw := (array (field (field evidence "definition") "parameters")).find?
+        (fun p => text p "name" == "d") | throwError "Raw dictionary evidence missing"
+    unless (raw.getObjValAs? Bool "instance").toOption == some true &&
+        (raw.getObjValAs? Bool "isProp").toOption == some false do
+      throwError "Original dictionary category changed"
+    unless (raw.getObjValAs? Bool "proofIndex").toOption == some false do
+      throwError "Dictionary falsely classified as proof"
+
+run_elab do
+  let e ← elabTerm (← `(∀ (A : Token → Nat) [d : Token], A d = A d)) none
+  synthesizeSyntheticMVarsNoPostponing
+  let (raw, _) ← withOptions (·.setBool `LeanTeX.navigation true) <|
+    ((LeanPrint.expression (← instantiateMVars e)).run {}).run {}
+  let mut cursor := raw
+  let mut found := false
+  while text cursor "kind" == "forall" do
+    if (cursor.getObjValAs? Bool "instance").toOption == some true then
+      found := true
+      unless text (LeanPrint.Document.logicalTree cursor) "scopeKind" == "universal" do
+        throwError "Actual visible dictionary forall was anonymized: {cursor}"
+    cursor := field cursor "body"
+  unless found do throwError "Actual dictionary forall fixture missing"
+
 end DefinitionProofParameters

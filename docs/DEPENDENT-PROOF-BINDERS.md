@@ -34,3 +34,20 @@ Separate control replays across 160 contexts from all nine accepted AnalysisDefs
 batches show no type or display changes from this native patch alone. The optional
 profile's effects are separately recorded in the companion evidence. Admission
 still requires independent tooling/source and fresh native-PDF review.
+
+## Definition and instance scopes
+
+A visibly referenced proof or instance parameter must be introduced by name in
+its definition context. The original defining head, including authored symbolic
+names and templates, remains unchanged: the context scopes the whole equation.
+Proof irrelevance permits a template to omit proof arguments, while distinct data
+arguments retain their existing explicit display and dictionary fidelity checks.
+
+Raw parameter evidence retains its original `isProp` and `instance` flags.
+`displayIndex` records the derived presentation role; `proofIndex` remains true
+only for propositional indices. A visible nonpropositional instance is a named
+parameter without becoming a proof. The logical forall path similarly names
+instances referenced by typed displayed fragments, while hidden implementation
+dictionaries remain structural assumptions. This binding rule does not authorize
+erasing or identifying distinct dictionaries or invent mathematical notation for
+unsupported classes.

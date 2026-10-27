@@ -49,6 +49,14 @@ run_cmd do
     |>.setObjVal! "instance" (toJson true)
   unless str (LeanPrint.Document.logicalTree named) "scopeKind" == "universal" do
     throwError "Visible proof instance lost its binder"
+  let dataInstance := (binder "h" false true (leaf "T") namedBody)
+    |>.setObjVal! "instance" (toJson true)
+  unless str (LeanPrint.Document.logicalTree dataInstance) "scopeKind" == "universal" do
+    throwError "Visible data instance lost its binder"
+  let hiddenData := (binder "inst" false true (leaf "T") hiddenBody)
+    |>.setObjVal! "instance" (toJson true)
+  unless str (LeanPrint.Document.logicalTree hiddenData) "scopeKind" == "assumption" do
+    throwError "Hidden data instance leaked its implementation name"
   let decorated := LeanPrint.Document.decorate
     (Json.mkObj [("kind", toJson "theorem"), ("type", grouped)])
   let retained := field decorated "type"

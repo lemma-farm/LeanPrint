@@ -463,26 +463,27 @@ partial def binderExpression (e : Expr) (isLambda : Bool)
 
 end
 
-def parameter (x : Expr) (field : Bool := false) (proofIndex : Bool := false) : LatexPrinterM Json := do
+def parameter (x : Expr) (field : Bool := false) (displayIndex : Bool := false) : LatexPrinterM Json := do
   profilePrinterM "LeanPrint.parameter" (← getOptions) do
     let d ← x.fvarId!.getDecl
     let prop ← isProp d.type
     let compact := LeanPrint.compact.get (← getOptions)
-    let binding ← if compact && prop && !proofIndex then pure (Tex.text "") else renderBinding x
+    let binding ← if compact && prop && !displayIndex then pure (Tex.text "") else renderBinding x
     return obj [("name", str d.userName.toString), ("id", str x.fvarId!.name.toString),
       ("nameTex", str (← render x)), ("bindingTex", str binding.plain),
       ("bindingFragments", texFragmentsJson binding),
       ("sources", toJson (← patternSourceEntries x)),
       ("type", ← expression d.type (!field || !prop)),
       ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit),
-      ("proofIndex", toJson proofIndex)]
+      ("proofIndex", toJson (displayIndex && prop)),
+      ("displayIndex", toJson displayIndex)]
 
 /-- Presentation-only stable grouping. A parameter may cross a proof binder
 only if its type does not depend on that proof (including local definitions).
 `uses` includes the defining value/result type or the structure's field types.
 Without that information, conservatively treat every parameter as used. -/
 def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
-    (proofIndices : Array FVarId := #[]) : LatexPrinterM (Array Json) := do
+    (displayIndices : Array FVarId := #[]) : LatexPrinterM (Array Json) := do
   let mut ordered : Array Expr := #[]
   for x in xs do
     ordered := ordered.push x
@@ -494,7 +495,7 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
         if !(← isProof previous) || (← dependsOn type previous.fvarId!) then break
         ordered := (ordered.set! i previous).set! (i - 1) x
         i := i - 1
-  let parameters ← ordered.mapM (fun x => parameter x false (proofIndices.contains x.fvarId!))
+  let parameters ← ordered.mapM (fun x => parameter x false (displayIndices.contains x.fvarId!))
   let some present ← binderGroupPresentation.get | return parameters
   let types ← ordered.mapM (fun x => do inferType x)
   let identify ← restrictionBinder.get
@@ -519,7 +520,7 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
     -- A destructured parameter already introduces identities through `sources`.
     -- Preserve that binding boundary instead of nesting another display group.
     if let some group := groups.find? (fun g => g.start == i && g.count > 0 &&
-        !(ordered.extract i (i + g.count)).any (fun x => proofIndices.contains x.fvarId!) &&
+        !(ordered.extract i (i + g.count)).any (fun x => displayIndices.contains x.fvarId!) &&
         !(parameters.extract i (i + g.count)).any (fun p =>
           !((p.getObjValAs? (Array Json) "sources").toOption.getD #[]).isEmpty)) then
       displayed := displayed.push (obj [
@@ -624,8 +625,9 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     -- may occur only in a later carrier type or in a certified root view.
     let displayed := (#[value, resultType, value] ++ parameterTypes).zip
       (#[body, result, presentation] ++ renderedTypes)
-    let proofIndices ← params.filterMapM fun x => do
-      unless ← isProof x do return none
+    let displayIndices ← params.filterMapM fun x => do
+      let d ← x.fvarId!.getDecl
+      unless (← isProof x) || d.binderInfo.isInstImplicit do return none
       let referenced ← displayed.anyM fun (source, part) => do
         return (← dependsOn source x.fvarId!) &&
           Document.referencesDisplayedBinding part x.fvarId!.name.toString
@@ -637,7 +639,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     let lhs := originalLhs
     return obj [("relationship", relation),
       ("presentation", presentation),
-      ("parameters", toJson (← contextParameters params #[value, resultType] proofIndices)),
+      ("parameters", toJson (← contextParameters params #[value, resultType] displayIndices)),
       ("lhs", str lhs),
       ("body", body), ("isProp", toJson (← isProp value)), ("resultType", result)]
 

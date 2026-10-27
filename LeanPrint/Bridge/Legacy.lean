@@ -162,10 +162,11 @@ private def binding (j : Json) (declaration path : String) : Except String Bindi
   let display ← formula displayInput declaration s!"{path}.bindingTex"
   let prop ← requiredBool j "isProp" path
   let inst ← requiredBool j "instance" path
-  -- A proof term used as a displayed definition index is a named parameter,
-  -- even though its original elaborated type remains propositional.
+  -- A visibly used proof or instance is a named definition parameter.
+  -- Its original kernel category is retained separately in raw evidence.
   let proofIndex := (← optionalBool j "proofIndex" path).getD false
-  let kind := if proofIndex then BindingKind.variable
+  let displayIndex := (← optionalBool j "displayIndex" path).getD proofIndex
+  let kind := if displayIndex then BindingKind.variable
     else if inst then .instance else if prop then .hypothesis else .variable
   let value ← match optional j "value" with
     | none | some .null => pure none
