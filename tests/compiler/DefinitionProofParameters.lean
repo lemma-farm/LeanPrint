@@ -14,6 +14,7 @@ def namedProof (P : Prop) (h : P) : P := h
 @[tex_notation "S(@P@)"]
 def templateProof (P : Prop) (h : P) : P := h
 
+def headOnlyProof (P : Prop) {h : P} : Nat := 0
 def implicitProof (P : Prop) {h : P} : P := h
 def implicitData (P : Prop) {n : Nat} (h : P) : P := h
 def hiddenProof (P : Prop) (h : P) (n : Nat) : Nat := n
@@ -21,13 +22,18 @@ def visibleInstance (P : Prop) [h : Witness P] : Witness P := h
 def hiddenInstance (P : Prop) [h : Witness P] (n : Nat) : Nat := n
 def shadowed (P : Prop) (h : P) : P → P := fun h => h
 
+-- A domain-owned head presentation may explicitly retain a proof witness.
+@[latex_pp_app any] def headOnlyProofPrinter : LeanTeX.LatexAppPrinter := fun f args _ => do
+  guard (f.isConstOf ``headOnlyProof && args.size == 2)
+  return atomTex ("J(" ++ (← textOf args[0]!) ++ ";" ++ (← textOf args[1]!) ++ ")")
+
 private def field (j : Json) (k : String) := (j.getObjVal? k).toOption.getD Json.null
 private def text (j : Json) (k : String) := (j.getObjValAs? String k).toOption.getD ""
 private def array (j : Json) := j.getArr?.toOption.getD #[]
 private def contains (s part : String) : Bool := decide ((s.splitOn part).length > 1)
 
 run_elab do
-  for (name, named) in #[( ``explicitProof, true), (``namedProof, true), (``templateProof, true), (``implicitProof, true),
+  for (name, named) in #[( ``explicitProof, true), (``namedProof, true), (``templateProof, true), (``headOnlyProof, true), (``implicitProof, true),
       (``implicitData, true), (``hiddenProof, false),
       (``visibleInstance, true), (``hiddenInstance, false)] do
     let result ← compileDeclaration {name, occurrenceId := name.toString}

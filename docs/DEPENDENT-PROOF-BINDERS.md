@@ -67,3 +67,25 @@ remain the responsibility of their scoped expression/binder presentation;
 opaque unsupported fallback remains a separate fail-closed coverage result.
 This validator does not infer binding from TeX spelling or inspect hidden raw
 kernel arguments as though they were displayed references.
+
+## Compact-group introduction certificates
+
+The optional `print_binder_introductions` hook certifies proof/class identities
+introduced by a particular produced group. The existing three-field group record
+is unchanged. Certificates must refer to the group's actual source slice and to
+typed identities present in that exact rendered group; domain code must bind a
+certificate to its own group tree, not merely a coincidentally equal range.
+
+The legacy group protocol already certifies ordinary-data introductions. That
+trust remains only for ordinary source identities actually present in the
+selected group's typed fragments. An anonymous summary cannot introduce a data
+name merely because its original type was nonpropositional. Required identity
+checks apply to ordinary data, proofs and class values alike; individual
+introductions are recognized from their actual binding fragments. A compact
+group is bypassed when it cannot account for a required identity, and certified
+source identities keep their named role if another member forces a fallback.
+Without navigation identities, compact groups are conservatively bypassed.
+
+Certificate callbacks participate in callback provenance and selection-time
+profile capture/restoration, including authoritative absence. Aliased declaration
+types use the same opened-telescope builder as ordinary declaration types.

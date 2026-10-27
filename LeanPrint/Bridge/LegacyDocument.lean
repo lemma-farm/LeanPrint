@@ -72,9 +72,9 @@ and ordinary implicit proof binders retain their names. Synthesized proof
 instances used only in hidden elaboration remain mathematical assumptions; an
 instance actually named in a displayed type/value must also retain its binder. -/
 private def displayIndexBinding (j : Json) :=
-  flag j "dependent" &&
+  flag j "displayIndex" || flag j "dependent" &&
     ((flag j "isProp" && !flag j "instance") ||
-      (flag j "instance" && displayedReference (field j "body") (text j "id")))
+      displayedReference (field j "body") (text j "id"))
 private def assumptions (j : Json) :=
   (flag j "isProp" || flag j "instance") && !displayIndexBinding j
 private def relation (j : Json) := text (field j "fn") "name"
@@ -226,9 +226,18 @@ partial def logicalTree (input : Json) : Json := Id.run do
         -- continuation. Reuse the ordinary binder path for that entire group;
         -- the original authored group and source tree remain unchanged.
         let mut scan := e
+        let mut introduced := (array (field group "introduced")).filterMap (fun value => value.getStr?.toOption)
+        let mut legacy := e
+        for _ in [:count] do
+          let id := text legacy "id"
+          if !flag legacy "isProp" && !flag legacy "instance" &&
+              referencesTypedDisplayedBinding group id then
+            introduced := introduced.push id
+          legacy := field legacy "body"
         let mut proofIndex := false
         for _ in [:count] do
-          proofIndex := proofIndex || displayIndexBinding scan
+          proofIndex := proofIndex ||
+            (displayIndexBinding scan && !introduced.contains (text scan "id"))
           scan := field scan "body"
         if proofIndex then
           return logicalTree (e.setObjVal! "binderGroup" Json.null)
