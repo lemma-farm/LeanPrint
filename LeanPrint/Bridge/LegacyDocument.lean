@@ -104,9 +104,14 @@ private partial def formulaData (e : Json) : Json :=
   let refsField := if (e.getObjVal? "references").isOk || !refs.isEmpty then
     [("references", toJson refs)] else []
   obj (fields ++ refsField)
-private def binderData (e : Json) : Json := obj <| ["name", "id", "nameTex", "bindingTex", "bindingFragments", "sources", "type", "isProp", "instance", "value"].filterMap fun key =>
-  (e.getObjVal? key).toOption.map fun value =>
-    (key, if key == "type" || key == "value" then formulaData value else value)
+private def binderData (e : Json) : Json :=
+  let fields := ["name", "id", "nameTex", "bindingTex", "bindingFragments", "sources", "type", "isProp", "instance", "value"].filterMap fun key =>
+    (e.getObjVal? key).toOption.map fun value =>
+      (key, if key == "type" || key == "value" then formulaData value else value)
+  -- This is a derived view, not a change to the original binder evidence.
+  -- The bridge must retain the named role within an actual universal scope.
+  obj (fields ++ if kind e == "forall" && displayIndexBinding e then
+    [("displayIndex", toJson true)] else [])
 private def restrictedBinding (b p : Json) : Json := Id.run do
   let operands := args p
   let replacement := !flag b "bindingRestricted" &&

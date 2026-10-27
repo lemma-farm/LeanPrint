@@ -71,6 +71,7 @@ run_elab do
 
 def visibleDictionary (A : Token → Nat) [d : Token] : Nat := A d
 def hiddenDictionary [d : Token] (n : Nat) : Nat := n
+theorem dictionaryEquality (A : Token → Nat) [d : Token] : A d = A d := rfl
 
 run_elab do
   for (name, named) in #[( ``visibleDictionary, true), (``hiddenDictionary, false)] do
@@ -105,8 +106,13 @@ run_elab do
   while text cursor "kind" == "forall" do
     if (cursor.getObjValAs? Bool "instance").toOption == some true then
       found := true
-      unless text (LeanPrint.Document.logicalTree cursor) "scopeKind" == "universal" do
-        throwError "Actual visible dictionary forall was anonymized: {cursor}"
+      let logical := LeanPrint.Document.logicalTree cursor
+      unless text logical "scopeKind" == "universal" do
+        throwError "Actual visible dictionary forall was anonymized"
+      let some d := (array (field logical "bindings")).find? (fun p => text p "name" == "d")
+        | throwError "Actual logical dictionary binding missing"
+      unless (d.getObjValAs? Bool "displayIndex").toOption == some true do
+        throwError "Derived dictionary binding lost named presentation role"
     cursor := field cursor "body"
   unless found do throwError "Actual dictionary forall fixture missing"
 
