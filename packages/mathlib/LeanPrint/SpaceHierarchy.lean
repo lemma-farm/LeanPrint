@@ -23,6 +23,8 @@ private def indefinitePhrase (phrase : String) : String :=
 private def extraStructure (x : Expr) : LatexPrinterM Tex := do
   let ty ← inferType x
   let args := ty.getAppArgs
+  if ty.getAppFn.isConstOf ``NormedSpace then
+    return (← textOf x) ++ "\\in " ++ (← textOf ty)
   if ty.getAppFn.isConstOf ``UniformSpace && args.size == 1 then
     return (← textOf x) ++ "\\text{ a uniformity on }" ++ (← textOf args[0]!)
   if ty.getAppFn.isConstOf ``CompleteSpace && args.size == 2 then
@@ -32,11 +34,63 @@ private def extraStructure (x : Expr) : LatexPrinterM Tex := do
 private def project (name : Name) (args : Array Expr) : MetaM Expr :=
   mkAppOptM name (args.map some)
 
+print_convention "\\operatorname{NormedActions}" :=
+  "For the displayed scalar field K and the fixed seminormed additive group E, NormedActions_K(E) is the collection of scalar actions satisfying the vector-space axioms and the bound $\\lVert a\\mathbin{\\cdot}x\\rVert\\le\\lVert a\\rVert\\lVert x\\rVert$. A named structure and its inherited action have that name in notation subscripts. The additive group and norm stay fixed; two structure names need not denote distinct actions or different numerical invariants. OpNorm(V) denotes the operator norm on the displayed space V of bounded linear maps; quot(E;S) denotes the algebraic quotient operation on E indexed by submodules from the displayed family S; the divisor itself remains explicit in E/P."
+
+/-- A structure value is not an element of its carrier. Ordinary implicit
+instances are described by the telescope grouping below, while explicit values
+are members of this collection of actual compatible scalar actions. -/
+@[latex_pp_app any] def compatibleActionType : LatexAppPrinter := fun f raw _ => do
+  guard (f.isConstOf ``NormedSpace && raw.size == 4)
+  return LeanPrint.atomTex tex!"\\operatorname\{NormedActions}_\{{← textOf raw[0]!}}({← textOf raw[1]!})"
+
+/-- Only inherited structure projections are abbreviated by the original
+compatible action. General subrecords and arbitrary module values do not pass
+this test. The dictionary reference is attached by the core printer. -/
+@[latex_pp dictionary] def compatibleActionDictionary : LatexPrinter := fun e => do
+  let root ← LeanPrint.parentReceiver e
+  if root.isFVar then
+    let ty ← inferType root
+    guard (ty.getAppFn.isConstOf ``NormedSpace)
+    return ← latexPP root
+  if e.getAppFn.isConstOf ``ContinuousLinearMap.hasOpNorm then
+    let ty ← inferType e
+    guard (ty.getAppFn.isConstOf ``Norm && ty.getAppArgs.size == 1)
+    return LeanPrint.atomTex tex!"\\operatorname\{OpNorm}({← textOf ty.getAppArgs[0]!})"
+  if e.getAppFn.isConstOf ``Submodule.hasQuotient then
+    let ty ← inferType e
+    guard (ty.getAppFn.isConstOf ``HasQuotient && ty.getAppArgs.size == 2)
+    return LeanPrint.atomTex tex!"\\operatorname\{quot}({← textOf ty.getAppArgs[0]!};{← textOf ty.getAppArgs[1]!})"
+  failure
+
+/-- Direct scalar application uses the same named compatible action as its
+inherited module. Partial applications keep the ordinary safe fallback. -/
+@[latex_pp_app any] def compatibleActionSmul : LatexAppPrinter := fun f raw _ => do
+  guard (f.isConstOf ``SMul.smul && raw.size == 5)
+  let root ← LeanPrint.parentReceiver raw[2]!
+  guard (root.isFVar && (← inferType root).getAppFn.isConstOf ``NormedSpace)
+  return (← latexPP raw[3]!).protectRight 70 ++ LatexData.nonAssocOp "\\mathbin{\\cdot}" 70 ++
+    (← latexPP raw[4]!).protectLeft 70
+
+/-- Algebraic quotient notation retains the actual submodule, and native
+dictionary qualification retains the compatible scalar action used by it. -/
+@[latex_pp_app any] def compatibleActionQuotient : LatexAppPrinter := fun f raw ks => do
+  let args ← LeanPrint.explicitArgs raw ks
+  if f.isConstOf ``Submodule.Quotient.mk then
+    guard (raw.size == 7)
+    let #[x] := args | failure
+    return LeanPrint.atomTex tex!"[{← textOf x}]_\{{← textOf raw[5]!}}"
+  if f.isConstOf ``HasQuotient.Quotient then
+    guard (raw.size == 4 && raw[2]!.getAppFn.isConstOf ``Submodule.hasQuotient)
+    return LeanPrint.atomTex tex!"{← textOf raw[0]!}/{← textOf raw[3]!}"
+  failure
+
 /-- `NormedSpace` is also Mathlib's compatibility class for seminormed
 spaces; its name alone is not evidence that the norm separates points. -/
 @[latex_pp_app any] def vectorSpaceClass : LatexAppPrinter := fun f args _ => do
   let name := f.constName?.getD .anonymous
   unless [``NormedSpace, ``InnerProductSpace].contains name && args.size == 4 do failure
+  if name == ``NormedSpace then return ← compatibleActionType f args #[]
   let carrier := args[1]!
   let group? ← try
       pure (some (← synthInstance (← mkAppM ``NormedAddCommGroup #[carrier])))
@@ -74,6 +128,7 @@ private def describe (bound : Array (Expr × Bool)) (carrierIndex : Nat) :
   let mut separated := false
   for name in [``NormedAddCommGroup, ``SeminormedAddCommGroup] do
     for i in [:bound.size] do
+      unless (← bound[i]!.1.fvarId!.getDecl).binderInfo.isInstImplicit do continue
       let ty ← inferType bound[i]!.1
       if ty.getAppFn.isConstOf name && ty.getAppArgs[0]? == some carrier then
         groupIndex := some i
@@ -87,11 +142,19 @@ private def describe (bound : Array (Expr × Bool)) (carrierIndex : Nat) :
     else pure group
   let mut vectorIndex := none
   let mut inner := false
+  let mut normedChoices := 0
+  for (x, _) in bound do
+    let ty ← inferType x
+    let args := ty.getAppArgs
+    if ty.getAppFn.isConstOf ``NormedSpace && args.size == 4 && args[1]! == carrier then
+      if ← isDefEq args[3]! seminorm then normedChoices := normedChoices + 1
   -- Prefer a separated inner-product structure. An independently supplied
   -- scalar action, seminorm or scalar-field structure remains explicit.
   for name in [``InnerProductSpace, ``NormedSpace] do
+    if normedChoices > 1 then continue
     if name == ``InnerProductSpace && !separated then continue
     for i in [:bound.size] do
+      unless (← bound[i]!.1.fvarId!.getDecl).binderInfo.isInstImplicit do continue
       let ty ← inferType bound[i]!.1
       let args := ty.getAppArgs
       if ty.getAppFn.isConstOf name && args.size == 4 && args[1]! == carrier then
