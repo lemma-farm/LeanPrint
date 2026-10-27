@@ -85,12 +85,12 @@ dictionary qualification retains the compatible scalar action used by it. -/
     return LeanPrint.atomTex tex!"{← textOf raw[0]!}/{← textOf raw[3]!}"
   failure
 
-/-- `NormedSpace` is also Mathlib's compatibility class for seminormed
-spaces; its name alone is not evidence that the norm separates points. -/
-@[latex_pp_app any] def vectorSpaceClass : LatexAppPrinter := fun f args _ => do
+/-- Predicate voice is reserved for a structural premise. `NormedSpace` is
+also the compatibility class for seminormed spaces, so separation is checked
+against the actual group structure before describing a normed space. -/
+def vectorSpacePredicate : LatexAppPrinter := fun f args _ => do
   let name := f.constName?.getD .anonymous
   unless [``NormedSpace, ``InnerProductSpace].contains name && args.size == 4 do failure
-  if name == ``NormedSpace then return ← compatibleActionType f args #[]
   let carrier := args[1]!
   let group? ← try
       pure (some (← synthInstance (← mkAppM ``NormedAddCommGroup #[carrier])))
@@ -105,6 +105,12 @@ spaces; its name alone is not evidence that the norm separates points. -/
     else if separated then "inner product space" else "space with a positive semidefinite inner product"
   return (LatexData.ofText ((← textOf carrier) ++ "\\text{ is " ++ indefinitePhrase adjective ++
     " over }" ++ (← textOf args[0]!)) 0 (.NonAssoc 0) (.NonAssoc 0))
+
+/-- A raw class type denotes compatible structure values. Its use as a hidden
+ambient premise is certified separately by the binder-group callback. -/
+@[latex_pp_app any] def vectorSpaceClass : LatexAppPrinter := fun f args ks => do
+  if f.isConstOf ``NormedSpace then return ← compatibleActionType f args ks
+  vectorSpacePredicate f args ks
 
 private def seminormedUniform (carrier group : Expr) : MetaM Expr := do
   let pseudo ← project ``SeminormedAddCommGroup.toPseudoMetricSpace #[carrier, group]
@@ -286,7 +292,13 @@ def groups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPres
         unless consumed.contains i do
           let x := block[i]!.1
           if (← x.fvarId!.getDecl).binderInfo.isInstImplicit then
-            extra := extra.push (← extraStructure x)
+            -- A named compatible action is mathematical data. Introduce it
+            -- under the group's universal quantifier after its carrier,
+            -- rather than placing a free name in a "satisfying" condition.
+            if (← inferType x).getAppFn.isConstOf ``NormedSpace then
+              pieces := pieces.push (← extraStructure x)
+            else
+              extra := extra.push (← extraStructure x)
       let suffix := if extra.isEmpty then ("" : Tex) else
         "\\text{ satisfying }\\allowbreak\\;" ++ Tex.intercalate ",\\allowbreak\\;" extra
       -- Each piece introduces an independent binder or space. Let narrow
@@ -309,6 +321,19 @@ Both dependencies are explicit declarations; no callback is captured at import. 
     start := group.start + group.count
   let prior ← MathPresentation.boundedGroups (bound.extract start bound.size)
   result := result ++ prior.map (fun g => {g with start := g.start + start})
+  -- The carrier may live outside this telescope (for example after a preceding
+  -- hypothesis), leaving a single ambient compatibility instance ungrouped.
+  -- Certify its structural-premise prose here, without changing the raw class
+  -- type. The exporter bypasses such groups when a displayed operation names
+  -- the actual instance value; explicit structure binders never enter here.
+  for i in [:bound.size] do
+    if result.any (fun g => g.start <= i && i < g.start + g.count) then continue
+    let x := bound[i]!.1
+    unless (← x.fvarId!.getDecl).binderInfo.isInstImplicit do continue
+    let type ← inferType x
+    unless type.getAppFn.isConstOf ``NormedSpace do continue
+    let predicate ← vectorSpacePredicate type.getAppFn type.getAppArgs #[]
+    result := result.push { start := i, count := 1, tex := predicate.render.1 }
   return result
 
 end LeanPrint.SpaceHierarchy
