@@ -162,7 +162,12 @@ private def binding (j : Json) (declaration path : String) : Except String Bindi
   let display ← formula displayInput declaration s!"{path}.bindingTex"
   let prop ← requiredBool j "isProp" path
   let inst ← requiredBool j "instance" path
-  let kind := if inst then BindingKind.instance else if prop then .hypothesis else .variable
+  -- A visibly used proof or instance is a named definition parameter.
+  -- Its original kernel category is retained separately in raw evidence.
+  let proofIndex := (← optionalBool j "proofIndex" path).getD false
+  let displayIndex := (← optionalBool j "displayIndex" path).getD proofIndex
+  let kind := if displayIndex then BindingKind.variable
+    else if inst then .instance else if prop then .hypothesis else .variable
   let value ← match optional j "value" with
     | none | some .null => pure none
     | some value => pure (some (← formula value declaration s!"{path}.value"))
@@ -356,7 +361,11 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
   | .definition =>
     let d ← member j "definition" path
     context ← bindings (← member d "parameters" s!"{path}.definition") id s!"{path}.definition.parameters"
-    let lhs ← formula (← member d "lhs" s!"{path}.definition") id s!"{path}.definition.lhs"
+    let rawLhs ← member d "lhs" s!"{path}.definition"
+    let lhsInput := match optional d "lhsFragments" with
+      | some fragments => Json.mkObj [("tex", rawLhs), ("fragments", fragments)]
+      | none => rawLhs
+    let lhs ← formula lhsInput id s!"{path}.definition.lhs"
     -- Old exports did not distinguish authored notation from a generated name.
     if (← optionalBool j "hasNotation" path).getD true then signature := some lhs
     let value ← member d "body" s!"{path}.definition"

@@ -419,6 +419,34 @@ partial def expressionCore (e : Expr) : LatexPrinterM Json := do
       return obj [("kind", str "projection"), ("structure", str n.toString),
         ("index", toJson i), ("expr", ← expression e)]
     | _ => throwError "Unsupported expression in declaration export: {e}"
+/-- Check a profile-owned group certificate against the actual typed block and
+its rendered reference identities, without deriving binders from TeX spelling. -/
+private partial def certifiedGroupIntroductions (bound : Array (Expr × Bool))
+    (group : BinderGroupPresentation) : LatexPrinterM (Array FVarId) := do
+  -- Without typed fragments a certificate cannot establish visible identity.
+  unless (← getOptions).getBool `LeanTeX.navigation false do return #[]
+  let mut ids ← match ← binderGroupIntroductions.get with
+    | some certify => certify bound group
+    | none => pure #[]
+  unless group.count > 0 && group.start + group.count <= bound.size do
+    throwError "Invalid certified binder group range"
+  let block := bound.extract group.start (group.start + group.count)
+  let owners := block.map (·.1.fvarId!)
+  let view := obj [("tex", str group.tex.plain), ("fragments", texFragmentsJson group.tex)]
+  -- The original group protocol certifies ordinary data introductions. Retain
+  -- that trust boundary only when the actual selected group contains that ID.
+  -- Proof/class witnesses need the stronger explicit identity certificate.
+  for (x, _) in block do
+    let d ← x.fvarId!.getDecl
+    unless d.binderInfo.isInstImplicit || (← isProof x) do
+      if Document.referencesTypedDisplayedBinding view x.fvarId!.name.toString then
+        unless ids.contains x.fvarId! do ids := ids.push x.fvarId!
+  for id in ids do
+    unless owners.contains id do throwError "Binder group certifies an identity outside its source block"
+    unless Document.referencesTypedDisplayedBinding view id.name.toString do
+      throwError "Binder group certificate has no typed introduction reference"
+  return ids
+
 /-- Open a consecutive binder block before choosing its presentation, so a
 pattern may name any parameter in the block, not only the last one. -/
 partial def binderExpression (e : Expr) (isLambda : Bool)
@@ -431,19 +459,28 @@ partial def binderExpression (e : Expr) (isLambda : Bool)
       return ← withLocalDecl n bi t fun x =>
         binderExpression (b.instantiate1 x) isLambda (bound.push (x, b.hasLooseBVar 0))
     | _ => pure ()
+  openedBinderExpression e isLambda bound
+
+/-- Shared opened-telescope binding contract, including declaration aliases. -/
+partial def openedBinderExpression (e : Expr) (isLambda : Bool)
+    (bound : Array (Expr × Bool)) : LatexPrinterM Json := do
   withInitialBinderPatterns e (bound.map (·.1)) fun body => do
-    let groups ← if isLambda then pure #[] else
+    let groups ← if isLambda || !(← getOptions).getBool `LeanTeX.navigation false then pure #[] else
       match ← binderGroupPresentation.get with
       | some present => present bound
       | none => pure #[]
+    let groups ← groups.mapM fun group => do
+      return (group, ← certifiedGroupIntroductions bound group)
+    let certified := groups.flatMap (·.2)
     let mut result ← expression body false
     for i in (List.range bound.size).reverse do
       let (x, dependent) := bound[i]!
       let d ← x.fvarId!.getDecl
       let prop ← isProp d.type
-      -- Implication scopes display the proposition itself, never `h : P`.
-      -- Keep witness bindings for lambdas (e.g. existential proof witnesses).
-      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !isLambda then
+      -- Only proof-independent implications omit their witness binding.
+      -- Dependent proof indices remain named in compact forall scopes as well
+      -- as lambdas (e.g. existential proof witnesses).
+      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !dependent && !isLambda && !certified.contains x.fvarId! then
           pure (Tex.text "")
         else renderBinding x
       result := obj [("kind", str (if isLambda then "lambda" else "forall")),
@@ -451,35 +488,40 @@ partial def binderExpression (e : Expr) (isLambda : Bool)
         ("type", ← expression d.type), ("isProp", toJson prop),
         ("implicit", toJson (!d.binderInfo.isExplicit)), ("nameTex", str (← render x)),
         ("instance", toJson d.binderInfo.isInstImplicit), ("dependent", toJson dependent),
+        ("displayIndex", toJson (certified.contains x.fvarId!)),
         ("bindingTex", str binding.plain),
         ("bindingFragments", texFragmentsJson binding),
         ("sources", toJson (← patternSourceEntries x)), ("body", result)]
-      if let some group := groups.find? (·.start == i) then
+      if let some (group, introduced) := groups.find? (fun (group, _) => group.start == i) then
         result := result.setObjVal! "binderGroup" (obj [
           ("count", toJson group.count), ("tex", str group.tex.plain),
+          ("introduced", toJson (introduced.map (·.name.toString))),
           ("fragments", texFragmentsJson group.tex)])
     return result
 
 end
 
-def parameter (x : Expr) (field : Bool := false) : LatexPrinterM Json := do
+def parameter (x : Expr) (field : Bool := false) (displayIndex : Bool := false) : LatexPrinterM Json := do
   profilePrinterM "LeanPrint.parameter" (← getOptions) do
     let d ← x.fvarId!.getDecl
     let prop ← isProp d.type
     let compact := LeanPrint.compact.get (← getOptions)
-    let binding ← if compact && prop then pure (Tex.text "") else renderBinding x
+    let binding ← if compact && prop && !displayIndex then pure (Tex.text "") else renderBinding x
     return obj [("name", str d.userName.toString), ("id", str x.fvarId!.name.toString),
       ("nameTex", str (← render x)), ("bindingTex", str binding.plain),
       ("bindingFragments", texFragmentsJson binding),
       ("sources", toJson (← patternSourceEntries x)),
       ("type", ← expression d.type (!field || !prop)),
-      ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit)]
+      ("isProp", toJson prop), ("instance", toJson d.binderInfo.isInstImplicit),
+      ("proofIndex", toJson (displayIndex && prop)),
+      ("displayIndex", toJson displayIndex)]
 
 /-- Presentation-only stable grouping. A parameter may cross a proof binder
 only if its type does not depend on that proof (including local definitions).
 `uses` includes the defining value/result type or the structure's field types.
 Without that information, conservatively treat every parameter as used. -/
-def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinterM (Array Json) := do
+def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
+    (displayIndices : Array FVarId := #[]) : LatexPrinterM (Array Json) := do
   let mut ordered : Array Expr := #[]
   for x in xs do
     ordered := ordered.push x
@@ -491,8 +533,10 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinter
         if !(← isProof previous) || (← dependsOn type previous.fvarId!) then break
         ordered := (ordered.set! i previous).set! (i - 1) x
         i := i - 1
-  let parameters ← ordered.mapM (parameter ·)
-  let some present ← binderGroupPresentation.get | return parameters
+  unless (← getOptions).getBool `LeanTeX.navigation false do
+    return ← ordered.mapM (fun x => parameter x false (displayIndices.contains x.fvarId!))
+  let some present ← binderGroupPresentation.get |
+    return ← ordered.mapM (fun x => parameter x false (displayIndices.contains x.fvarId!))
   let types ← ordered.mapM (fun x => do inferType x)
   let identify ← restrictionBinder.get
   let bound ← ordered.mapIdxM fun i x => do
@@ -509,18 +553,25 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs) : LatexPrinter
       if j != i && (← dependsOn types[j]! x.fvarId!) then return (x, true)
     if ← uses.anyM (fun value => dependsOn value x.fvarId!) then return (x, true)
     return (x, false)
-  let groups ← present bound
+  let groups ← (← present bound).mapM fun group => do
+    return (group, ← certifiedGroupIntroductions bound group)
+  let certified := groups.flatMap (·.2)
+  let parameters ← ordered.mapM (fun x => parameter x false
+    (displayIndices.contains x.fvarId! || certified.contains x.fvarId!))
   let mut displayed := #[]
   let mut i := 0
   while i < parameters.size do
     -- A destructured parameter already introduces identities through `sources`.
     -- Preserve that binding boundary instead of nesting another display group.
-    if let some group := groups.find? (fun g => g.start == i && g.count > 0 &&
+    if let some (group, introduced) := groups.find? (fun (g, introduced) => g.start == i && g.count > 0 &&
+        !(ordered.extract i (i + g.count)).any (fun x =>
+          displayIndices.contains x.fvarId! && !introduced.contains x.fvarId!) &&
         !(parameters.extract i (i + g.count)).any (fun p =>
           !((p.getObjValAs? (Array Json) "sources").toOption.getD #[]).isEmpty)) then
       displayed := displayed.push (obj [
         ("name", str ""), ("nameTex", str ""), ("bindingTex", str group.tex.plain),
         ("bindingFragments", texFragmentsJson group.tex),
+        ("introduced", toJson (introduced.map (·.name.toString))),
         ("type", obj [("kind", str "presentation"), ("tex", str "")]),
         ("isProp", toJson false), ("instance", toJson false),
         ("sources", toJson (parameters.extract i (i + group.count)))])
@@ -557,7 +608,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
   else
     withParameterNames fn.getAppFn.constName! params do
     withInitialBinderPatterns value params fun value => do
-    let lhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (render fn)
+    let originalLhs ← withOptions (suppressExpansion.set · fn.getAppFn.constName!) (renderTex fn)
     -- Disambiguate forwarding aliases without overriding the notation of an
     -- arbitrary expression that happens to produce the same mathematical text.
     if let .const target _ := value.getAppFn then
@@ -612,10 +663,63 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
     if !value.isMData && !authoredView then
       if let some describe ← definitionPresentation.get then
         rootPresentation ← describe value
+    let body ← expression value (!(← isProp value)) rootPresentation
+    let result ← expression resultType
+    let parameterTypes ← params.mapM (fun x => do inferType x)
+    let renderedTypes ← parameterTypes.mapM (fun type => expression type)
+    -- Every rendered role participates: a witness may appear only in the
+    -- defining head/qualifier, a carrier, an assumption, or an authored view.
+    let lhsView := obj [("tex", str originalLhs.plain),
+      ("fragments", texFragmentsJson originalLhs)]
+    let mut displayed : Array (Expr × Json × Option FVarId) :=
+      ((#[fn, value, resultType, value] ++ parameterTypes).zip
+        (#[lhsView, body, result, presentation] ++ renderedTypes)).map
+          (fun (source, part) => (source, part, none))
+    for x in params, type in parameterTypes do
+      let printed ← renderBinding x
+      displayed := displayed.push (type, obj [("tex", str printed.plain),
+        ("fragments", texFragmentsJson printed)], some x.fvarId!)
+    let displayIndices ← params.filterMapM fun x => do
+      let referenced ← displayed.anyM fun (source, part, owner) => do
+        if owner == some x.fvarId! then return false
+        return Document.referencesTypedDisplayedBinding part x.fvarId!.name.toString ||
+          ((← dependsOn source x.fvarId!) &&
+            Document.referencesDisplayedBinding part x.fvarId!.name.toString)
+      return if referenced then some x.fvarId! else none
+    let parameters ← contextParameters params #[value, resultType] displayIndices
+    let candidates := params.map (·.fvarId!.name.toString)
+    let introduced := parameters.flatMap fun parameter =>
+      let certified := (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[]
+      let id := (parameter.getObjValAs? String "id").toOption.getD ""
+      let namedRole := (parameter.getObjValAs? Bool "displayIndex").toOption.getD false ||
+        (!((parameter.getObjValAs? Bool "isProp").toOption.getD false) &&
+          !((parameter.getObjValAs? Bool "instance").toOption.getD false))
+      let view := obj [("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
+        ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)]
+      if namedRole && !id.isEmpty && Document.referencesTypedDisplayedBinding view id then
+        certified.push id else certified
+    let mut views := displayed.map fun (_, part, owner) =>
+      (part, match owner with | some id => #[id.name.toString] | none => #[])
+    for parameter in parameters do
+      let id := (parameter.getObjValAs? String "id").toOption.getD ""
+      let owners := if id.isEmpty then
+        (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[] else #[id]
+      views := views.push (obj [
+        ("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
+        ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)], owners)
+    match Document.validateVisibleOuterBindings candidates introduced views with
+    | .ok () => pure ()
+    | .error message => throwError "{message}"
+    -- Named context parameters scope the entire defining equation. Preserve
+    -- its authored head (including templates that omit proof arguments):
+    -- proof irrelevance makes those omissions unambiguous once the witness is
+    -- actually introduced. Rebuilding a generic head would discard notation.
+    let lhs := originalLhs.plain
     return obj [("relationship", relation),
-      ("presentation", presentation), ("parameters", toJson (← contextParameters params #[value, resultType])), ("lhs", str lhs),
-      ("body", ← expression value (!(← isProp value)) rootPresentation), ("isProp", toJson (← isProp value)),
-      ("resultType", ← expression resultType)]
+      ("presentation", presentation),
+      ("parameters", toJson parameters),
+      ("lhs", str lhs), ("lhsFragments", texFragmentsJson originalLhs),
+      ("body", body), ("isProp", toJson (← isProp value)), ("resultType", result)]
 
 /-- A preview is only offered for an explicit annotation. Literal reference
 export never calls the mathematical declaration renderer. -/
@@ -646,33 +750,32 @@ and its displayed type. All occurrences retain the same free-variable identity. 
 def namedDeclarationType (n : Name) (type : Expr) : LatexPrinterM Json := do
   if (← declarationParameterNames n).isEmpty then return ← expression type false
   forallTelescope type fun xs body => withParameterNames n xs do
-    let mut result ← expression body
     let mut tail := body
+    let mut bound := #[]
+    for x in xs.reverse do
+      bound := #[(x, tail.containsFVar x.fvarId!)] ++ bound
+      tail ← mkForallFVars #[x] tail
+    let result ← openedBinderExpression body false bound
+    -- Alias typography decorates the shared binder tree; it never supplies a
+    -- second classification/grouping implementation.
+    let mut text ← render body
+    tail := body
     for x in xs.reverse do
       let d ← x.fvarId!.getDecl
       let dependent := tail.containsFVar x.fvarId!
       let prop ← isProp d.type
       let binding ← renderBinding x
-      let domain ← expression d.type
-      let .ok rest := result.getObjValAs? String "tex" | throwError "Missing rendered binder body"
       let domainTex ← render d.type
       let proposition ← isProp tail
-      let tex := if proposition then
+      text := if proposition then
           if prop && !dependent then
-            "\\left(" ++ domainTex ++ "\\right)\\implies\\left(" ++ rest ++ "\\right)"
-          else "\\forall " ++ binding.plain ++ ",\\;" ++ rest
+            "\\left(" ++ domainTex ++ "\\right)\\implies\\left(" ++ text ++ "\\right)"
+          else "\\forall " ++ binding.plain ++ ",\\;" ++ text
         else if dependent then
-          "\\prod_{" ++ binding.plain ++ "}\\left(" ++ rest ++ "\\right)"
-        else "\\left(" ++ domainTex ++ "\\right)\\to\\left(" ++ rest ++ "\\right)"
-      result := obj [("kind", str "forall"), ("name", str d.userName.toString),
-        ("id", str x.fvarId!.name.toString), ("type", domain), ("isProp", toJson prop),
-        ("implicit", toJson (!d.binderInfo.isExplicit)), ("nameTex", str (← render x)),
-        ("instance", toJson d.binderInfo.isInstImplicit), ("dependent", toJson dependent),
-        ("bindingTex", str binding.plain),
-        ("bindingFragments", texFragmentsJson binding),
-        ("body", result), ("tex", str tex), ("display", toJson false)]
+          "\\prod_{" ++ binding.plain ++ "}\\left(" ++ text ++ "\\right)"
+        else "\\left(" ++ domainTex ++ "\\right)\\to\\left(" ++ text ++ "\\right)"
       tail ← mkForallFVars #[x] tail
-    return result
+    return result.setObjVal! "tex" (str text) |>.setObjVal! "display" (toJson false)
 
 /-- Flatten inherited parent records, retaining their actual projected expressions. -/
 partial def inheritedComponents (value : Expr) (fuel : Nat := 64) : MetaM (Array (Name × Name × Expr)) := do
