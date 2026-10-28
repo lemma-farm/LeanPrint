@@ -242,9 +242,12 @@ slot supplies its own grouping and renders compactly; unprotected slots retain
 precedence parentheses. Repeated operands may occur in different contexts. -/
 partial def renderDeclarationTemplate (template : String) (args : Array Expr) :
     LatexPrinterM Tex := do
-  go (template.splitOn "@")
+  let (rendered, used) ← go (template.splitOn "@")
+  for i in [:args.size] do
+    guard (used.contains i)
+  return rendered
 where
-  go : List String → LatexPrinterM Tex
+  go : List String → LatexPrinterM (Tex × Array Nat)
     | before :: index :: after :: rest => do
       let some i := index.toNat? | failure
       let some arg := args[i]? | failure
@@ -257,10 +260,11 @@ where
         if ← isProof arg then
           latexPPFor arg `selectedProofOperand <|> latexPP arg
         else latexPP arg
-      return before ++ (if enclosed then rendered.render.1 else rendered.toAtom.render.1) ++
-        (← go (after :: rest))
-    | [last] => pure last
-    | [] => pure ""
+      let (suffix, used) ← go (after :: rest)
+      return (before ++ (if enclosed then rendered.render.1 else rendered.toAtom.render.1) ++
+        suffix, used.push i)
+    | [last] => pure (last, #[])
+    | [] => pure ("", #[])
     | _ => failure
 
 /-- Apply a captured declaration-owned template. Core hosts and optional
