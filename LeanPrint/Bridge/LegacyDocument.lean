@@ -54,6 +54,16 @@ def referencesDisplayedBinding (e : Json) (id : String) : Bool :=
 def referencesTypedDisplayedBinding (e : Json) (id : String) : Bool :=
   displayedReference e id false
 
+/-- Rejecting an uncertified group must not turn a named use of a proof/class
+value into an anonymous premise. Preserve its individual source binder instead. -/
+private partial def nameGroupReferences (e group : Json) (remaining : Nat) : Json :=
+  match remaining with
+  | 0 => e
+  | n + 1 =>
+    let named := if referencesTypedDisplayedBinding group (text e "id") then
+      e.setObjVal! "displayIndex" (toJson true) else e
+    named.setObjVal! "body" (nameGroupReferences (field named "body") group n)
+
 /-- Check every displayed role against its outer telescope. Inner printer-local
 binders are scoped within a formula and are not members of `candidates`.
 `owners` identifies introductions in that view, so a binder's own name does not
@@ -226,21 +236,16 @@ partial def logicalTree (input : Json) : Json := Id.run do
         -- continuation. Reuse the ordinary binder path for that entire group;
         -- the original authored group and source tree remain unchanged.
         let mut scan := e
-        let mut introduced := (array (field group "introduced")).filterMap (fun value => value.getStr?.toOption)
-        let mut legacy := e
-        for _ in [:count] do
-          let id := text legacy "id"
-          if !flag legacy "isProp" && !flag legacy "instance" &&
-              referencesTypedDisplayedBinding group id then
-            introduced := introduced.push id
-          legacy := field legacy "body"
+        let introduced := (array (field group "introduced")).filterMap (fun value => value.getStr?.toOption)
         let mut proofIndex := false
         for _ in [:count] do
-          proofIndex := proofIndex ||
-            (displayIndexBinding scan && !introduced.contains (text scan "id"))
+          let id := text scan "id"
+          let required := (!flag scan "isProp" && !flag scan "instance") ||
+            referencesTypedDisplayedBinding group id || displayIndexBinding scan
+          proofIndex := proofIndex || (required && !introduced.contains id)
           scan := field scan "body"
         if proofIndex then
-          return logicalTree (e.setObjVal! "binderGroup" Json.null)
+          return logicalTree ((nameGroupReferences e group count).setObjVal! "binderGroup" Json.null)
         let mut rest := e
         let mut sources := #[]
         let mut premiseTrees := #[]

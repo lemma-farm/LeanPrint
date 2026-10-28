@@ -76,14 +76,15 @@ is unchanged. Certificates must refer to the group's actual source slice and to
 typed identities present in that exact rendered group; domain code must bind a
 certificate to its own group tree, not merely a coincidentally equal range.
 
-The legacy group protocol already certifies ordinary-data introductions. That
-trust remains only for ordinary source identities actually present in the
-selected group's typed fragments. An anonymous summary cannot introduce a data
-name merely because its original type was nonpropositional. Required identity
-checks apply to ordinary data, proofs and class values alike; individual
-introductions are recognized from their actual binding fragments. A compact
-group is bypassed when it cannot account for a required identity, and certified
-source identities keep their named role if another member forces a fallback.
+Ordinary source data in a compact group require explicit source-owned
+introduction certificates, even when unused in the continuation. A typed
+reference is a use, never an introduction: the condition `n > 0` does not bind
+`n` as a natural number. Every source identity mentioned by a proposed group
+also needs a genuine introduction certificate before that group can be used.
+Otherwise the individual typed binder path is used. Proof/class names mentioned
+by a rejected group retain their individual named role; rejecting a group must
+not turn those values into anonymous premises. Genuine certificates and
+structured proof-premise semantics remain separate and preserved.
 Without navigation identities, compact groups are conservatively bypassed.
 
 Certificate callbacks participate in callback provenance and selection-time

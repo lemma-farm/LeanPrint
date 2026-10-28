@@ -425,7 +425,7 @@ private partial def certifiedGroupIntroductions (bound : Array (Expr × Bool))
     (group : BinderGroupPresentation) : LatexPrinterM (Array FVarId) := do
   -- Without typed fragments a certificate cannot establish visible identity.
   unless (← getOptions).getBool `LeanTeX.navigation false do return #[]
-  let mut ids ← match ← binderGroupIntroductions.get with
+  let ids ← match ← binderGroupIntroductions.get with
     | some certify => certify bound group
     | none => pure #[]
   unless group.count > 0 && group.start + group.count <= bound.size do
@@ -433,19 +433,32 @@ private partial def certifiedGroupIntroductions (bound : Array (Expr × Bool))
   let block := bound.extract group.start (group.start + group.count)
   let owners := block.map (·.1.fvarId!)
   let view := obj [("tex", str group.tex.plain), ("fragments", texFragmentsJson group.tex)]
-  -- The original group protocol certifies ordinary data introductions. Retain
-  -- that trust boundary only when the actual selected group contains that ID.
-  -- Proof/class witnesses need the stronger explicit identity certificate.
-  for (x, _) in block do
-    let d ← x.fvarId!.getDecl
-    unless d.binderInfo.isInstImplicit || (← isProof x) do
-      if Document.referencesTypedDisplayedBinding view x.fvarId!.name.toString then
-        unless ids.contains x.fvarId! do ids := ids.push x.fvarId!
   for id in ids do
     unless owners.contains id do throwError "Binder group certifies an identity outside its source block"
     unless Document.referencesTypedDisplayedBinding view id.name.toString do
       throwError "Binder group certificate has no typed introduction reference"
   return ids
+
+/-- Typed uses in a group require names but never certify introductions. -/
+private def groupReferencedBindings (bound : Array (Expr × Bool))
+    (group : BinderGroupPresentation) : Array FVarId := Id.run do
+  let view := obj [("tex", str group.tex.plain), ("fragments", texFragmentsJson group.tex)]
+  return (bound.extract group.start (group.start + group.count)).filterMap fun (x, _) =>
+    if Document.referencesTypedDisplayedBinding view x.fvarId!.name.toString then
+      some x.fvarId! else none
+
+/-- Ordinary source variables and every identity mentioned by a proposed group
+need actual source-owned introduction certificates. Otherwise use the individual
+binder path; a condition such as n > 0 cannot introduce n merely by using it. -/
+private def groupIntroductionsComplete (bound : Array (Expr × Bool))
+    (group : BinderGroupPresentation) (introduced : Array FVarId) : MetaM Bool := do
+  for id in groupReferencedBindings bound group do
+    unless introduced.contains id do return false
+  for (x, _) in bound.extract group.start (group.start + group.count) do
+    let declaration ← x.fvarId!.getDecl
+    unless declaration.binderInfo.isInstImplicit || (← isProof x) do
+      unless introduced.contains x.fvarId! do return false
+  return true
 
 /-- Open a consecutive binder block before choosing its presentation, so a
 pattern may name any parameter in the block, not only the last one. -/
@@ -469,8 +482,11 @@ partial def openedBinderExpression (e : Expr) (isLambda : Bool)
       match ← binderGroupPresentation.get with
       | some present => present bound
       | none => pure #[]
+    let mentioned := groups.flatMap (groupReferencedBindings bound)
     let groups ← groups.mapM fun group => do
       return (group, ← certifiedGroupIntroductions bound group)
+    let groups ← groups.filterM fun (group, introduced) =>
+      groupIntroductionsComplete bound group introduced
     let certified := groups.flatMap (·.2)
     let mut result ← expression body false
     for i in (List.range bound.size).reverse do
@@ -480,7 +496,7 @@ partial def openedBinderExpression (e : Expr) (isLambda : Bool)
       -- Only proof-independent implications omit their witness binding.
       -- Dependent proof indices remain named in compact forall scopes as well
       -- as lambdas (e.g. existential proof witnesses).
-      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !dependent && !isLambda && !certified.contains x.fvarId! then
+      let binding ← if LeanPrint.compact.get (← getOptions) && prop && !dependent && !isLambda && !certified.contains x.fvarId! && !mentioned.contains x.fvarId! then
           pure (Tex.text "")
         else renderBinding x
       result := obj [("kind", str (if isLambda then "lambda" else "forall")),
@@ -488,7 +504,7 @@ partial def openedBinderExpression (e : Expr) (isLambda : Bool)
         ("type", ← expression d.type), ("isProp", toJson prop),
         ("implicit", toJson (!d.binderInfo.isExplicit)), ("nameTex", str (← render x)),
         ("instance", toJson d.binderInfo.isInstImplicit), ("dependent", toJson dependent),
-        ("displayIndex", toJson (certified.contains x.fvarId!)),
+        ("displayIndex", toJson (certified.contains x.fvarId! || mentioned.contains x.fvarId!)),
         ("bindingTex", str binding.plain),
         ("bindingFragments", texFragmentsJson binding),
         ("sources", toJson (← patternSourceEntries x)), ("body", result)]
@@ -553,11 +569,15 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
       if j != i && (← dependsOn types[j]! x.fvarId!) then return (x, true)
     if ← uses.anyM (fun value => dependsOn value x.fvarId!) then return (x, true)
     return (x, false)
-  let groups ← (← present bound).mapM fun group => do
+  let proposed ← present bound
+  let mentioned := proposed.flatMap (groupReferencedBindings bound)
+  let groups ← proposed.mapM fun group => do
     return (group, ← certifiedGroupIntroductions bound group)
+  let groups ← groups.filterM fun (group, introduced) =>
+    groupIntroductionsComplete bound group introduced
   let certified := groups.flatMap (·.2)
   let parameters ← ordered.mapM (fun x => parameter x false
-    (displayIndices.contains x.fvarId! || certified.contains x.fvarId!))
+    (displayIndices.contains x.fvarId! || certified.contains x.fvarId! || mentioned.contains x.fvarId!))
   let mut displayed := #[]
   let mut i := 0
   while i < parameters.size do
