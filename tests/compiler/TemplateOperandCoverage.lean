@@ -7,7 +7,7 @@ namespace TemplateOperandCoverage
 def selected (P : Prop) (a : Nat) (h : P) (b : Nat) : Nat := a + b
 
 run_elab do
-  let f := mkConst ``selected
+  let f := Lean.mkConst ``selected
   let info ← getConstInfo ``selected
   forallTelescope info.type fun raw _ => do
     let expression := mkAppN f raw
