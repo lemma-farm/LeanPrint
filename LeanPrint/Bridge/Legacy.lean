@@ -394,7 +394,11 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
     fs ← fields (← member j "fields" path) id s!"{path}.fields"
     if let some value := optional j "fieldPresentation" then
       fieldPresentation ← fields value id s!"{path}.fieldPresentation"
-    let lhs ← formula (← member j "lhs" path) id s!"{path}.lhs"
+    let rawLhs ← member j "lhs" path
+    let lhsInput := match optional j "lhsFragments" with
+      | some fragments => Json.mkObj [("tex", rawLhs), ("fragments", fragments)]
+      | none => rawLhs
+    let lhs ← formula lhsInput id s!"{path}.lhs"
     -- Old exports did not distinguish authored notation from a generated name.
     if (← optionalBool j "hasNotation" path).getD true then signature := some lhs
     body := .formula lhs

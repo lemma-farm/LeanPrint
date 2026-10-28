@@ -601,6 +601,44 @@ def contextParameters (xs : Array Expr) (uses : Array Expr := xs)
       i := i + 1
   return displayed
 
+/-- Shared declaration-role contract. Typed visible references create naming
+requirements; only actual parameter introductions or genuine certificates
+satisfy them. Printer-local binders are not outer declaration identities. -/
+private def contextParametersForDisplayedRoles (params uses : Array Expr)
+    (displayed : Array (Expr × Json × Option FVarId)) : LatexPrinterM (Array Json) := do
+  let displayIndices ← params.filterMapM fun x => do
+    let referenced ← displayed.anyM fun (source, part, owner) => do
+      if owner == some x.fvarId! then return false
+      return Document.referencesTypedDisplayedBinding part x.fvarId!.name.toString ||
+        ((← dependsOn source x.fvarId!) &&
+          Document.referencesDisplayedBinding part x.fvarId!.name.toString)
+    return if referenced then some x.fvarId! else none
+  let parameters ← contextParameters params uses displayIndices
+  let candidates := params.map (·.fvarId!.name.toString)
+  let introduced := parameters.flatMap fun parameter =>
+    let certified := (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[]
+    let id := (parameter.getObjValAs? String "id").toOption.getD ""
+    let namedRole := (parameter.getObjValAs? Bool "displayIndex").toOption.getD false ||
+      (!((parameter.getObjValAs? Bool "isProp").toOption.getD false) &&
+        !((parameter.getObjValAs? Bool "instance").toOption.getD false))
+    let view := obj [("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
+      ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)]
+    if namedRole && !id.isEmpty && Document.referencesTypedDisplayedBinding view id then
+      certified.push id else certified
+  let mut views := displayed.map fun (_, part, owner) =>
+    (part, match owner with | some id => #[id.name.toString] | none => #[])
+  for parameter in parameters do
+    let id := (parameter.getObjValAs? String "id").toOption.getD ""
+    let owners := if id.isEmpty then
+      (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[] else #[id]
+    views := views.push (obj [
+      ("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
+      ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)], owners)
+  match Document.validateVisibleOuterBindings candidates introduced views with
+  | .ok () => pure ()
+  | .error message => throwError "{message}"
+  return parameters
+
 private def sameDeclaredNotation (left right : View) : Bool :=
   left.kind == right.kind && left.tex == right.tex && left.arity == right.arity &&
     left.templateArguments == right.templateArguments &&
@@ -699,37 +737,7 @@ partial def definitionBody (fn value : Expr) (params : Array Expr := #[])
       let printed ← renderBinding x
       displayed := displayed.push (type, obj [("tex", str printed.plain),
         ("fragments", texFragmentsJson printed)], some x.fvarId!)
-    let displayIndices ← params.filterMapM fun x => do
-      let referenced ← displayed.anyM fun (source, part, owner) => do
-        if owner == some x.fvarId! then return false
-        return Document.referencesTypedDisplayedBinding part x.fvarId!.name.toString ||
-          ((← dependsOn source x.fvarId!) &&
-            Document.referencesDisplayedBinding part x.fvarId!.name.toString)
-      return if referenced then some x.fvarId! else none
-    let parameters ← contextParameters params #[value, resultType] displayIndices
-    let candidates := params.map (·.fvarId!.name.toString)
-    let introduced := parameters.flatMap fun parameter =>
-      let certified := (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[]
-      let id := (parameter.getObjValAs? String "id").toOption.getD ""
-      let namedRole := (parameter.getObjValAs? Bool "displayIndex").toOption.getD false ||
-        (!((parameter.getObjValAs? Bool "isProp").toOption.getD false) &&
-          !((parameter.getObjValAs? Bool "instance").toOption.getD false))
-      let view := obj [("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
-        ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)]
-      if namedRole && !id.isEmpty && Document.referencesTypedDisplayedBinding view id then
-        certified.push id else certified
-    let mut views := displayed.map fun (_, part, owner) =>
-      (part, match owner with | some id => #[id.name.toString] | none => #[])
-    for parameter in parameters do
-      let id := (parameter.getObjValAs? String "id").toOption.getD ""
-      let owners := if id.isEmpty then
-        (parameter.getObjValAs? (Array String) "introduced").toOption.getD #[] else #[id]
-      views := views.push (obj [
-        ("tex", (parameter.getObjVal? "bindingTex").toOption.getD Json.null),
-        ("fragments", (parameter.getObjVal? "bindingFragments").toOption.getD Json.null)], owners)
-    match Document.validateVisibleOuterBindings candidates introduced views with
-    | .ok () => pure ()
-    | .error message => throwError "{message}"
+    let parameters ← contextParametersForDisplayedRoles params #[value, resultType] displayed
     -- Named context parameters scope the entire defining equation. Preserve
     -- its authored head (including templates that omit proof arguments):
     -- proof irrelevance makes those omissions unambiguous once the witness is
@@ -880,6 +888,10 @@ def declaration (n : Name) : LatexPrinterM Json := do
               break
         withEnv localEnv <| withParameterNames n (xs.extract 0 ctor.numParams) <|
           withExplicitUnpacks unpackType do
+          let parameterVars := xs.extract 0 ctor.numParams
+          let headExpr := mkAppN (mkConst n (ci.levelParams.map Level.param)) parameterVars
+          let headTex ← withOptions (suppressExpansion.set · n) (renderTex headExpr)
+          let headView := obj [("tex", str headTex.plain), ("fragments", texFragmentsJson headTex)]
           let parentData ← parents.mapM fun (x, parentName, components, componentsTex, receiver) => do
             let inherited ← components.mapM fun (owner, field, value) => do
               let type ← inferType value
@@ -893,8 +905,7 @@ def declaration (n : Name) : LatexPrinterM Json := do
               return parent.setObjVal! "receiver" (← expression receiver)
             return parent
           let fieldVars := xs.extract ctor.numParams xs.size
-          let params ← contextParameters (xs.extract 0 ctor.numParams)
-            (← fieldVars.mapM (fun x => do inferType x))
+          let fieldTypes ← fieldVars.mapM (fun x => do inferType x)
           let fields ← (xs.extract ctor.numParams xs.size).mapIdxM fun i x => do
             let field := si.fieldNames[i]!
             let fi := getFieldInfo? env n field
@@ -903,6 +914,24 @@ def declaration (n : Name) : LatexPrinterM Json := do
               |>.setObjVal! "nameTex" (str (← render x))
               |>.setObjVal! "doc" (str (← doc (fi.map (·.projFn) |>.getD (n ++ field))))
               |>.setObjVal! "parent" (toJson ((isSubobjectField? env n field).isSome))
+          let mut displayed : Array (Expr × Json × Option FVarId) := #[(headExpr, headView, none)]
+          for type in fieldTypes, field in fields do
+            displayed := displayed.push (type, (field.getObjVal? "type").toOption.getD Json.null, none)
+          for (parent, data) in parents.zip parentData do
+            let (x, _, components, _, receiver) := parent
+            displayed := displayed.push (← inferType x, (data.getObjVal? "type").toOption.getD Json.null, none)
+            if let some receiver := receiver then
+              displayed := displayed.push (receiver, (data.getObjVal? "receiver").toOption.getD Json.null, none)
+            let inherited := (data.getObjValAs? (Array Json) "fields").toOption.getD #[]
+            for (_, _, value) in components, field in inherited do
+              displayed := displayed.push (← inferType value, (field.getObjVal? "type").toOption.getD Json.null, none)
+          let parameterTypes ← parameterVars.mapM (fun x => do inferType x)
+          for type in parameterTypes do
+            displayed := displayed.push (type, ← expression type, none)
+          for x in parameterVars, type in parameterTypes do
+            let printed ← renderBinding x
+            displayed := displayed.push (type, obj [("tex", str printed.plain),
+              ("fragments", texFragmentsJson printed)], some x.fvarId!)
           let mut presented := #[]
           let mut i := 0
           let mut grouped := false
@@ -932,16 +961,18 @@ def declaration (n : Name) : LatexPrinterM Json := do
                 |>.setObjVal! "nameTex" (str (String.intercalate ",\\;" labels.toList))
                 |>.setObjVal! "sources" (toJson sources)
                 |>.setObjVal! "type" (← expression chain.merged)
+              displayed := displayed.push (chain.merged,
+                (display.getObjVal? "type").toOption.getD Json.null, none)
               presented := presented.push display
               grouped := true
               i := i + chain.count
             else
               presented := presented.push fields[i]!
               i := i + 1
+          let params ← contextParametersForDisplayedRoles parameterVars fieldTypes displayed
           let presentation := if grouped then [("fieldPresentation", toJson presented)] else []
           return presentation ++ [("parameters", toJson params), ("fields", toJson fields), ("parents", toJson parentData),
-            ("lhs", str (← withOptions (suppressExpansion.set · n) <|
-              render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
+            ("lhs", str headTex.plain), ("lhsFragments", texFragmentsJson headTex)]
       result := result ++ [("kind", str "structure"), ("isProp", toJson (← forallTelescope ci.type fun _ t => pure t.isProp))] ++ content
     else if let .defnInfo di := ci then
       let relationship ← withProjectionCoercion? n fun view => pure view.toProjectionCoercionIdentity
