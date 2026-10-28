@@ -440,7 +440,7 @@ private partial def certifiedGroupIntroductions (bound : Array (Expr × Bool))
   return ids
 
 /-- Typed uses in a group require names but never certify introductions. -/
-private def groupReferencedBindings (bound : Array (Expr × Bool))
+private partial def groupReferencedBindings (bound : Array (Expr × Bool))
     (group : BinderGroupPresentation) : Array FVarId := Id.run do
   let view := obj [("tex", str group.tex.plain), ("fragments", texFragmentsJson group.tex)]
   return (bound.extract group.start (group.start + group.count)).filterMap fun (x, _) =>
@@ -450,7 +450,7 @@ private def groupReferencedBindings (bound : Array (Expr × Bool))
 /-- Ordinary source variables and every identity mentioned by a proposed group
 need actual source-owned introduction certificates. Otherwise use the individual
 binder path; a condition such as n > 0 cannot introduce n merely by using it. -/
-private def groupIntroductionsComplete (bound : Array (Expr × Bool))
+private partial def groupIntroductionsComplete (bound : Array (Expr × Bool))
     (group : BinderGroupPresentation) (introduced : Array FVarId) : MetaM Bool := do
   for id in groupReferencedBindings bound group do
     unless introduced.contains id do return false
