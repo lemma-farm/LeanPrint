@@ -268,15 +268,20 @@ mathematical profiles share exactly the same operand and precedence checks. -/
 def renderTemplateApplication (v : View) (f : Expr) (raw : Array Expr)
     (ks : Array ParamKind) : LatexPrinterM LatexData := do
   guard (v.kind == "template")
+  guard (ks.size ≥ raw.size)
   let visible ← explicitArgs raw ks
   if let some positions := v.templateArguments then
     if positions.any (· ≥ raw.size) then
       return ← latexPP (← etaExpand (mkAppN f raw))
-    -- Implicit data may be explicitly requested, but visible overapplication
-    -- arguments must never disappear from the rendered expression.
-    let selectedVisible ← positions.filterM fun i => do
-      return (ks[i]?).any (·.bInfo.isExplicit) && !(← isProof raw[i]!)
-    guard (selectedVisible.size == visible.size)
+    -- Metadata identifies distinct formal source slots. Repeated textual use
+    -- of one slot belongs in the template, never a duplicated position vector
+    -- that could mask a missing explicit data operand.
+    for i in [:positions.size] do
+      guard (!(positions.extract 0 i).contains positions[i]!)
+    for i in [:raw.size] do
+      if ks[i]!.bInfo.isExplicit && !(← isProof raw[i]!) then
+        guard (positions.contains i)
+
   let args := v.templateArguments.map (fun positions => positions.map (raw[·]!)) |>.getD visible
   if args.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
   guard (args.size == v.arity)
