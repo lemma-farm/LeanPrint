@@ -351,15 +351,25 @@ def dictionaryMatchesNotationContext (candidate : Expr) : MetaM Bool := do
           Meta.isDefEq candidate selected
       catch _ => return false
 
-/-- Attach a generated, typed dictionary qualifier while retaining references in
-the operation being qualified. Concrete profile rules can use this when their
-selected ambient instance differs from the canonical operation they depict. -/
+/-- A mathematical profile may display the actual selected dictionary value.
+The dispatcher retains the source fallback when no faithful value rule exists;
+no default instance or guessed class name replaces the supplied dictionary. -/
+def dictionaryLabel (dictionary : Expr) : LatexPrinterM LatexData := do
+  let data ← try
+    let result ← latexPPFor dictionary `dictionary
+    guard (!result.isFallback)
+    pure result
+  catch _ => do
+    let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
+      withOptions (·.setBool `pp.proofs true) do
+        return (← PrettyPrinter.ppExpr dictionary).pretty
+    pure <| LatexData.atomText
+      (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+  withReference dictionary data
+
+/-- Qualify an operation by the exact selected dictionary value. -/
 def qualifyWithDictionary (data : LatexData) (dictionary : Expr) : LatexPrinterM LatexData := do
-  let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
-    withOptions (·.setBool `pp.proofs true) do
-      return (← PrettyPrinter.ppExpr dictionary).pretty
-  let label ← withReference dictionary <| LatexData.atomText
-    (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
+  let label ← dictionaryLabel dictionary
   let (body, size) := data.render
   return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub label
 
@@ -389,12 +399,7 @@ private def qualifyHiddenDictionaries (e : Expr) (data : LatexData) : LatexPrint
     for arg in args, isInstance in instanceMask do
       if isInstance && !(← Meta.isProof arg) &&
           !(← dictionaryMatchesNotationContext arg) then
-        let source ← profilePrinterM "LeanTeX.dictionary.ppExpr" (← getOptions) <|
-          withOptions (·.setBool `pp.proofs true) do
-            return (← PrettyPrinter.ppExpr arg).pretty
-        let label := LatexData.atomText
-          (.fallback source ("\\LeanCode{" ++ escapeLeanText source ++ "}"))
-        labels := labels.push (← withReference arg label)
+        labels := labels.push (← dictionaryLabel arg)
     if labels.isEmpty then return data
     let (body, size) := data.render
     return (LatexData.Atom ("{" ++ body ++ "}") size none none).sub

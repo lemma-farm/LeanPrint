@@ -191,7 +191,7 @@ def withParameterNames (n : Name) (xs : Array Expr) (k : LatexPrinterM α) : Lat
 
 initialize texNotation : ParametricAttribute View ← registerPresentationAttribute id {
   name := `tex_notation
-  descr := "Notation using every explicit non-proof parameter, named as in the Lean declaration"
+  descr := "Notation using every explicit non-proof parameter, with additional requested source parameters"
   getParam := fun decl stx => do
     let `(attr| tex_notation $value:str $[(prec := $prec:num)]?) := stx
       | throwError "Expected tex_notation followed by a template"
@@ -201,7 +201,7 @@ initialize texNotation : ParametricAttribute View ← registerPresentationAttrib
         let d ← x.fvarId!.getDecl
         let name := d.userName.simpMacroScopes.toString
         let requested := (value.getString.splitOn ("@" ++ name ++ "@")).length > 1
-        if (d.binderInfo.isExplicit || requested) && !d.binderInfo.isInstImplicit && !(← isProp d.type) then
+        if requested || (d.binderInfo.isExplicit && !d.binderInfo.isInstImplicit && !(← isProp d.type)) then
           if names.any (fun (_, previous) => previous == name) then
             throwError "Ambiguous parameter name '{name}' in notation for {decl}"
           names := names.push (index, name)
@@ -253,7 +253,10 @@ where
         (before.endsWith "(" && after.startsWith ")") ||
         (before.endsWith "[" && after.startsWith "]") ||
         (before.endsWith "\\sqrt{" && after.startsWith "}")
-      let rendered ← withExtraSmallness (if script then 2 else 0) <| latexPP arg
+      let rendered ← withExtraSmallness (if script then 2 else 0) do
+        if ← isProof arg then
+          latexPPFor arg `selectedProofOperand <|> latexPP arg
+        else latexPP arg
       return before ++ (if enclosed then rendered.render.1 else rendered.toAtom.render.1) ++
         (← go (after :: rest))
     | [last] => pure last
@@ -271,7 +274,9 @@ def renderTemplateApplication (v : View) (f : Expr) (raw : Array Expr)
       return ← latexPP (← etaExpand (mkAppN f raw))
     -- Implicit data may be explicitly requested, but visible overapplication
     -- arguments must never disappear from the rendered expression.
-    guard ((positions.filter fun i => (ks[i]?).any (·.bInfo.isExplicit)).size == visible.size)
+    let selectedVisible ← positions.filterM fun i => do
+      return (ks[i]?).any (·.bInfo.isExplicit) && !(← isProof raw[i]!)
+    guard (selectedVisible.size == visible.size)
   let args := v.templateArguments.map (fun positions => positions.map (raw[·]!)) |>.getD visible
   if args.size < v.arity then return ← latexPP (← etaExpand (mkAppN f raw))
   guard (args.size == v.arity)
