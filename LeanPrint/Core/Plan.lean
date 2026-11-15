@@ -71,10 +71,23 @@ private inductive BindingPresentationRole where
   | introduction
   | assumption
 
+/-- A local definition's value is visible mathematics, not just retained evidence.
+Both context rows and nested let scopes use the same structured equation. -/
+private def bindingDefinition (b : Binding) : Formula :=
+  match b.value with
+  | none => b.display
+  | some value => { b.display with
+      tex := b.display.tex ++ " := " ++ value.tex
+      leanFallback := none, fragments := #[]
+      references := b.display.references ++ value.references
+      equation := some {
+        lhs := {tex := b.display.tex, leanFallback := b.display.leanFallback, fragments := b.display.fragments}
+        rhs := {tex := value.tex, leanFallback := value.leanFallback, fragments := value.fragments} } }
+
 private def bindingPlan (b : Binding)
     (presentationRole : BindingPresentationRole := .assumption) : PlannedBinding :=
   let isProp := b.kind != .variable
-  let f := match presentationRole with
+  let f := if b.value.isSome then bindingDefinition b else match presentationRole with
     | .introduction => b.display
     | .assumption => if isProp then b.type else b.display
   { id := b.id, tex := f.tex, formula := f, typeTex := b.type.tex, isProp
@@ -138,14 +151,7 @@ partial def planLogical (input : Logical) (policy : Policy := {}) : PlannedLogic
   | .letBindings bindings body =>
     let shown := bindings.filter (fun b => b.kind == .variable || logicalUses body b.id ||
       bindings.any (fun other => other.id != b.id && bindingUses other b.id)) |>.map fun b =>
-      let f := match b.value with
-        | none => b.display
-        | some value => { b.display with
-            tex := b.display.tex ++ " := " ++ value.tex
-            leanFallback := none, fragments := #[]
-            equation := some {
-              lhs := {tex := b.display.tex, leanFallback := b.display.leanFallback, fragments := b.display.fragments}
-              rhs := {tex := value.tex, leanFallback := value.leanFallback, fragments := value.fragments} } }
+      let f := bindingDefinition b
       { bindingPlan b with tex := f.tex, formula := f }
     if shown.isEmpty then planLogical body policy else
       .letBindings policy.letLabel shown (planLogical body policy)

@@ -548,6 +548,7 @@ def run_current(suites: list[str], *, list_only: bool = False) -> list[dict]:
                     builder.module(module)
             elif name == "live-compiler-integration":
                 builder.module("LeanPrint.Compile")
+                builder.module("tests.support.OpenPropositionFixture")
                 builder.module("LeanTeX.Builtins")
             for source in sources:
                 for module in build.imports(source):

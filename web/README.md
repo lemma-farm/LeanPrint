@@ -188,5 +188,8 @@ directory to check its captured canonical plans and report payload byte counts.
 Run `npm test --prefix web` for the browser renderer and contract unit suites.
 They live in `tests/*.test.ts`; shared builders live in `tests/support/`.
 `npm run --prefix web test:live-integration` separately exercises the real Lean
-compiler and requires the repository compiler build. Chromium checks live in
+compiler and requires the repository compiler build. It also checks fresh
+core-only proposition packets through the browser renderer and KaTeX; build
+`tests.support.OpenPropositionFixture` before running it directly (the validation
+runner prepares this dependency). Chromium checks live in
 `../tests/browser/` and run through `test:browser`, `test:fonts`, and `test:types`.

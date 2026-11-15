@@ -812,6 +812,23 @@ def renderWithTrace (document : PlannedDocument) (options : Options := {}) : Exc
     nextHeadingOffset := state.headings
     nextSectionOffset := state.sections }
 
+/-- Retrieve a logical statement fragment through the public renderer contract.
+The document is validated and traversed once; no TeX node-name inspection is
+needed. Context rows, declaration headings and labels are excluded. Hosts retain
+`document` for evidence/assets and must not treat the fragment as proof status. -/
+def renderStatement (document : PlannedDocument) (occurrenceId : String)
+    (options : Options := {}) : Except String StatementFragment := do
+  if occurrenceId.isEmpty then throw "Empty host occurrence identity"
+  let selected := document.blocks.flatMap PlannedBlock.declarations |>.filter
+    (fun item => item.original.selectionKey == occurrenceId)
+  let #[item] := selected | throw "Expected exactly one selected statement"
+  unless item.original.kind == .theorem do
+    throw "Statement fragments require a theorem or open proposition"
+  let rendered ← renderWithTrace document options
+  let some fragment := rendered.statements.find? (·.occurrenceKey == item.occurrenceKey)
+    | throw "Selected statement fragment is missing"
+  return fragment
+
 def render (document : PlannedDocument) (options : Options := {}) : Except String Verso.Output.TeX :=
   renderWithTrace document options |>.map (·.body)
 

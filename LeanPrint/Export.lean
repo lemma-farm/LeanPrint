@@ -1,6 +1,7 @@
 import LeanPrint.Bridge.LegacyDocument
 import LeanPrint.Core.Model
 import LeanPrint.Coercions
+import LeanPrint.LocalNames
 import LeanPrint.Notation
 import LeanPrint.Sections
 import LeanPrint.Unpack
@@ -26,6 +27,17 @@ private def fallbackPreamble : String :=
   "\\providecommand{\\LeanCode}[1]{\\texttt{#1}}\n"
 
 namespace LeanPrint
+
+/-- Shared extraction settings for declarations and open propositions. Semantic
+references and occurrence counters are confined to this printer run. -/
+def runPresentationPrinter (action : LatexPrinterM α) : MetaM α :=
+  withOptions (·.setBool `LeanTeX.navigation true) <| withCurrHeartbeats <|
+    (action.run {familySubscripts := false, allowShadowing := false}).run' {}
+
+/-- Active browser notation belongs to each compiled occurrence's environment. -/
+def activeHtmlMacros : CoreM Json := do
+  return Json.mkObj <| (views.getState (← getEnv)).toList.filterMap fun (name, view) =>
+    if view.kind == "htmlMacro" then some (name.getString!, toJson view.tex) else none
 
 /-- Declaration annotations work in the lightweight compiler, independently of
 any optional mathematical profile. Domain profiles may supply richer printers. -/
@@ -833,10 +845,9 @@ def declaration (n : Name) : LatexPrinterM Json := do
       result := result ++ [("kind", str "theorem")]
     else
       throwError "Expected definition, structure, or theorem: {n}"
-    let htmlMacros := (views.getState (← getEnv)).toList.filterMap fun (n, v) =>
-      if v.kind == "htmlMacro" then some (n.getString!, str v.tex) else none
+    let htmlMacros ← activeHtmlMacros
     let output := profileit "LeanPrint.decorate" (← getOptions) fun _ =>
-      Document.decorate (obj (("htmlMacros", obj htmlMacros) :: result))
+      Document.decorate (obj (("htmlMacros", htmlMacros) :: result))
     profilePrinterM "LeanPrint.validateTeX" (← getOptions) <| validatePresentationTeX output
     return output
 
@@ -1041,8 +1052,7 @@ def prettySelectedDocument (title : String) (selection : Array Entry)
     let env := presentationOverrides.modifyState exposed (fun _ => entry.overrides)
     let env := schemaFieldNames.modifyState env (fun _ => entry.fieldNames)
     let j ← withEnv (notationRules.modifyState env (fun _ => entry.notations)) <|
-      withOptions (·.setBool `LeanTeX.navigation true) <| withCurrHeartbeats <|
-        ((declaration entry.name).run {familySubscripts := false, allowShadowing := false}).run' {}
+      runPresentationPrinter (declaration entry.name)
     let j := j.setObjVal! "title" (str entry.title) |>.setObjVal! "section" (str entry.sectionTitle) |>.setObjVal! "newPage" (toJson entry.newPage)
     let j := match entry.group with
       | none => j
