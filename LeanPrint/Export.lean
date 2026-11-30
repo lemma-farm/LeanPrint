@@ -824,6 +824,58 @@ def declaration (n : Name) : LatexPrinterM Json := do
             ("lhs", str (← withOptions (suppressExpansion.set · n) <|
               render (mkAppN (mkConst n (ci.levelParams.map Level.param)) (xs.extract 0 ctor.numParams))))]
       result := result ++ [("kind", str "structure"), ("isProp", toJson (← forallTelescope ci.type fun _ t => pure t.isProp))] ++ content
+    else if let .inductInfo ii := ci then
+      unless ii.numIndices == 0 && ii.all.length == 1 do
+        throwError "Indexed and mutual inductive presentations are unsupported; retain their explicit Lean source: {n}"
+      let content ← forallTelescope ci.type fun parameters resultType => do
+        if resultType.isProp then
+          throwError "Proposition-valued inductive presentations require explicit Lean source: {n}"
+        let lhs ← expression (mkAppN (mkConst n (ci.levelParams.map Level.param)) parameters)
+        let constructors ← ii.ctors.toArray.mapM fun constructorName => do
+          let constructor ← getConstInfoCtor constructorName
+          let mut constructorType := constructor.type
+          for parameter in parameters do
+            constructorType := constructorType.bindingBody!.instantiate1 parameter
+          let shown ← expression constructorType
+          let narrative ← forallTelescope constructorType fun arguments target => do
+            let mut locals ← getLCtx
+            let mut used := locals.foldl (fun names decl => names.push decl.userName) #[]
+            for i in [:arguments.size] do
+              let decl ← arguments[i]!.fvarId!.getDecl
+              if decl.userName.isAnonymous || decl.userName.isInternalOrNum || decl.userName == `_ then
+                let mut suffix := i + 1
+                let mut name := Name.mkSimple ("x_" ++ toString suffix)
+                while used.contains name do
+                  suffix := suffix + 1
+                  name := .mkSimple ("x_" ++ toString suffix)
+                locals := locals.setUserName decl.fvarId name
+                used := used.push name
+            withLCtx locals (← getLocalInstances) do
+              let inputs ← arguments.mapM renderBinding
+              let application := mkAppN (mkConst constructorName (ci.levelParams.map Level.param)) (parameters ++ arguments)
+              let visible ← arguments.filterM fun arg => do
+                return (← arg.fvarId!.getDecl).binderInfo.isExplicit && !(← isProof arg)
+              let title := "\\operatorname{" ++ defaultNamePrinter (.mkSimple constructorName.getString!) ++ "}"
+              let shownArguments ← visible.mapM textOf
+              let called := title ++ (if visible.isEmpty then ("" : Tex) else
+                "(" ++ Tex.intercalate ", " shownArguments ++ ")")
+              let called := (← LeanTeX.withReference application (atomTex called)).render.1
+              let name := constructorName.getString!.toLower
+              let article := if ["a", "e", "i", "o", "u"].any (fun part => name.startsWith part) &&
+                  !["one", "uni", "user", "euro"].any (fun part => name.startsWith part) then "an " else "a "
+              return (if inputs.isEmpty then ("\\text{There is an element of }" : Tex) else
+                "\\text{For every }" ++ joinBindingList inputs ++ "\\text{ there is an element of }") ++
+                (← textOf target) ++ "\\text{ called " ++ article ++ "}" ++ called
+          return obj [("name", str constructorName.getString!),
+            ("declarationName", str constructorName.toString),
+            ("nameTex", str ((← render constructorType))),
+            ("bindingTex", str narrative.plain),
+            ("bindingFragments", texFragmentsJson narrative),
+            ("type", shown), ("isProp", toJson false), ("parent", toJson false)]
+        return [("parameters", toJson (← parameters.mapM (parameter ·))),
+          ("lhs", lhs), ("resultType", ← expression resultType),
+          ("constructors", toJson constructors)]
+      result := result ++ [("kind", str "inductive"), ("recursive", toJson ii.isRec)] ++ content
     else if let .defnInfo di := ci then
       let relationship ← withProjectionCoercion? n fun view => pure view.toProjectionCoercionIdentity
       result := result ++ [("kind", str "definition"),

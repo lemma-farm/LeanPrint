@@ -114,7 +114,7 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
     out := out ++ row.bindings.map (bindingBlock mkInline)
   if let some lead := d.introduction.lead then out := out.push (mkBlock lead)
   if !d.introduction.label.isEmpty then out := out.push (paragraph d.introduction.label)
-  if d.original.kind != .structure then
+  if d.original.kind != .structure && d.original.kind != .«inductive» then
     out := out ++ logicalBlocksWith mkInline mkBlock d.displayBody
   let fieldBlocks (field : PlannedField) : Array (VBlock g) :=
     let caption := field.presentation.caption
@@ -133,7 +133,9 @@ private def declarationContentsWith {g : _root_.Verso.Doc.Genre}
       | none => #[]))
     out := out ++ parent.fields.flatMap fieldBlocks
   if !d.fieldsLabel.isEmpty then out := out.push (paragraph d.fieldsLabel)
-  out := out ++ d.fields.flatMap fieldBlocks
+  if d.original.kind == .«inductive» then
+    out := out.push (.ol 1 (d.fields.map fun field => Lean.Doc.ListItem.mk (fieldBlocks field)))
+  else out := out ++ d.fields.flatMap fieldBlocks
   return out
 
 /-- Render a complete planned declaration, including its context, signature,

@@ -170,7 +170,7 @@ def Parent.toJson (parent : Parent) : Json := Json.mkObj ([
 instance : ToJson Parent := ⟨Parent.toJson⟩
 
 inductive DeclarationKind where
-  | theorem | definition | structure | literal
+  | theorem | definition | structure | «inductive» | literal
   deriving Inhabited, BEq, ToJson, FromJson
 
 structure Definition where
@@ -215,6 +215,7 @@ structure Declaration where
   title : String
   kind : DeclarationKind
   sourceKind : String := ""
+  inductiveRecursive : Bool := false
   «section» : String := ""
   doc : String := ""
   leanType : String := ""
@@ -240,6 +241,16 @@ structure Declaration where
   writtenAs : Option Formula := none
   evidence : Option Json := none
   deriving Inhabited, ToJson, FromJson
+
+/-- Older saved declarations predate the optional inductive recursion metadata. -/
+private def declarationFromJsonCurrent : Json → Except String Declaration :=
+  (inferInstance : FromJson Declaration).fromJson?
+
+instance (priority := high) : FromJson Declaration where
+  fromJson? json := declarationFromJsonCurrent <|
+    if !(json.getObjVal? "inductiveRecursive").isOk then
+      json.setObjVal! "inductiveRecursive" (toJson false)
+    else json
 
 /-- Ordered document structure. Inclusions retain their identity and content. -/
 inductive Block where

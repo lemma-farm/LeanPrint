@@ -68,8 +68,8 @@ def captureFrom (environment : Environment) (options : Options)
     identities := identities.push request.occurrenceId
     let some ci := environment.find? request.name
       | throw s!"Unknown Lean declaration: {request.name}"
-    unless isStructure environment request.name || (ci matches .defnInfo _ | .thmInfo _) do
-      throw s!"Expected definition, structure, or theorem: {request.name}"
+    unless isStructure environment request.name || (ci matches .defnInfo _ | .thmInfo _ | .inductInfo _) do
+      throw s!"Expected definition, inductive type, structure, or theorem: {request.name}"
     let heading := request.title.getD <|
       (texDecl.getParam? environment request.name).map (·.title) |>.getD request.name.getString!
     selected := selected.push <| captureEntry environment request.name heading
@@ -193,7 +193,7 @@ def compileSourceEntry (entry : SourceEntry) (occurrenceId : String)
       else pure none
     let pretty := if entry.kind == "instance" then recognized.isSome else
       !entry.name.isAnonymous && ((context.environment.find? entry.name).any
-        fun ci => isStructure context.environment entry.name || (ci matches .defnInfo _ | .thmInfo _))
+        fun ci => isStructure context.environment entry.name || (ci matches .defnInfo _ | .thmInfo _ | .inductInfo _))
     if pretty then
       try
         return ← compileDeclaration { name, occurrenceId, title } policy (some context)

@@ -144,10 +144,14 @@ def identifier (n : Name) : String := Id.run do
   -- `λ` is Lean syntax, so `lam` is the conventional writable binder name.
   if s == "lam" then return "\\lambda"
   let t := s.toLatex.replace "ₓ" "_{x}" |>.replace "ₜ" "_{t}" |>.replace "ᵣ" "_{r}"
-  -- TeX primes are superscripts; group the identifier before attaching another.
-  if s.contains '\'' then return "{" ++ t ++ "}"
-  if s.length == 1 || s.any (fun c => !c.isAlphanum) then return t
-  return "\\mathit{" ++ t ++ "}"
+  let base := String.ofList (s.toList.takeWhile (fun c => c.isAlpha || isLetterLike c))
+  -- Keep the existing rendered suffix: re-escaping a leading underscore would
+  -- turn an index into a literal underscore. Greek prefixes can expand in TeX.
+  let text := if base.length > 1 then
+      "\\operatorname{" ++ base.toLatexChars ++ "}" ++ (t.drop base.toLatexChars.length).toString
+    else t
+  -- TeX primes are superscripts; group before attaching any further script.
+  return if s.contains '\'' then "{" ++ text ++ "}" else text
 
 @[print_name] def mathematicalNamePrinter : NamePrinterCallback := identifier
 
@@ -249,11 +253,6 @@ def nonAmbientOperation (symbol : String) (args : Array Expr) :
 
 /-- Parenthesized arguments already delimit an application. In an outer
 notation operand, `f(x)` needs no additional enclosing parentheses. -/
-@[latex_pp_app fvar] def variableApplication : LatexAppPrinter := fun f raw ks => do
-  let a ← explicitArgs raw ks
-  guard (!a.isEmpty)
-  return applied (← latexPP f) (← applicationArguments a)
-
 @[latex_pp_app any] def betaApplication : LatexAppPrinter := fun f raw _ => do
   guard f.isLambda
   latexPP (mkAppN f raw).headBeta
@@ -277,8 +276,63 @@ def variableName (id : FVarId) : LatexPrinterM Tex := do
     (fun d => return (← baseVariableNameCore d).plain) id
   return if previous == 0 then printed else "(" ++ printed ++ ")_{" ++ toString previous ++ "}"
 
+@[latex_pp_app fvar] def variableApplication : LatexAppPrinter := fun f raw ks => do
+  let a ← explicitArgs raw ks
+  guard (!a.isEmpty)
+  let originalType ← inferType f
+  let type ← whnf originalType
+  if !originalType.getAppFn.isConstOf ``Set then
+    if let .forallE _ domain _ info := type then
+     if info.isExplicit && (← whnf domain).isConstOf ``Nat then
+       let id := f.fvarId!
+       let base ← variableName id
+       let first := (atomTex ("{" ++ base ++ "}")).sub (← latexPP a[0]!)
+       if a.size == 1 then return first
+       return applied first (← applicationArguments (a.extract 1 a.size))
+  return applied (← latexPP f) (← applicationArguments a)
+
+
+/-- Fresh presentation index; it never captures an existing Lean variable. -/
+def naturalFamilyIndex : MetaM Name := do
+  let names := (← getLCtx).foldl (fun acc d => acc.push d.userName) #[]
+  let mut name := `n
+  let mut ordinal := 0
+  while names.contains name do
+    ordinal := ordinal + 1
+    name := .mkSimple ("n_" ++ toString ordinal)
+  return name
+
+/-- Long binder, compact binder, and bare-family spellings share one typed source. -/
+def naturalFamilyData (e : Expr) : LatexPrinterM (Option (Tex × Tex × Tex)) := do
+  unless e.isFVar || e.isConst do return none
+  if e.isConst then
+    unless ← isExposed e.constName! do return none
+    if let some view ← lookup e.constName! then
+      unless view.kind == "symbol" do return none
+  let base ← if e.isFVar then variableName e.fvarId! else do
+    if let some view ← lookup e.constName! then pure (Tex.text view.tex)
+    else pure (Tex.text (← declarationName e.constName!))
+  if ← isProof e then return none
+  if (← inferType e).getAppFn.isConstOf ``Set then return none
+  let .forallE _ domain body info ← whnf (← inferType e) | return none
+  unless info.isExplicit && (← whnf domain).isConstOf ``Nat do return none
+  let index ← naturalFamilyIndex
+  withLocalDeclD index (mkConst ``Nat) fun n => do
+    let element := (atomTex ("{" ++ base ++ "}")).sub (← latexPP n)
+    let element := element.render.1
+    let indexTex ← textOf n
+    let codomain ← textOf (body.instantiate1 n)
+    let bare := "(" ++ element ++ ")_{" ++ indexTex ++ "\\in\\mathbb{N}}"
+    let compact := "(" ++ element ++ " : " ++ codomain ++ ")_{" ++ indexTex ++ "\\in\\mathbb{N}}"
+    let long := element ++ " : " ++ codomain ++ "\\text{ for each }" ++ indexTex ++ "\\in\\mathbb{N}"
+    return some (long, compact, bare)
+
+latex_pp_const_rule Nat := pure <| atom "\\mathbb{N}"
+
 latex_pp_rules (kind := fvar)
-  | .fvar id => return atom (← variableName id)
+  | e@(.fvar id) => do
+    if let some (_, _, bare) ← naturalFamilyData e then return atomTex bare
+    return atomTex (← variableName id)
 
 latex_pp_rules (kind := const)
   | .const n levels => do
@@ -297,7 +351,9 @@ latex_pp_rules (kind := const)
         return ← latexPP expanded
     if let some value ← unnamedTypeAbbreviation? (.const n levels) then
       return ← latexPP value
-    if (← isExposed n) then return atom (← declarationName n)
+    if (← isExposed n) then
+      if let some (_, _, bare) ← naturalFamilyData (.const n levels) then return atomTex bare
+      return atom (← declarationName n)
     if let some name ← recordTypeName? n then return atom name
     return ← defaultLatexPP (.const n levels)
 
@@ -307,6 +363,15 @@ latex_pp_rules (kind := const)
   if let some tex := (inheritedNames.getState (← getEnv))[mkAppN f raw]? then
     return atom tex
   let .const n _ := f | failure
+  if (← isExposed n) && (← lookup n).isNone then
+    let type ← whnf (← inferType f)
+    if let .forallE _ domain _ info := type then
+      if info.isExplicit && (← whnf domain).isConstOf ``Nat then
+        let args ← explicitArgs raw ks
+        if !args.isEmpty then
+          let first := (atom ("{" ++ (← declarationName n) ++ "}")).sub (← latexPP args[0]!)
+          if args.size == 1 then return first
+          return applied first (← applicationArguments (args.extract 1 args.size))
   if let some value ← unnamedTypeAbbreviation? (mkAppN f raw) then
     return ← latexPP value
   if let some v ← lookup n then
@@ -635,6 +700,16 @@ def euclideanDefinitionPresentation : DefinitionPresentationCallback := fun e =>
   if let some #[dimension] := cargs? ix ``Fin then
     return some <| rowTex tex!"{← textOf dimension}\\text\{-dimensional Euclidean space over }{← textOf scalar}"
   return some <| rowTex tex!"\\text\{Euclidean space over }{← textOf scalar}\\text\{ indexed by }{← textOf ix}"
+
+/-- A nondependent finite function type is displayed as a Cartesian power.
+The type/instance evidence is unchanged; this is the requested display convention. -/
+latex_pp_rules (kind := forallE)
+  | e@(.forallE _ domain body _) => do
+    guard (e.isArrow && !body.hasLooseBVars)
+    guard (!(← isProp e))
+    let some #[dimension] := cargs? domain ``Fin | failure
+    let .sort _ ← whnf (← inferType body) | failure
+    return (← latexPP body).toAtom.sup (← latexPP dimension)
 
 /-- Defining a metric copy or a bundled map must expose the structure that
 compact notation intentionally leaves implicit at its later uses. -/
@@ -1302,9 +1377,66 @@ private def comparisonFormula (name : Name) (args : Array Expr) : LatexPrinterM 
   return (← latexPP args[2]!).protectRight 50 ++
     LatexData.nonAssocOp (comparisonSymbol name args) 50 ++ (← latexPP args[3]!).protectLeft 50
 
+/-- Common operands are compared as typed Lean expressions, including the
+relation dictionary. A fan is a conjunction, never a transitive chain. -/
+private def fanParts? (e : Expr) : LatexPrinterM (Option (Array Expr × Expr × String × Expr)) := do
+  if let some a := cargs? e ``Membership.mem then
+    if a.size == 5 && (← LeanTeX.dictionaryMatchesNotationContext a[2]!) then
+      return some (a.extract 0 4, a[4]!, " \\in ", a[3]!)
+  if let some a := cargs? e ``Eq then
+    if a.size == 3 && !a[0]!.isProp && !a[0]!.isConstOf ``Bool && !a[0]!.getAppFn.isConstOf ``Option then
+      return some (#[mkConst ``Eq, a[0]!], a[1]!, " = ", a[2]!)
+  if let some (n, a) := comparisonParts? e then
+    unless ← LeanTeX.dictionaryMatchesNotationContext a[1]! do return none
+    return some (#[mkConst n, a[0]!, a[1]!], a[2]!, comparisonSymbol n a, a[3]!)
+  return none
+
+private def fanSequence (e : Expr) : LatexPrinterM (Option (Array SequencePresentation)) := do
+  let terms := conjunctionTerms e
+  if terms.size < 2 then return none
+  let mut groups := #[]
+  let mut i := 0
+  let mut combined := false
+  while i < terms.size do
+    let some (key, left, symbol, right) ← fanParts? terms[i]! | do
+      groups := groups.push {sources := #[terms[i]!], printed := atom ""}
+      i := i + 1
+      continue
+    let mut side : Option Bool := none
+    let mut operands := #[]
+    let mut j := i + 1
+    while j < terms.size do
+      let some (nextKey, l, sym, r) ← fanParts? terms[j]! | break
+      unless key == nextKey && symbol == sym do break
+      let sameLeft := l == left
+      let sameRight := r == right
+      let keepLeft := side.getD sameLeft
+      unless (if keepLeft then sameLeft else sameRight) do break
+      -- Membership groups only their elements; never compress different sets.
+      if symbol == " \\in " && keepLeft then break
+      if side.isNone then
+        side := some keepLeft
+        operands := #[if keepLeft then right else left]
+      operands := operands.push (if keepLeft then r else l)
+      j := j + 1
+    if let some keepLeft := side then
+      let printedOperands ← operands.mapM fun x => textOf x
+      let list := Tex.intercalate ",\\;" printedOperands
+      let leftTex ← textOf left
+      let rightTex ← textOf right
+      let printed := if keepLeft then leftTex ++ symbol ++ list
+        else list ++ symbol ++ rightTex
+      groups := groups.push {sources := terms.extract i j, printed := atomTex printed}
+      combined := true
+    else
+      groups := groups.push {sources := #[terms[i]!], printed := atom ""}
+    i := j
+  return if combined then some groups else none
+
 private def comparisonSequence (e : Expr) : LatexPrinterM (Option (Array SequencePresentation)) := do
   let some args := cargs? e ``And | return none
   unless args.size == 2 do return none
+  if let some fans ← fanSequence e then return some fans
   let terms := conjunctionTerms e
   let mut groups : Array (Array Expr) := #[]
   let mut current : Array Expr := #[]
@@ -1341,8 +1473,8 @@ private def comparisonSequence (e : Expr) : LatexPrinterM (Option (Array Sequenc
 
 -- Standard logical layout; the document engine receives roles, not constant names.
 print_layout And as "sequence" label "The following hold"
-print_layout Or as "alternatives" label "At least one of the following"
-print_layout Iff as "equivalence" label "Equivalent conditions"
+print_layout Or as "alternatives" label "At least one of the following holds"
+print_layout Iff as "equivalence" label "The following are equivalent conditions"
 print_layout Exists as "binder" label "There exist"
 
 @[latex_pp_app any] def contextApp : LatexAppPrinter := fun f raw ks => do
@@ -1442,6 +1574,7 @@ private def bindingSuffix (t : Expr) : LatexPrinterM Tex := do
   return "\\in " ++ (← textOf t)
 
 def printBinding (x : Expr) : LatexPrinterM Tex := do
+  if let some (_, compact, _) ← naturalFamilyData x then return compact
   let t ← inferType x
   return (← bindingPrefix t) ++ (← textOf x) ++ (← bindingSuffix t)
 
@@ -1666,6 +1799,10 @@ def groupedBindings (xs : Array Expr) : LatexPrinterM Tex := do
   let mut i := 0
   while i < xs.size do
     let first := xs[i]!
+    if let some (_, compact, _) ← naturalFamilyData first then
+      result := result.push compact
+      i := i + 1
+      continue
     let ty ← inferType first
     let mut names := #[← textOf first]
     let mut j := i + 1
@@ -1673,14 +1810,21 @@ def groupedBindings (xs : Array Expr) : LatexPrinterM Tex := do
       unless (← inferType xs[j]!) == ty do break
       names := names.push (← textOf xs[j]!)
       j := j + 1
-    result := result.push ((← bindingPrefix ty) ++ Tex.intercalate "," names ++
+    result := result.push ((← bindingPrefix ty) ++ Tex.intercalate ",\\;" names ++
       (← bindingSuffix ty))
     i := j
-  return Tex.intercalate ";\\;" result
+  return LeanPrint.joinBindingList result
 
 /-- Only genuine order relations can be chained; operands are compared as Lean
 expressions, never as printed strings. Each original hypothesis stays exported. -/
 def restrictionText (ps : Array Expr) : LatexPrinterM Tex := do
+  if ps.size > 1 then
+    let mut conjunction := ps.back!
+    for p in ps.pop.reverse do conjunction ← mkAppM ``And #[p, conjunction]
+    if let some groups ← fanSequence conjunction then
+      let items ← groups.mapM fun item => do
+        if item.sources.size == 1 then textOf item.sources[0]! else pure item.printed.render.1
+      return LeanPrint.joinBindingList items
   let mut rendered : Array Tex := #[]
   let mut i := 0
   while i < ps.size do
@@ -1704,7 +1848,7 @@ def restrictionText (ps : Array Expr) : LatexPrinterM Tex := do
           upper := upper.push (← textOf bb[3]!)
           j := j + 1
         if upper.size > 1 then
-          chain := Tex.intercalate "," upper ++
+          chain := LeanPrint.joinBindingList upper ++
             (if aa[0]!.getAppFn.isConstOf ``Set then
               (if name == ``LE.le then " \\supseteq " else " \\supsetneq ")
             else if name == ``LE.le then " \\geq " else " > ") ++ (← textOf aa[2]!)
@@ -1713,7 +1857,7 @@ def restrictionText (ps : Array Expr) : LatexPrinterM Tex := do
     else
       rendered := rendered.push (← textOf p)
       i := i + 1
-  return Tex.intercalate ",\\;" rendered
+  return LeanPrint.joinBindingList rendered
 
 /-- Align complete telescopes before combining their leaf inequalities. Binder
 names may differ; domains, binder kinds, and relation instances must agree. -/
@@ -1795,12 +1939,77 @@ private def isBinderRestriction (p : Expr) (xs : Array Expr) : Bool :=
       ``MeasureTheory.IsProbabilityMeasure, ``MeasureTheory.IsFiniteMeasure].contains n || (nonnegativeFunction? p).isSome) &&
     xs.any (fun x => p.containsFVar x.fvarId!)
 
+/-- Group repeated membership/property introductions by typed identity.
+Every consumed assumption remains in the export's source binding inventory. -/
+private def sharedPropertyGroup (bound : Array (Expr × Bool)) (start : Nat) :
+    LatexPrinterM (Option BinderGroupPresentation) := do
+  let mut cursor := start
+  let mut objects : Array Expr := #[]
+  while cursor < bound.size do
+    let x := bound[cursor]!.1
+    if ← isProp (← inferType x) then break
+    if (← x.fvarId!.getDecl).binderInfo.isInstImplicit then break
+    objects := objects.push x
+    cursor := cursor + 1
+  if objects.isEmpty then return none
+  let mut container? : Option Expr := none
+  let mut predicate? : Option Expr := none
+  let mut names : Array Tex := #[]
+  let mut objectIndex := 0
+  while objectIndex < objects.size do
+    let x := objects[objectIndex]!
+    if cursor + 1 >= bound.size then return none
+    let (membership, membershipUsed) := bound[cursor]!
+    let (property, propertyUsed) := bound[cursor + 1]!
+    if membershipUsed || propertyUsed then return none
+    let some args := cargs? (← inferType membership) ``Membership.mem | return none
+    unless args.size == 5 && args[4]! == x do return none
+    unless (← inferType args[3]!).getAppFn.isConstOf ``Set do return none
+    unless ← LeanTeX.dictionaryMatchesNotationContext args[2]! do return none
+    let container := args[3]!
+    let propertyType ← instantiateMVars (← inferType property)
+    unless ← isProp propertyType do return none
+    -- Do not hide a set-dependent property or a reference to another object.
+    if (propertyType.find? (· == container)).isSome then return none
+    let predicate ← mkLambdaFVars #[x] propertyType
+    if let some previous := container? then
+      unless previous == container do return none
+    else container? := some container
+    if let some previous := predicate? then
+      unless ← (withoutModifyingState (isDefEq previous predicate) : MetaM Bool) do return none
+    else predicate? := some predicate
+    names := names.push (← textOf x)
+    cursor := cursor + 2
+    objectIndex := objectIndex + 1
+    -- Also accept the common telescope x,hx,hPx,y,hy,hPy.
+    if objectIndex == objects.size && cursor < bound.size then
+      let y := bound[cursor]!.1
+      unless ← isProp (← inferType y) do
+        unless (← inferType y) == (← inferType objects[0]!) do break
+        objects := objects.push y
+        cursor := cursor + 1
+  if objects.size < 2 then return none
+  let some container := container? | return none
+  let some predicate := predicate? | return none
+  let predicate := match predicate with
+    | .lam _ _ (.app f (.bvar 0)) _ => if !f.hasLooseBVars then f else predicate
+    | _ => predicate
+  return some {
+    start := start
+    count := cursor - start
+    tex := Tex.intercalate ",\\;" names ++ "\\in " ++ (← textOf container) ++
+      "\\text{, each satisfying }" ++ (← textOf predicate) }
+
 /-- Read a whole variable block and its adjacent, proof-independent restrictions.
 Do not cross a let, an existential, or a proof used by subsequent terms. -/
 def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGroupPresentation) := do
   let mut groups := #[]
   let mut i := 0
   while i < bound.size do
+    if let some group ← sharedPropertyGroup bound i then
+      groups := groups.push group
+      i := i + group.count
+      continue
     if ← isProp (← inferType bound[i]!.1) then
       let mut propositions := #[]
       for (x, dependent) in bound[i:] do
@@ -1817,6 +2026,7 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
     let mut xs := #[]
     while i < bound.size do
       if ← isProp (← inferType bound[i]!.1) then break
+      if i > start && (← sharedPropertyGroup bound i).isSome then break
       xs := xs.push bound[i]!.1
       i := i + 1
     let mut ps := #[]
@@ -1846,7 +2056,7 @@ def boundedGroups (bound : Array (Expr × Bool)) : LatexPrinterM (Array BinderGr
           unless consumed.contains j do remaining := remaining.push ps[j]!
         let suffix ← if remaining.isEmpty then pure ("" : Tex)
           else pure ("\\text{ with }" ++ (← restrictionText remaining))
-        groups := groups.push {start, count := i - start, tex := Tex.intercalate ";\\;" scalarBindings ++ suffix}
+        groups := groups.push {start, count := i - start, tex := LeanPrint.joinBindingList scalarBindings ++ suffix}
         continue
       let mut binderText ← groupedBindings xs
       let mut membershipDomain := false
@@ -1967,4 +2177,43 @@ latex_pp_rules (kind := proj)
     if let some entries := cargs? value.consumeMData ``Prod.mk then
       if entries.size == 4 then return ← latexPP entries[i + 2]!
     return atomTex tex!"\\pi_{i + 1}({← textOf value})"
+end MathPresentation
+
+namespace MathPresentation
+/-- The collaborator's explicit convention identifies an option with its value
+in prose, while the exported Lean equality retains its Option type. -/
+private def optionEquality (a b : Expr) : LatexPrinterM (Option Tex) := do
+  if let some #[_, value] := cargs? b ``Option.some then
+    return some ((← textOf a) ++ "\\text{ is well defined and }" ++ (← textOf a) ++ " = " ++ (← textOf value))
+  if b.getAppFn.isConstOf ``Option.none then
+    return some ((← textOf a) ++ "\\text{ is ill-defined}")
+  return none
+
+latex_pp_app_rules (const := Eq)
+  | _, #[type, a, b] => do
+    if let some #[_] := cargs? type ``Option then
+      if let some shown ← optionEquality a b then return rowTex shown
+      if let some shown ← optionEquality b a then return rowTex shown
+    if (type.isProp && b.isConstOf ``False) || (type.isConstOf ``Bool && b.isConstOf ``Bool.false) then
+      return rowTex ((← textOf a) ++ "\\text{ fails}")
+    if (type.isProp && a.isConstOf ``False) || (type.isConstOf ``Bool && a.isConstOf ``Bool.false) then
+      return rowTex ((← textOf b) ++ "\\text{ fails}")
+    failure
+
+latex_pp_app_rules (const := Ne)
+  | _, #[type, a, b] => do
+    if (type.isProp && b.isConstOf ``False) || (type.isConstOf ``Bool && b.isConstOf ``Bool.false) then
+      return rowTex ((← textOf a) ++ "\\text{ holds}")
+    if (type.isProp && a.isConstOf ``False) || (type.isConstOf ``Bool && a.isConstOf ``Bool.false) then
+      return rowTex ((← textOf b) ++ "\\text{ holds}")
+    failure
+end MathPresentation
+
+namespace MathPresentation
+latex_pp_app_rules (const := Option)
+  | _, #[type] => return applied (atom "\\operatorname{Option}") (← latexPP type)
+latex_pp_app_rules (const := Option.some)
+  | _, #[_, value] => return applied (atom "\\operatorname{some}") (← latexPP value)
+latex_pp_app_rules (const := Option.none)
+  | _, #[_] => return atom "\\operatorname{none}"
 end MathPresentation

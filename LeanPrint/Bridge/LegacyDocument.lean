@@ -272,6 +272,8 @@ def decorate (d : Json) : Json := Id.run do
     if field value "presentation" != Json.null then
       value := value.setObjVal! "presentation" (attach (field value "presentation"))
     d := d.setObjVal! "definition" (value.setObjVal! "body" (attach (field value "body")))
+  if kind d == "inductive" then
+    d := d.setObjVal! "constructors" (toJson ((array (field d "constructors")).map attachField))
   if kind d == "structure" then
     d := d.setObjVal! "fields" (toJson ((array (field d "fields")).map attachField))
     if field d "fieldPresentation" != Json.null then

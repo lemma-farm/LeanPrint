@@ -21,6 +21,12 @@ structure StatementFragment where
   block : TeX
   paragraph : Option TeX := none
   continuedParagraph : Option TeX := none
+  /-- Block content whose first logical caption can follow host prose. -/
+  continuedBlock : Option TeX := none
+  letIntroductions : Option TeX := none
+  afterLetBlock : Option TeX := none
+  afterLetParagraph : Option TeX := none
+  afterLetContinued : Option TeX := none
 
 structure Result where
   body : TeX
@@ -200,7 +206,10 @@ private def joinedBindings (glyphs : Json) (bindings : Array PlannedBinding)
     (path : String) : RenderM TeX := do
   let mut values : Array TeX := #[]
   for i in [:bindings.size] do
-    if i > 0 then values := values.push (.raw ";\\quad ")
+    if i > 0 then
+      values := values.push (if i + 1 == bindings.size then
+        seq #[.raw (if bindings.size > 2 then ", " else " "), logicalLabel glyphs "and", .raw " "]
+        else .raw ", ")
     values := values.push (← formulaInline glyphs bindings[i]!.formula s!"{path}/binding/{i}")
   return seq values
 
@@ -213,6 +222,12 @@ private structure ScopePieces where
   remainder : TeX
   leadingRemainder : TeX
 
+private structure LetPieces where
+  introduction : TeX
+  body : TeX
+  inlineBody : Option TeX := none
+  continuedBody : Option TeX := none
+
 private structure RenderedLogical where
   block : TeX
   oneLine : Option TeX := none
@@ -223,6 +238,7 @@ private structure RenderedLogical where
   leading : TeX := .empty
   /-- The same logical content after a host connective or an enclosing scope. -/
   continued : Option TeX := none
+  letPieces : Option LetPieces := none
 
 private def measured (candidate fitted expanded : TeX) (wrap : Bool := false) : TeX :=
   cmd (if wrap then "PrintWrapped" else "PrintMeasured") #[candidate, fitted, expanded]
@@ -235,11 +251,97 @@ formula stays on that line; TeX then sizes the line from its actual box. -/
 private def measuredItem (candidate fitted expanded : TeX) : TeX :=
   cmd "PrintMeasuredItem" #[candidate, fitted, expanded]
 
+/-- Only generated English lead phrases change case; symbols and identifiers
+remain literal, including operator names beginning with capital letters. -/
+private def lowerEnglishHead (text : String) : String := Id.run do
+  for (upper,lower) in [("For every","for every"),("For almost every","for almost every"),
+      ("There exists","there exists"),("There exist","there exist"),
+      ("At least one","at least one"),("The following","the following"),("If ","if ")] do
+    if text.startsWith upper then return lower ++ (text.drop upper.length).toString
+    let mathUpper := "\\text{" ++ upper
+    if text.startsWith mathUpper then return "\\text{" ++ lower ++ (text.drop mathUpper.length).toString
+  return text
+
+private partial def continuedEnglish (tex : TeX) : TeX :=
+  match tex with
+  | .raw text => .raw (lowerEnglishHead text)
+  | .command "PrintLogicLabel" opts args =>
+    .command "PrintLogicLabel" opts (args.map fun t => .raw (if t.asString == "If" then "if" else lowerEnglishHead t.asString))
+  | .seq children => Id.run do
+    let mut result := children
+    for i in [:children.size] do
+      let value := children[i]!
+      let changed := continuedEnglish value
+      result := result.set! i changed
+      let literal := value.asString
+      if !(literal.isEmpty || literal == "\\(" || literal == "\\displaystyle ") then break
+    return .seq result
+  | other => other
+
 private def continuedScopeLabel : String → String
   | "For every" => "for every"
   | "There exists" => "there exists"
   | "There exist" => "there exist"
+  | "If" => "if"
   | label => label
+
+/-- Rewrite only the root logical caption in the native TeX tree. No formula
+text, reference, or nested quantifier is rewritten. -/
+private partial def continuedGroupOpening : TeX → Option TeX
+  | .command "PrintLogicLabel" opts args => do
+    guard (args.size == 1)
+    let label := args[0]!.asString
+    let lower := continuedScopeLabel (lowerEnglishHead label)
+    guard (lower != label)
+    return .command "PrintLogicLabel" opts #[.raw lower]
+  | .command "PrintLogicRow" opts args => do
+    guard (args.size == 2)
+    let label := args[0]!.asString
+    let lower := continuedScopeLabel (lowerEnglishHead label)
+    guard (lower != label)
+    return seq #[.raw "\\PrintContinuedPending ", cmd "PrintLogicLabel" #[.raw lower],
+      .raw (if label == "If" || label == "For every" || label == "There exists" || label == "There exist" then " " else ": "), args[1]!]
+  | .command name opts args => do
+    guard (["PrintWrapped", "PrintMeasured", "PrintMeasuredItem"].contains name)
+    let mut changed := false
+    let mut updated := #[]
+    for arg in args do
+      match continuedGroupOpening arg with
+      | some value => changed := true; updated := updated.push value
+      | none => updated := updated.push arg
+    guard changed
+    return .command name opts updated
+  | .seq children => Id.run do
+    for i in [:children.size] do
+      if let some changed := continuedGroupOpening children[i]! then
+        return some (.seq (children.set! i changed))
+    return none
+  | _ => none
+
+/-- Attach clause punctuation to the final visible row, including every measured
+alternative. A fitted row already contains its candidate's punctuation. -/
+private partial def clauseComma (tex : TeX) : TeX :=
+  match tex with
+  | .seq children => Id.run do
+    for i in (List.range children.size).reverse do
+      if !(children[i]!.asString.trimAscii.toString.isEmpty) then
+        return .seq (children.set! i (clauseComma children[i]!))
+    return .raw ","
+  | .environment name opts args children =>
+    let body := clauseComma (.seq children)
+    match body with
+    | .seq values => .environment name opts args values
+    | other => .environment name opts args #[other]
+  | .command name opts args =>
+    if ["PrintWrapped", "PrintMeasured", "PrintMeasuredItem"].contains name && args.size == 3 then
+      .command name opts <| (args.set! 0 (seq #[args[0]!, .raw ","]))
+        |>.set! 2 (clauseComma args[2]!)
+    else if name == "PrintLogicRow" && args.size == 2 then
+      .command name opts (args.set! 1 (clauseComma args[1]!))
+    else if name == "PrintDisplay" && args.size == 1 then
+      .command name opts (args.set! 0 (seq #[args[0]!, .raw ","]))
+    else seq #[tex, .raw ","]
+  | other => seq #[other, .raw ","]
 
 private def inlineScopeHead (glyphs : Json) (label : String)
     (bindings : TeX) (continuation : String) (conditionList : Bool := false)
@@ -261,17 +363,28 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     let block := if f.equation.isSome then rendered else logicalRow glyphs "" rendered
     let item := line <| measuredItem itemFormula
       (logicalRow glyphs "" (.raw "\\usebox{\\PrintInlineBox}")) block
-    return ⟨block, some inline, some item, none, block, none⟩
+    return ⟨block, some inline, some item, none, block, some (continuedEnglish inline), none⟩
   | .letBindings label bindings body =>
     record <| obj [("kind", toJson "let"), ("path", toJson path),
       ("label", toJson label), ("binderIds", toJson (bindings.map (·.id)))]
     let shown ← joinedBindings glyphs bindings path
     let renderedBody ← logical options glyphs body (path ++ "/body")
     let head := logicalRow glyphs label shown
+    let pieces : LetPieces := match renderedBody.letPieces with
+      | some inner => {inner with introduction := seq #[head,inner.introduction]}
+      | none => {
+          introduction := head
+          body := renderedBody.block
+          inlineBody := renderedBody.oneLine
+          continuedBody := (renderedBody.continued.orElse fun _ => renderedBody.oneLine)}
     return {
       block := seq #[head, renderedBody.block]
-      leading := seq #[head, renderedBody.leading]}
+      leading := seq #[head, renderedBody.leading]
+      letPieces := some pieces}
   | .scope label assumptions bindings continuation body compactBody joinNextScope =>
+    if assumptions && label == "If" then
+      return ← logical options glyphs (.assumption label bindings
+        (bindings.map fun b => .formula b.formula) continuation body) path
     record <| obj [("kind", toJson "scope"), ("path", toJson path),
       ("label", toJson label), ("continuation", toJson continuation),
       ("binderIds", toJson (bindings.map (·.id)))]
@@ -328,7 +441,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
         let fittedLead := seq #[logicalRow glyphs "" (inlineBox options),
           child.leadingRemainder]
         return ⟨measured candidate fitted expanded options.wrapRows, none, none, some pieces,
-          measured candidate fittedLead leading options.wrapRows, none⟩
+          measured candidate fittedLead leading options.wrapRows, none, none⟩
     return {block := framed, scope := some pieces, leading}
   | .assumption label bindings premises continuation body =>
     if premises.size != bindings.size then
@@ -349,28 +462,46 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       rendered := rendered.push (if premises.size > 1 then item.item.getD item.block else item.block)
     let renderedPremises := if premises.size > 1 then
       TeX.environment "PrintConditions" #[] #[] rendered else seq rendered
-    let ending := if continuation.isEmpty then TeX.empty else
-      logicalRow glyphs continuation .empty
+    let continuation := if continuation.isEmpty then "then" else lowerEnglishHead continuation
+    let ending := seq #[logicalLabel glyphs continuation, .raw " "]
     let renderedBody ← logical options glyphs body (path ++ "/body")
     let firstPremise := premiseLead.getD (seq #[ending, renderedBody.leading])
     let firstPremise := if premises.size > 1 then
         TeX.environment "PrintConditions" #[] #[] #[.raw "\\item ", firstPremise]
       else firstPremise
     let leading := seq #[logicalRow glyphs label .empty, firstPremise]
-    let expanded := seq #[line <| cmd "PrintScopeNeedspace" #[leading], logicalRow glyphs label .empty,
+    let continuedPremises := (continuedGroupOpening renderedPremises).getD
+      (continuedEnglish renderedPremises)
+    let expandedHead := seq #[logicalRow glyphs label .empty, clauseComma continuedPremises]
+    let assumptionHead := match premiseInline with
+      | some premise =>
+        let candidate := seq #[logicalLabel glyphs label, .raw " ", continuedEnglish premise, .raw ","]
+        measured candidate (logicalRow glyphs "" (inlineBox options)) expandedHead options.wrapRows
+      | none => expandedHead
+    let following (block : TeX) (inline : Option TeX) : TeX :=
+      let expanded := seq #[ending, (continuedGroupOpening block).getD (continuedEnglish block)]
+      match inline with
+      | none => expanded
+      | some body => measured (seq #[ending, body])
+          (logicalRow glyphs "" (inlineBox options)) expanded options.wrapRows
+    let expanded := seq #[line <| cmd "PrintScopeNeedspace" #[leading], assumptionHead,
       .raw "\\PrintScopeKeepNext\n",
       .environment "PrintScope" #[] #[]
-        #[renderedPremises, ending, renderedBody.block]]
+        #[match renderedBody.letPieces with
+          | some pieces => seq #[pieces.introduction, following pieces.body pieces.continuedBody]
+          | none => following renderedBody.block renderedBody.continued]]
     if options.compactRows && premises.size == 1 then
       if let (some premise, some conclusion) := (premiseInline, renderedBody.oneLine) then
-        let candidate := seq #[logicalLabel glyphs label, .raw "\\enspace ", premise,
+        let candidate := seq #[logicalLabel glyphs label, .raw "\\enspace ", continuedEnglish premise,
           .raw ",\\enspace ",
           if continuation.isEmpty then .empty else
             seq #[logicalLabel glyphs continuation, .raw "\\enspace "],
-          conclusion]
+          renderedBody.continued.getD (continuedEnglish conclusion)]
         let fitted := logicalRow glyphs "" (inlineBox options)
         return {
           block := measured candidate fitted expanded options.wrapRows,
+          oneLine := some candidate,
+          continued := some (continuedEnglish candidate),
           leading := measured candidate fitted leading options.wrapRows}
     return {block := expanded, leading}
   | .group role label children =>
@@ -398,7 +529,7 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
     -- boilerplate heading; authored labels and scoped alternatives keep the list.
     let paragraphRole := match role with
       | .sequence => label.isEmpty || label == "The following hold"
-      | .equivalence => children.size == 2 && (label.isEmpty || label == "Equivalent conditions")
+      | .equivalence => children.size == 2 && (label.isEmpty || label == "Equivalent conditions" || label == "The following are equivalent conditions")
       | .alternatives => false
     if options.compactRows && options.wrapRows && paragraphRole &&
         children.all (fun child => match child with | .formula _ => true | _ => false) &&
@@ -407,15 +538,15 @@ private partial def logical (options : Options) (glyphs : Json) (node : PlannedL
       for i in [:inlineChildren.size] do
         if i > 0 then
           parts := parts.push <| .raw <| if role == .equivalence then " if and only if "
-            else if i + 1 == inlineChildren.size then " and " else ", "
-        parts := parts.push inlineChildren[i]!
+            else if i + 1 == inlineChildren.size then (if inlineChildren.size > 2 then ", and " else " and ") else ", "
+        parts := parts.push (if i == 0 then inlineChildren[i]! else continuedEnglish inlineChildren[i]!)
       let candidate := seq parts
       let fitted := logicalRow glyphs "" (inlineBox options)
       return {
         block := measured candidate fitted expanded true,
         oneLine := some candidate,
         leading := measured candidate fitted leading true,
-        continued := some candidate}
+        continued := some (continuedEnglish candidate)}
     return {block := expanded, leading}
 
 private def contextRows (glyphs : Json) (rows : Array ContextRow)
@@ -539,11 +670,22 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     let paragraph := rendered.oneLine.map fun candidate =>
       measured candidate (inlineBox {options with wrapRows := true}) statement true
     let continued := rendered.continued.orElse fun _ => rendered.oneLine
+    let continuedBlock := match value.displayBody with
+      | .group .. | .assumption .. => continuedGroupOpening rendered.block
+      | .scope label assumptions _ continuation .. =>
+          if assumptions && label == "If" then continuedGroupOpening rendered.block
+          else rendered.scope.map fun pieces =>
+            seq #[pieces.inlineHead, .raw (if continuation.isEmpty then ", " else " "), pieces.remainder]
+      | _ => none
     let continuedParagraph := continued.map fun candidate =>
-      measured candidate (inlineBox {options with wrapRows := true}) statement true
+      measured candidate (inlineBox {options with wrapRows := true}) (continuedBlock.getD statement) true
     modify fun state => {state with
       statements := state.statements.push
-        {occurrenceKey := key, block := statement, paragraph, continuedParagraph}}
+        {occurrenceKey := key, block := statement, paragraph, continuedParagraph, continuedBlock,
+         letIntroductions := rendered.letPieces.map (·.introduction),
+         afterLetBlock := rendered.letPieces.map (·.body),
+         afterLetParagraph := rendered.letPieces.bind (·.inlineBody),
+         afterLetContinued := rendered.letPieces.bind (·.continuedBody)}}
     output := output.push <| if value.introduction.label.isEmpty then statement else
       line <| cmd "PrintWithMarginLabel"
         #[escapedText glyphs value.introduction.label, statement]
@@ -554,6 +696,16 @@ private def declaration (options : Options) (glyphs : Json) (value : PlannedDecl
     output := output.push <| if label.isEmpty then rendered.block else
       line <| cmd "PrintWithMarginLabel"
         #[escapedText glyphs label, rendered.block]
+  | .«inductive» =>
+    let mut constructors := #[]
+    for i in [:value.fields.size] do
+      let constructor := value.fields[i]!
+      let body ← logical options glyphs constructor.body s!"{path}/constructor/{i}/body"
+      -- Begin the item's visible paragraph before any block or measurement box.
+      constructors := constructors.push <| seq #[.raw "\\item ",
+        cmd "textsf" #[Prose.identifier constructor.presentation.caption], .raw "\\quad ",
+        body.oneLine.getD body.block, .raw "\\par\n"]
+    output := output.push <| .environment "enumerate" #[] #[] constructors
   | .structure =>
     if !value.introduction.label.isEmpty then
       output := output.push (row glyphs value.introduction.label .empty)
@@ -733,6 +885,7 @@ def defaultStyle : String := r###"\definecolor{ink}{HTML}{34343A}
 \newcommand{\PrintKeepNext}{\nobreak\@nobreaktrue}
 \newcommand{\PrintGutter}[1]{\llap{\parbox[b]{25mm}{\raggedleft\sffamily\footnotesize\color{muted}\strut #1}\hspace{5mm}}}
 \newcommand{\PrintInlineRowLabel}[1]{\if\relax\detokenize{#1}\relax\else{\sffamily\footnotesize\color{muted}#1}\enspace\fi}
+\newcommand{\PrintContinuedPending}{\ifx\PrintPendingMargin\empty\else\PrintPendingMargin\let\PrintPendingMargin\empty\fi}
 \newcommand{\PrintLogicLabel}[1]{{\normalfont\normalsize #1}}
 \newcommand{\PrintBodyLabel}[2]{\if\relax\detokenize{#2}\relax\else
   \ifnum#1=0 \PrintInlineRowLabel{#2}\else\PrintLogicLabel{#2}\enspace\fi\fi}

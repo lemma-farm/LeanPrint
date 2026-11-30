@@ -229,7 +229,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
       case 'let': {
         trace.push({kind: 'let', path, label: node.label, binderIds: node.bindings.map((b: any) => b.id)});
         const bindings = node.bindings.map((b: any, i: number) => math(b.formula, false, `${path}/binding/${i}`));
-        return `<p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}</p>${logical(node.body, `${path}/body`)}`;
+        return `<p class="logic-binders"><span class="logic-word">${escapeHtml(node.label)}</span> ${bindings.map((b: string, i: number) => (i === 0 ? '' : i === bindings.length - 1 ? '<span class="math-separator"> and </span>' : '<span class="math-separator">, </span>') + b).join('')}</p>${logical(node.body, `${path}/body`)}`;
       }
       case 'assumption': {
         trace.push({kind: 'assumption', path, label: node.label,
@@ -252,7 +252,7 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
         const separator = conditionList ? '<span class="scope-separator">:</span>' : node.continuation ? '' : node.joinNextScope
           ? '<span class="scope-separator">;</span>' : node.compactBody
           ? '<span class="scope-separator">,</span>' : '';
-        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(continued ? continuedScopeLabel(node.label) : node.label)}</span> ${bindings.join('<span class="math-separator">; </span>')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`, false, node.joinNextScope)}</div></section>`;
+        return `<section class="logic-scope${node.compactBody ? ' compact-body' : ''}${node.joinNextScope ? ' joined-scope' : ''}"><p class="logic-binders"><span class="logic-word">${escapeHtml(continued ? continuedScopeLabel(node.label) : node.label)}</span> ${bindings.map((b: string, i: number) => (i === 0 ? '' : i === bindings.length - 1 ? '<span class="math-separator"> and </span>' : '<span class="math-separator">, </span>') + b).join('')}${continuation}${separator}</p><div class="logic-body">${logical(node.body, `${path}/body`, false, node.joinNextScope)}</div></section>`;
       }
       case 'group': {
         if (!['sequence', 'alternatives', 'equivalence'].includes(node.role) || !Array.isArray(node.children) || !node.children.length)
@@ -305,6 +305,9 @@ export function renderCheckedPlan(checked: CheckedPlan, options: RenderOptions):
     } else if (d.kind === 'definition') {
       body = context(d.contextRows, `${path}/context`) + introduction;
       body += logical(d.displayBody, `${path}/displayBody`);
+    } else if (d.kind === 'inductive') {
+      body = context(d.contextRows, `${path}/context`) + introduction;
+      body += `<ol>${d.fields.map((f: any, i: number) => `<li>${field(f, `${path}/constructor/${i}`)}</li>`).join('')}</ol>`;
     } else if (d.kind === 'structure') {
       body = context(d.contextRows, `${path}/context`) + introduction;
       for (const [i, parent] of d.parents.entries()) {

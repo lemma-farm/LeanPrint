@@ -330,10 +330,19 @@ def planDeclaration (decl : Declaration) (policy : Policy := {})
         match decl.definition with
         | some definition => decl.signature.map (fun _ => definition.lhs)
         | none => decl.signature
-      lead := none
+      lead := if decl.kind == .«inductive» then
+        match decl.body with
+        | .formula f => some { f with
+            tex := "\\text{Define }" ++ f.tex ++ (if decl.inductiveRecursive then
+              "\\text{ inductively as follows:}" else "\\text{ by cases as follows:}")
+            fragments := #[.text "\\text{Define }"] ++ f.fragments ++ #[.text (if decl.inductiveRecursive then
+              "\\text{ inductively as follows:}" else "\\text{ by cases as follows:}")] }
+        | _ => none
+        else none
       label := if decl.signature.isSome && decl.relationship.isNone && presentation.isNone &&
           decl.definition.any (·.isProp) then "means:" else "" }
-    fieldsLabel := if fields.isEmpty then "" else if decl.parents.isEmpty then "Contains the fields"
+    fieldsLabel := if fields.isEmpty then "" else if decl.kind == .«inductive» then "Constructors"
+      else if decl.parents.isEmpty then "Contains the fields"
       else "New fields"
     fields := fields.map (planField · policy)
     parents := decl.parents.map fun p => {
@@ -349,7 +358,8 @@ private def fieldJson (field : PlannedField) (version : Nat) : Json := Json.mkOb
   if version >= 3 then [("presentation", Lean.toJson field.presentation)] else [])
 
 def DeclarationKind.wireName : DeclarationKind → String
-  | .theorem => "theorem" | .definition => "definition" | .structure => "structure" | .literal => "literal"
+  | .theorem => "theorem" | .definition => "definition" | .structure => "structure"
+  | .«inductive» => "inductive" | .literal => "literal"
 
 /-- Keys follow declaration identity and structural path, not displayed text.
 They are stable for an unchanged plan, not promised stable across arbitrary edits. -/
@@ -376,6 +386,10 @@ private def sourceMetadata (decl : Declaration) : Json :=
 
 private def originalJson (d : Declaration) (version : Nat) : Json :=
   let json := Lean.toJson d
+  let json := if d.kind == .«inductive» then json else
+    match json with
+    | .obj fields => Json.mkObj (fields.toList.filter (·.1 != "inductiveRecursive"))
+    | other => other
   let json := if version >= 6 then json else
     json.setObjVal! "parents" (Json.arr (d.parents.map fun parent =>
       match Lean.toJson parent with
@@ -571,7 +585,7 @@ private def declarationFallback (decl : PlannedDeclaration) : Bool :=
   let common := introduction || decl.context.any (fun b => formulaFallback b.formula)
   match decl.original.kind with
   | .theorem | .definition => common || logicalFallback decl.displayBody
-  | .structure => common || decl.fields.any (fun f => logicalFallback f.body) ||
+  | .structure | .«inductive» => common || decl.fields.any (fun f => logicalFallback f.body) ||
       decl.parents.any (fun p => formulaFallback p.original.type || p.original.components.any formulaFallback ||
         p.original.receiver.any formulaFallback ||
         p.fields.any (fun f => logicalFallback f.body))
@@ -733,7 +747,7 @@ private def validateDeclarationPresentation (decl : PlannedDeclaration) : Except
   match decl.original.kind with
   | .theorem | .definition =>
     validateLogicalPresentation decl.displayBody
-  | .structure =>
+  | .structure | .«inductive» =>
     for field in decl.fields do validateLogicalPresentation field.body
     for parent in decl.parents do
       validateFormulaPresentation parent.original.type

@@ -37,7 +37,7 @@ export interface PlannedField {
 }
 export interface PlannedDeclaration {
   id: string; occurrenceKey: string; selectionKey: string; nodeKey: string;
-  kind: 'theorem' | 'definition' | 'structure' | 'literal'; title: string;
+  kind: 'theorem' | 'definition' | 'structure' | 'inductive' | 'literal'; title: string;
   context: PlannedBinding[]; contextRows: {label: string; bindings: PlannedBinding[]}[];
   body?: PlannedLogical; displayBody: PlannedLogical;
   introduction?: DeclarationIntroduction;
@@ -163,22 +163,22 @@ const parent = struct({name: string, type: formula, components: nullable(formula
 const definition = struct({lhs: formula, body: logical, presentation: nullable(logical), isProp: bool, resultType: nullable(formula)});
 const owner = struct({moduleName: string, declaration: nullable(string), file: nullable(string)});
 const absence = sum({unknown: struct({reason: string}), unavailable: struct({reason: string})});
-const declarationKind = choice('theorem', 'definition', 'structure', 'literal');
+const declarationKind = choice('theorem', 'definition', 'structure', 'inductive', 'literal');
 const originalFields = {id: string, selectionKey: string, nodeKey: string, title: string, kind: declarationKind,
   sourceKind: string, section: string, doc: string, leanType: string, hasSorry: bool, newPage: bool, htmlMacros: json,
   context: array(binding), body: logical, signature: nullable(formula), definition: nullable(definition),
   parents: array(parent), fields: array(field), fieldPresentation: array(field), source: nullable(source),
   owner: nullable(owner), sourceAbsence: absence, writtenAs: nullable(formula), evidence: json};
-const original = struct(originalFields);
+const original = withOptional(originalFields, {inductiveRecursive: bool});
 const relationship = struct({family: choice('Coe', 'CoeOut'), owner: string, parent: string, projection: string,
   sourceType: formula, targetType: formula, map: formula});
-const v4Original = struct({...originalFields, relationship: nullable(relationship)});
+const v4Original = withOptional({...originalFields, relationship: nullable(relationship)}, {inductiveRecursive: bool});
 const v6Field = struct({id: string, binderId: nullable(string), name: string, doc: string, isProp: bool,
   binding: formula, type: v6Logical, parent: bool, sources: array(string)});
 const v6Parent = withOptional({name: string, type: formula, components: nullable(formula), fields: array(v6Field)}, {receiver: formula});
 const v6Definition = struct({lhs: formula, body: v6Logical, presentation: nullable(v6Logical), isProp: bool, resultType: nullable(formula)});
-const v6Original = struct({...originalFields, body: v6Logical, definition: nullable(v6Definition),
-  fields: array(v6Field), fieldPresentation: array(v6Field), parents: array(v6Parent), relationship: nullable(relationship)});
+const v6Original = withOptional({...originalFields, body: v6Logical, definition: nullable(v6Definition),
+  fields: array(v6Field), fieldPresentation: array(v6Field), parents: array(v6Parent), relationship: nullable(relationship)}, {inductiveRecursive: bool});
 const plannedBinding = struct({id: string, tex: string, formula, typeTex: string, isProp: bool, role: string, originalBinding: binding}, true);
 const plannedLogical: Check = tagged('kind', {
   formula: struct({kind: choice('formula'), expr: formula}, true),
@@ -405,7 +405,7 @@ function checkDeclaration(d: Value, p: string, version: number): void {
     }
     if (parent.components) checkFormula(parent.components, fields, `${p}/parents/components`, d.kind === 'structure');
   }
-  for (const f of d.fields) {checkFieldMetadata(f); checkLogical(f.body, fields, `${p}/fields/body`, true, d.kind === 'structure');}
+  for (const f of d.fields) {checkFieldMetadata(f); checkLogical(f.body, fields, `${p}/fields/body`, true, ['structure', 'inductive'].includes(d.kind));}
 }
 function formulaFallback(f: Value): boolean {
   const fragmentFallback = (x: Value): boolean => x.kind === 'fallback' || (x.children?.some(fragmentFallback) ?? false);
@@ -425,7 +425,7 @@ function declarationFallback(d: Value, version: number): boolean {
     // Preserve the exact acceptance/accounting semantics of historical packets.
     const common = (d.signature && formulaFallback(d.signature)) || d.context.some((b: Value) => formulaFallback(b.formula));
     if (d.kind === 'literal') return !!((d.signature && formulaFallback(d.signature)) || (d.writtenAs && formulaFallback(d.writtenAs)));
-    if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody) || (d.definitionLabel && d.lhs && formulaFallback(d.lhs)));
+    if (!['structure', 'inductive'].includes(d.kind)) return !!(common || logicalFallback(d.displayBody) || (d.definitionLabel && d.lhs && formulaFallback(d.lhs)));
     return !!(common || d.fields.some((f: Value) => logicalFallback(f.body)) || d.parents.some((parent: Value) =>
       formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) || parent.fields.some((f: Value) => logicalFallback(f.body))));
   }
@@ -433,7 +433,7 @@ function declarationFallback(d: Value, version: number): boolean {
   const introductionFallback = !!((intro.signature && formulaFallback(intro.signature)) || (intro.lead && formulaFallback(intro.lead)));
   const common = introductionFallback || d.context.some((b: Value) => formulaFallback(b.formula));
   if (d.kind === 'literal') return !!(introductionFallback || (d.writtenAs && formulaFallback(d.writtenAs)));
-  if (d.kind !== 'structure') return !!(common || logicalFallback(d.displayBody));
+  if (!['structure', 'inductive'].includes(d.kind)) return !!(common || logicalFallback(d.displayBody));
   return !!(common || d.fields.some((f: Value) => logicalFallback(f.body)) || d.parents.some((parent: Value) =>
     formulaFallback(parent.type) || (parent.components && formulaFallback(parent.components)) ||
     (parent.receiver && formulaFallback(parent.receiver)) || parent.fields.some((f: Value) => logicalFallback(f.body))));

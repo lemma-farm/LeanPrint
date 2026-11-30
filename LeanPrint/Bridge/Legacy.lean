@@ -329,6 +329,7 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
     | "theorem" => pure DeclarationKind.theorem
     | "definition" => pure .definition
     | "structure" => pure .structure
+    | "inductive" => pure .«inductive»
     | other => fail path s!"unsupported declaration kind `{other}`"
   let sectionTitle ← requiredString j "section" path
   let doc ← requiredString j "doc" path
@@ -389,9 +390,19 @@ private def declaration (j : Json) (path : String) : Except String Core.Declarat
     -- Old exports did not distinguish authored notation from a generated name.
     if (← optionalBool j "hasNotation" path).getD true then signature := some lhs
     body := .formula lhs
+  | .«inductive» =>
+    context ← bindings (← member j "parameters" path) id s!"{path}.parameters"
+    fs ← fields (← member j "constructors" path) id s!"{path}.constructors"
+    let lhs ← formula (← member j "lhs" path) id s!"{path}.lhs"
+    let result ← formula (← member j "resultType" path) id s!"{path}.resultType"
+    body := .formula { lhs with
+      tex := lhs.tex ++ " : " ++ result.tex
+      fragments := lhs.fragments ++ #[.text " : "] ++ result.fragments
+      references := lhs.references ++ result.references }
   | .literal => fail path "literal declarations belong to reference ingress"
   let result : Core.Declaration := {
     id, title, kind, «section» := sectionTitle,
+    inductiveRecursive := (← optionalBool j "recursive" path).getD false,
     doc, leanType, hasSorry, newPage, context, body,
     signature, definition, relationship,
     sourceKind := if relationship.isSome then "instance" else "",

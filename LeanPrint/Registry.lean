@@ -589,6 +589,17 @@ def renderBinding (x : Expr) : LatexPrinterM Tex := do
       let separator := if type.isConstOf ``Nat || type.isConstOf ``Int then " \\in " else " : "
       return (← textOf x) ++ separator ++ (← textOf type)
 
+/-- Conjoin one mathematical binder list; preserve every child's references. -/
+def joinBindingList (items : Array Tex) : Tex := Id.run do
+  let mut out : Tex := .text ""
+  for i in [:items.size] do
+    if i > 0 then
+      out := out ++ (if i + 1 == items.size then
+        (if items.size > 2 then ",\\;\\text{and }" else "\\;\\text{and }")
+        else ",\\;")
+    out := out ++ items[i]!
+  return out
+
 /-- A presentation layer may certify that a proposition can serve as a
 restricted binding for one local variable. The exporter retains the full tree. -/
 structure RestrictionPresentation where

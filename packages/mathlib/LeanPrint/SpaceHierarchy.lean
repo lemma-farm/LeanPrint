@@ -143,7 +143,7 @@ private def spaceText (spaces : Array Space) : LatexPrinterM Tex := do
       if scalar.isConstOf ``Real then pure ("real ", ("" : Tex))
       else if scalar.isConstOf ``Complex then pure ("complex ", ("" : Tex))
       else pure ("", "\\text{ over }" ++ (← textOf scalar))
-  return Tex.intercalate "," names ++ "\\text{ " ++
+  return LeanPrint.joinBindingList names ++ "\\text{ " ++
     (if spaces.size == 1 then indefinitePhrase (scalar ++ first.description)
       else scalar ++ first.description) ++
     (if spaces.size == 1 then "}" else "s}") ++ suffix
